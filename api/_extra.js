@@ -8,7 +8,22 @@ export function extra(d, e, b, me, host) {
   const text = (n = 200) => str(b.label, n) || fail('Type something first.');
   const mine = () => e.rsvp.find(r => r.n === me) || fail('RSVP first.');
   e.polls ??= []; e.posts ??= []; e.games ??= [];
+  e.tasks ??= [];
+  const copy = (title, status) => d.events.push({ ...structuredClone(e), id: randomUUID(), title, status, when: '', rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [],
+    tasks: e.tasks.map(t => ({ ...t, done: false })), items: e.items.map(i => ({ ...i, by: '' })), menu: e.menu.map(m => ({ ...m, orders: [] })) });
   switch (b.type) {
+    case 'invite': {
+      needHost(); const n = str(b.guest, 30);
+      if (n && !e.rsvp.some(r => r.n === n)) e.rsvp.push({ n, s: 'pending' });
+      break;
+    }
+    case 'task': e.tasks.push({ id: randomUUID(), label: text(), assignee: str(b.assignee, 30), due: str(b.due, 10), done: false }); break;
+    case 'done': { const t = e.tasks.find(t => t.id === b.ref) || fail('Task not found.'); t.done = !t.done; break; }
+    case 'message': e.posts.push({ n: me, text: str(b.text, 300) }); break;
+    case 'lifecycle': needHost(); e.status = str(b.status, 20); break;
+    case 'review': needHost(); e.review = { attendance: num(b.attendance), spend: num(b.finalSpend), feedback: str(b.feedback, 500) }; break;
+    case 'template': needHost(); copy('Template: ' + e.title, 'draft'); break;
+    case 'clone': needHost(); copy(e.title + ' (copy)', 'planning'); break;
     case 'edit':
       needHost();
       for (const k of ['title', 'when', 'venue', 'deadline']) if (b[k]) e[k] = str(b[k]);
@@ -32,7 +47,7 @@ export function extra(d, e, b, me, host) {
       needHost();
       const opts = str(b.options, 300).split(',').map(s => s.trim()).filter(Boolean);
       if (opts.length < 2) fail('Add at least two options, separated by commas.');
-      e.polls.push({ id: randomUUID(), q: text(), opts: opts.map(label => ({ label, votes: [] })) }); break;
+      e.polls.push({ id: randomUUID(), q: str(b.question, 200) || text(), opts: opts.map(label => ({ label, votes: [] })) }); break;
     }
     case 'vote': {
       const p = e.polls.find(x => x.id === b.ref) || fail('Poll not found.');
