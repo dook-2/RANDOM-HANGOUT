@@ -1,0 +1,45 @@
+import { randomUUID } from 'node:crypto';
+const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
+const num = v => Math.min(1e6, Math.max(0, Math.round((Number(v) || 0) * 100) / 100));
+const fail = m => { throw new Error(m); };
+
+export function extra(d, e, b, me, host) {
+  const needHost = () => host || fail('Only hosts can do that.');
+  const text = (n = 200) => str(b.label, n) || fail('Type something first.');
+  const mine = () => e.rsvp.find(r => r.n === me) || fail('RSVP first.');
+  e.polls ??= []; e.posts ??= []; e.games ??= [];
+  switch (b.type) {
+    case 'edit':
+      needHost();
+      for (const k of ['title', 'when', 'venue', 'deadline']) if (b[k]) e[k] = str(b[k]);
+      if (b.about) e.about = str(b.about, 400);
+      if (b.map) e.map = str(b.map, 300);
+      for (const k of ['fee', 'cap']) if (b[k] !== '' && b[k] != null) e[k] = num(b[k]);
+      break;
+    case 'copy':
+      needHost();
+      d.events.push({ ...structuredClone(e), id: randomUUID(), title: e.title + ' (copy)', when: '', deadline: '', cancelled: false,
+        rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [],
+        items: e.items.map(i => ({ ...i, by: '' })), menu: e.menu.map(m => ({ ...m, orders: [] })) });
+      break;
+    case 'cancel': needHost(); e.cancelled = !e.cancelled; break;
+    case 'plus': mine().plus = Math.min(5, Math.floor(num(b.plus))); break;
+    case 'diet': mine().diet = str(b.label, 120); break;
+    case 'checkin': {
+      needHost(); const r = e.rsvp.find(x => x.n === b.ref) || fail('Guest not found.'); r.here = !r.here; break;
+    }
+    case 'poll': {
+      needHost();
+      const opts = str(b.options, 300).split(',').map(s => s.trim()).filter(Boolean);
+      if (opts.length < 2) fail('Add at least two options, separated by commas.');
+      e.polls.push({ id: randomUUID(), q: text(), opts: opts.map(label => ({ label, votes: [] })) }); break;
+    }
+    case 'vote': {
+      const p = e.polls.find(x => x.id === b.ref) || fail('Poll not found.');
+      p.opts.forEach((o, i) => { o.votes = o.votes.filter(n => n !== me); if (i === Number(b.opt)) o.votes.push(me); }); break;
+    }
+    case 'post': e.posts.push({ n: me, text: text(), kind: b.kind === 'feedback' ? 'Feedback' : host ? 'Announcement' : 'Comment' }); break;
+    case 'game': e.games.push(text(30)); break;
+    default: fail('Unknown action.');
+  }
+}
