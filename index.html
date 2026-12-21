@@ -18,14 +18,16 @@ try { auth = JSON.parse(localStorage.getItem('rh')); } catch {}
 
 async function send(body = { type: 'load' }) {
   $('#msg').textContent = 'Loading…';
+  let status = 'no reply';
   try {
     const r = await fetch('/api/app', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, ...auth }) });
+    status = r.status;
     const d = await r.json();
     if (!r.ok) { $('#msg').textContent = d.error; if (r.status === 401) login(); return; }
     try { localStorage.setItem('rh', JSON.stringify(auth)); } catch {}
     $('#msg').textContent = '';
     render(d);
-  } catch { $('#msg').textContent = 'Could not reach the server. Check your connection and try again.'; }
+  } catch (err) { $('#msg').textContent = `Something failed (status ${status}): ${err.message}`; }
 }
 
 const form = (type, id, fields, button) => `<form data-type="${type}" data-id="${id}">${fields}<button>${button}</button></form>`;
