@@ -7,13 +7,42 @@ const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const num = v => Math.min(1e6, Math.max(0, Math.round((Number(v) || 0) * 100) / 100));
 const fail = m => { throw new Error(m); };
 
+function waitlistOf(e) {
+  let heads = 0, full = false;
+  return e.rsvp.filter(r => r.s === 'going').filter(r => {
+    const size = 1 + (r.plus || 0);
+    if (!full && (!e.cap || heads + size <= e.cap)) { heads += size; return false; }
+    return (full = true);
+  }).map(r => r.n);
+}
+
+const snapshot = d => new Map(d.events.map(e => [e.id, waitlistOf(e)]));
+function alertChanges(d, before) {
+  d.alerts ??= {};
+  for (const e of d.events) {
+    const was = before.get(e.id) || [], now = waitlistOf(e);
+    const tell = (n, text) => (d.alerts['u:' + n.toLowerCase()] ??= []).push(text);
+    now.filter(n => !was.includes(n)).forEach(n => tell(n, `You are on the waitlist for ${e.title}.`));
+    was.filter(n => !now.includes(n) && e.rsvp.some(r => r.n === n && r.s === 'going'))
+      .forEach(n => tell(n, `You have a spot at ${e.title}. You moved up from the waitlist.`));
+  }
+}
+
+async function drive(body) {
+  const r = await fetch(process.env.DRIVE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ ...body, secret: process.env.DRIVE_SECRET }) });
+  const out = await r.json().catch(() => ({}));
+  if (!out.ok) throw new Error('Google Drive: ' + (out.error || 'check the script deployment.'));
+  return out;
+}
+
 function apply(d, b, me, host) {
   if (b.type === 'load') return;
+  if (b.type === 'seen') { delete d.alerts?.['u:' + me.toLowerCase()]; return; }
   const needHost = () => host || fail('Only hosts can do that.');
   if (b.type === 'event') {
     needHost();
     d.events.push({ id: randomUUID(), title: str(b.title) || 'Game night', when: str(b.when), venue: str(b.venue),
-      fee: num(b.fee), cap: num(b.cap), rsvp: [], items: [], menu: [], pays: [], expenses: [], scores: [] });
+      fee: num(b.fee), cap: num(b.cap), rsvp: [], notes: str(b.notes, 400), status: 'planning', tasks: (b.template ? ['Confirm venue', 'Send invites', 'Plan food'] : []).map(label => ({ id: randomUUID(), label, assignee: '', due: '', done: false })), items: [], menu: [], pays: [], expenses: [], scores: [] });
     return;
   }
   const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');
@@ -22,12 +51,13 @@ function apply(d, b, me, host) {
   switch (b.type) {
     case 'remove': needHost(); d.events = d.events.filter(x => x !== e); break;
     case 'rsvp': {
+      const who = host && b.guest ? str(b.guest, 30) : me;
       const going = b.status === 'going';
       if (!host && e.deadline && new Date().toISOString().slice(0, 10) > e.deadline) fail('RSVPs have closed.');
-      const cur = e.rsvp.find(r => r.n === me);
+      const cur = e.rsvp.find(r => r.n === who);
       if (cur && cur.s === b.status) break;
-      e.rsvp = e.rsvp.filter(r => r.n !== me);
-      e.rsvp.push({ n: me, s: going ? 'going' : b.status === 'maybe' ? 'maybe' : 'no' });
+      e.rsvp = e.rsvp.filter(r => r.n !== who);
+      e.rsvp.push({ n: who, s: going ? 'going' : b.status === 'maybe' ? 'maybe' : 'no' });
       break;
     }
     case 'item': e.items.push({ id: randomUUID(), label: label(), by: '' }); break;
@@ -54,10 +84,11 @@ function apply(d, b, me, host) {
 function view(d, me, host) {
   return d.events.map(e => {
     const going = e.rsvp.filter(r => r.s === 'going').map(r => r.n);
-    const due = n => e.fee * (1 + (e.rsvp.find(r => r.n === n)?.plus || 0)) + e.menu.reduce((t, m) => t + (m.orders.includes(n) ? m.price : 0), 0);
+    const waitlist = waitlistOf(e);
+    const due = n => waitlist.includes(n) ? 0 : e.fee * (1 + (e.rsvp.find(r => r.n === n)?.plus || 0)) + e.menu.reduce((t, m) => t + (m.orders.includes(n) ? m.price : 0), 0);
     const paid = n => e.pays.reduce((t, p) => t + (p.n === n && p.ok ? p.amt : 0), 0);
     const people = [...new Set([...going, ...e.pays.map(p => p.n)])];
-    return { ...e, log: host ? e.log : [],
+    return { ...e, waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: host ? e.log : [],
       pays: e.pays.filter(p => host || p.n === me),
       collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
       mine: { due: due(me), paid: paid(me) },
@@ -87,22 +118,33 @@ export default async function handler(req, res) {
       const name = known ? known.name : me;
       if (!known) d.members[key] = { name, secret };
       await sql`create table if not exists hangout_img (id text primary key, data text not null)`;
+      const useDrive = process.env.DRIVE_SCRIPT_URL && process.env.DRIVE_SECRET;
       if (b.type === 'img') {
+        const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
+        if (photo?.drive) return res.json({ img: (await drive({ action: 'get', file: photo.id })).img });
         const [p] = await sql`select data from hangout_img where id = ${str(b.ref)}`;
         return res.json({ img: p?.data });
       }
+      const before = snapshot(d);
       if (b.type === 'upload') {
         const e = d.events.find(x => x.id === b.id), img = String(b.img || '');
         if (!e || !img.startsWith('data:image/jpeg;base64,') || img.length > 900000) throw new Error('That photo could not be uploaded.');
-        const id = hash(img).slice(0, 24);
-        await sql`insert into hangout_img values (${id}, ${img}) on conflict do nothing`;
-        (e.photos ??= []).push({ id, n: name, kind: b.kind === 'Receipt' && host ? 'Receipt' : 'Photo' });
+        const kind = b.kind === 'Receipt' && host ? 'Receipt' : 'Photo';
+        let id = hash(img).slice(0, 24);
+        if (useDrive) id = (await drive({ action: 'upload', event: e.id, title: e.title, kind, img })).file;
+        else await sql`insert into hangout_img values (${id}, ${img}) on conflict do nothing`;
+        (e.photos ??= []).push({ id, n: name, kind, drive: !!useDrive });
       } else apply(d, b, name, host);
+      alertChanges(d, before);
       if (b.type !== 'load' || !known) {
         const saved = await sql`update hangout set data = ${JSON.stringify(d)}::jsonb, v = v + 1 where id = 1 and v = ${row.v} returning v`;
         if (!saved.length) continue;
+        if (b.type === 'event' && useDrive) {
+          const e = d.events.at(-1);
+          await drive({ action: 'folders', event: e.id, title: e.title }).catch(err => console.error(err));
+        }
       }
-      return res.json({ me: name, host, events: view(d, name, host), invite: host ? GROUP_CODE : undefined });
+      return res.json({ me: name, host, events: view(d, name, host), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], members: Object.values(d.members).map(m => m.name), invite: host ? GROUP_CODE : undefined });
     }
     res.status(409).json({ error: 'Busy. Try again.' });
   } catch (err) {
