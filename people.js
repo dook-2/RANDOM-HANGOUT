@@ -23,7 +23,8 @@ function foodTab(e) {
     ${form('claim_save', id, `<input type="hidden" name="ref" value="${i.id}">` + input('qty', mine ? `Your quantity (now ${esc(mine.qty)})` : 'Quantity you will bring'), mine ? 'Update mine' : 'I’ll bring some')}
     ${edit ? `<details><summary>Edit item</summary>${form('item_save', id, `<input type="hidden" name="ref" value="${i.id}"><input name="label" aria-label="Item" value="${esc(i.label)}" required><input name="qty" aria-label="Quantity" value="${esc(i.qty || '')}">`, 'Save')}${del('item_del', id, i.id)}</details>` : ''}</div>`;
   }).join('') || '<p class="muted">Nothing listed yet.</p>'}<h3>Add an item</h3>${form('item_save', id, input('label', 'Item') + input('qty', 'Quantity, e.g. 2 packs'), 'Add item')}</section>
-  <section class="panel"><h3>Food menu</h3>${e.menu.map(m => line(`${esc(m.label)}, ${money(m.price)} (${m.count} ordered)`, btn('order', id, m.orders.includes(data.me) ? 'Cancel' : 'Order', `data-ref="${m.id}"`))).join('') || '<p class="muted">No food listed yet.</p>'}${h ? form('dish', id, input('label', 'Dish') + input('price', 'Price (GH₵)', 'number'), 'Add dish') : ''}</section>`;
+  <section class="panel"><h3>Food menu</h3>${e.menu.map(m => `<div style="border-top:1px solid #8884;padding:8px 0">${line(`${esc(m.label)}, ${money(m.price)} (${m.count} ordered)`, btn('order', id, m.orders.includes(data.me) ? 'Cancel' : 'Order', `data-ref="${m.id}"`))}
+  ${h ? `<details><summary>Edit dish and orders</summary>${form('dish_save', id, `<input type="hidden" name="ref" value="${m.id}"><input name="label" aria-label="Dish" value="${esc(m.label)}" required><input name="price" type="number" min="0" step="0.01" aria-label="Price" value="${m.price}">`, 'Save dish')}${m.orders.map(n => line(esc(n), btn('order_del', id, 'Remove order', `data-ref="${m.id}" data-who="${esc(n)}" data-sure="1"`))).join('')}${del('dish_del', id, m.id, 'Delete dish')}</details>` : ''}</div>`).join('') || '<p class="muted">No food listed yet.</p>'}${h ? form('dish', id, input('label', 'Dish') + input('price', 'Price (GH₵)', 'number'), 'Add dish') : ''}</section>`;
 }
 
 function gamesTab(e) {
@@ -31,4 +32,12 @@ function gamesTab(e) {
   ${e.scores.map((s, i) => line(`${esc(s.game)}: ${esc(s.winner)}`, data.host || s.by === data.me ? del('win_del', e.id, i) : '')).join('') || '<p class="muted">No games recorded.</p>'}</section>
   <section class="panel"><h3>Add a new game</h3>${form('game_add', e.id, input('label', 'Game name'), 'Add game')}</section>
   <section class="panel"><h3>All-time leaderboard</h3>${Object.entries(wins()).sort((a, b) => b[1] - a[1]).map(([n, c]) => line(esc(n), c + ' wins')).join('') || '<p class="muted">No wins yet.</p>'}</section>`;
+}
+
+function tasksTab(e) {
+  const tasks = e.tasks || [], names = e.rsvp.filter(r => r.s !== 'no').map(r => r.n);
+  const who = now => `<div class="field"><select name="assignee" aria-label="Assign to"><option value="">Assign to (optional)</option>${[...new Set([...names, now].filter(Boolean))].map(n => `<option ${n === now ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
+  return `<section class="panel"><h3>Event tasks</h3>${tasks.map(t => `<div style="border-top:1px solid #8884;padding:8px 0">${line(`<div><strong>${esc(t.label)}</strong><small>${esc(t.assignee)} ${esc(t.due)}</small></div>`, btn('done', e.id, t.done ? '✓ Done' : 'Mark done', `data-ref="${t.id}"`))}
+  ${data.host || t.by === data.me ? `<details><summary>Edit task</summary>${form('task_save', e.id, `<input type="hidden" name="ref" value="${t.id}"><input name="label" aria-label="Task" value="${esc(t.label)}" required>${who(t.assignee)}<input type="date" name="due" aria-label="Due date" value="${esc(t.due)}">`, 'Save task')}${del('task_del', e.id, t.id)}</details>` : ''}</div>`).join('') || '<div class="empty">No tasks yet.</div>'}
+  ${form('task', e.id, input('label', 'Task description') + who('') + input('due', 'Due date', 'date'), 'Add task')}</section>`;
 }
