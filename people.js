@@ -8,7 +8,7 @@ function guestsTab(e) {
   const wait = r => e.waitlist.includes(r.n);
   return `<section class="panel"><h3>Guest list and RSVPs</h3>${h ? form('invite', id, input('guest', 'Guest name'), 'Invite guest') : ''}
   ${rows.map(r => line(`<div><strong>${esc(r.n)}${r.plus ? ' +' + r.plus : ''}</strong><small>${wait(r) ? 'Waitlist #' + (e.waitlist.indexOf(r.n) + 1) : label[r.s]} ${esc(r.diet || '')}</small></div>`,
-    h || r.n === data.me ? `<div>${['going', 'maybe', 'no'].map(v => btn('rsvp', id, label[v], `data-status="${v}" data-guest="${esc(r.n)}"`)).join(' ')} ${r.ghost ? '' : del('guest_del', id, r.n, 'Remove')}</div>` : '')).join('')}
+    h || r.n === data.me ? `<div>${['going', 'maybe', 'no'].map(v => btn('rsvp', id, (r.s === v ? '✓ ' : '') + label[v], `data-status="${v}" data-guest="${esc(r.n)}"`)).join(' ')} ${r.ghost ? '' : del('guest_del', id, r.n, 'Remove')}</div>` : '')).join('')}
   ${listed ? form('plus', id, input('plus', 'Your plus-ones', 'number'), 'Save plus-ones') + form('diet', id, input('label', 'Allergies or food preferences'), 'Save preferences') : ''}</section>
   <section class="panel"><h3>Check-in (${e.attended} checked in)</h3>${e.rsvp.filter(r => r.here || (r.s === 'going' && !wait(r))).map(r => line(esc(r.n),
     h ? btn('checkin', id, r.here ? '✓ Checked in (undo)' : 'Check in', `data-ref="${esc(r.n)}"`) : r.here ? 'Checked in' : 'Not yet')).join('') || '<p class="muted">Nobody is marked as going yet.</p>'}</section>`;
@@ -18,13 +18,13 @@ function foodTab(e) {
   const h = data.host, id = e.id;
   return `<section class="panel"><h3>Who brings what</h3>${e.items.map(i => {
     const claims = i.claims || (i.by ? [{ n: i.by, qty: '' }] : []), mine = claims.find(c => c.n === data.me), edit = h || i.owner === data.me;
-    return `<div style="border-top:1px solid #8884;padding:10px 0"><strong>${esc(i.label)}</strong> <span class="chip">Needed: ${esc(i.qty || 'not set')}</span>
+    return `<div style="border-top:1px solid #8884;padding:10px 0"><strong>${esc(i.label)}</strong> ${i.qty ? `<span class="chip">Needed: ${esc(i.qty)}</span>` : ''}
     ${claims.map(c => line(`${esc(c.n)}: ${esc(c.qty || 'quantity not set')}`, c.id && (h || c.n === data.me) ? del('claim_del', id, c.id, 'Remove') : '')).join('')}
     ${form('claim_save', id, `<input type="hidden" name="ref" value="${i.id}">` + input('qty', mine ? `Your quantity (now ${esc(mine.qty)})` : 'Quantity you will bring'), mine ? 'Update mine' : 'I’ll bring some')}
-    ${edit ? `<details><summary>Edit item</summary>${form('item_save', id, `<input type="hidden" name="ref" value="${i.id}"><input name="label" aria-label="Item" value="${esc(i.label)}" required><input name="qty" aria-label="Quantity" value="${esc(i.qty || '')}">`, 'Save')}${del('item_del', id, i.id)}</details>` : ''}</div>`;
+    ${edit ? `<details class="pen"><summary aria-label="Edit item" title="Edit item">✏️</summary>${form('item_save', id, `<input type="hidden" name="ref" value="${i.id}"><input name="label" aria-label="Item" value="${esc(i.label)}" required><input name="qty" aria-label="Quantity" value="${esc(i.qty || '')}">`, 'Save')}${del('item_del', id, i.id)}</details>` : ''}</div>`;
   }).join('') || '<p class="muted">Nothing listed yet.</p>'}<h3>Add an item</h3>${form('item_save', id, input('label', 'Item') + input('qty', 'Quantity, e.g. 2 packs'), 'Add item')}</section>
   <section class="panel"><h3>Food menu</h3>${e.menu.map(m => `<div style="border-top:1px solid #8884;padding:8px 0">${line(`${esc(m.label)}, ${money(m.price)} (${m.count} ordered)`, btn('order', id, m.orders.includes(data.me) ? 'Cancel' : 'Order', `data-ref="${m.id}"`))}
-  ${h ? `<details><summary>Edit dish and orders</summary>${form('dish_save', id, `<input type="hidden" name="ref" value="${m.id}"><input name="label" aria-label="Dish" value="${esc(m.label)}" required><input name="price" type="number" min="0" step="0.01" aria-label="Price" value="${m.price}">`, 'Save dish')}${m.orders.map(n => line(esc(n), btn('order_del', id, 'Remove order', `data-ref="${m.id}" data-who="${esc(n)}" data-sure="1"`))).join('')}${del('dish_del', id, m.id, 'Delete dish')}</details>` : ''}</div>`).join('') || '<p class="muted">No food listed yet.</p>'}${h ? form('dish', id, input('label', 'Dish') + input('price', 'Price (GH₵)', 'number'), 'Add dish') : ''}</section>`;
+  ${h ? `<details class="pen"><summary aria-label="Edit dish and orders" title="Edit dish and orders">✏️</summary>${form('dish_save', id, `<input type="hidden" name="ref" value="${m.id}"><input name="label" aria-label="Dish" value="${esc(m.label)}" required><input name="price" type="number" min="0" step="0.01" aria-label="Price" value="${m.price}">`, 'Save dish')}${m.orders.map(n => line(esc(n), btn('order_del', id, 'Remove order', `data-ref="${m.id}" data-who="${esc(n)}" data-sure="1"`))).join('')}${del('dish_del', id, m.id, 'Delete dish')}</details>` : ''}</div>`).join('') || '<p class="muted">No food listed yet.</p>'}${h ? form('dish', id, input('label', 'Dish') + input('price', 'Price (GH₵)', 'number'), 'Add dish') : ''}</section>`;
 }
 
 function gamesTab(e) {
@@ -38,13 +38,16 @@ function tasksTab(e) {
   const tasks = e.tasks || [], names = e.rsvp.filter(r => r.s !== 'no').map(r => r.n);
   const who = now => `<div class="field"><select name="assignee" aria-label="Assign to"><option value="">Assign to (optional)</option>${[...new Set([...names, now].filter(Boolean))].map(n => `<option ${n === now ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
   return `<section class="panel"><h3>Event tasks</h3>${tasks.map(t => `<div style="border-top:1px solid #8884;padding:8px 0">${line(`<div><strong>${esc(t.label)}</strong><small>${esc(t.assignee)} ${esc(t.due)}</small></div>`, btn('done', e.id, t.done ? '✓ Done' : 'Mark done', `data-ref="${t.id}"`))}
-  ${data.host || t.by === data.me ? `<details><summary>Edit task</summary>${form('task_save', e.id, `<input type="hidden" name="ref" value="${t.id}"><input name="label" aria-label="Task" value="${esc(t.label)}" required>${who(t.assignee)}<input type="date" name="due" aria-label="Due date" value="${esc(t.due)}">`, 'Save task')}${del('task_del', e.id, t.id)}</details>` : ''}</div>`).join('') || '<div class="empty">No tasks yet.</div>'}
+  ${data.host || t.by === data.me ? `<details class="pen"><summary aria-label="Edit task" title="Edit task">✏️</summary>${form('task_save', e.id, `<input type="hidden" name="ref" value="${t.id}"><input name="label" aria-label="Task" value="${esc(t.label)}" required>${who(t.assignee)}<input type="date" name="due" aria-label="Due date" value="${esc(t.due)}">`, 'Save task')}${del('task_del', e.id, t.id)}</details>` : ''}</div>`).join('') || '<div class="empty">No tasks yet.</div>'}
   ${form('task', e.id, input('label', 'Task description') + who('') + input('due', 'Due date', 'date'), 'Add task')}</section>`;
 }
 
 function chatTab(e) {
-  return `<section class="panel"><h3>Event chat</h3>${(e.posts || []).map(p => `<div style="border-top:1px solid #8884;padding:8px 0"><strong>${esc(p.n)}</strong><div>${esc(p.text)}${p.edited ? ' <small>(edited)</small>' : ''}</div>
-  ${data.host || p.n === data.me ? `<details><summary>Edit message</summary>${form('post_save', e.id, `<input type="hidden" name="ref" value="${p.id}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}${del('post_del', e.id, p.id)}</details>` : ''}</div>`).join('') || '<div class="empty">No messages yet.</div>'}
+  return `<section class="panel"><h3>Event chat</h3>${(e.posts || []).map(p => {
+    const mine = p.n === data.me, until = (p.at || 0) + 900000;
+    return `<div class="msg${mine ? ' mine' : ''}"><strong>${esc(p.n)}</strong><div>${esc(p.text)}${p.edited ? ' <small>(edited)</small>' : ''}</div>
+    <div style="display:flex;gap:6px;justify-content:flex-end">${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('post_save', e.id, `<input type="hidden" name="ref" value="${p.id}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}${mine || data.host ? btn('post_del', e.id, '🗑', `data-ref="${p.id}" data-sure="1" aria-label="Delete message"`) : ''}</div></div>`;
+  }).join('') || '<div class="empty">No messages yet.</div>'}
   ${form('message', e.id, input('text', 'Write a message'), 'Send')}</section>`;
 }
 
