@@ -112,4 +112,4 @@ setInterval(async()=>{if(!auth||!data)return;try{const r=await fetch('/api/app',
 if(auth)request({type:'load'});else{login();const j=location.hash.match(/^#join=(.+)/);if(j)$('[name=code]').value=decodeURIComponent(j[1])}
 </script>
 
-<script src="/money.js"></script><script src="/people.js"></script></body></html>
+<script src="/money.js"></script><script src="/people.js"></script><script src="/theme.js"></script></body></html>
