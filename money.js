@@ -5,13 +5,13 @@ const hidden = '<input type="hidden" name="ref">';
 
 function moneyTab(e) {
   const h = data.host, t = e.totals, id = e.id;
-  const edits = (kind, x) => h ? `<button class="btn light small" data-edit="${kind}" data-ref="${x.id}">Edit</button> ${btn(kind + '_del', id, 'Delete', `data-ref="${x.id}" data-sure="1"`)}` : '';
+  const edits = (kind, x) => h ? `<button class="btn light small" data-edit="${kind}" data-ref="${x.id}" aria-label="Edit">✏️</button> ${btn(kind + '_del', id, 'Delete', `data-ref="${x.id}" data-sure="1"`)}` : '';
   const owing = e.payStatus.map(s => { const paid = e.pays.filter(p => p.n === s.n && p.status === 'Confirmed').reduce((a, p) => a + p.amt, 0), wait = e.pays.some(p => p.n === s.n && p.status === 'Pending Confirmation');
     return [esc(s.n), money(paid), wait ? 'Pending confirmation' : s.settled && e.fee ? 'Paid' : paid ? (e.fee ? 'Part paid' : 'Confirmed') : 'Not paid']; });
   return `<section class="panel"><h3>Summary</h3>${line('Confirmed contributions', money(t.confirmed))}${line('Pending contributions', money(t.pending))}${line('Actual expenditure', money(t.spent))}${line('Remaining balance', money(t.confirmed - t.spent))}</section>
   <section class="panel"><h3>Budget (${money(t.budget)})</h3>${table(['Item', 'Unit price', 'Qty', 'Estimate', ''], e.lines.map(l => [esc(l.label), money(l.price), l.qty, money(l.price * l.qty), edits('budget', l)]), 'No budget entries yet.')}
   ${h ? form('budget_save', id, hidden + input('label', 'Item') + input('price', 'Unit price', 'number') + input('qty', 'Quantity', 'number'), 'Save budget entry') : ''}</section>
-  <section class="panel"><h3>Expenses (${money(t.spent)})</h3>${table(['Item', 'Budgeted', 'Actual', ''], e.expenses.map(x => [esc(x.label), money(x.budgeted || 0), money(x.amt), edits('spend', x)]), 'No expenses yet.')}
+  <section class="panel"><h3>Expenses (${money(t.spent)})</h3>${table(['Item', 'Budgeted', 'Actual', ''], e.expenses.map(x => [esc(x.label), x.budgeted ? money(x.budgeted) : '—', money(x.amt), edits('spend', x)]), 'No expenses yet.')}
   ${h ? form('spend_save', id, hidden + select('lineId', 'Budget item', '<option value="">Not budgeted</option>' + e.lines.map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')) + input('label', 'Description (blank uses budget item)') + input('amt', 'Actual amount spent', 'number'), 'Save expense') : ''}</section>
   <section class="panel"><h3>Payments</h3>${e.pays.map(p => `<div class="line"><div><strong>${esc(p.n)}: ${money(p.amt)}</strong><small>${esc(p.method)} ${esc(p.txn || '')} ${day(p.at)}</small>
   <span class="pill ${p.status === 'Confirmed' ? 'green' : 'yellow'}" ${p.status === 'Rejected' ? 'style="color:var(--red)"' : ''}>${p.status}</span>${p.reason ? `<small>Reason: ${esc(p.reason)}</small>` : ''}${p.reviewedBy ? `<small>${esc(p.reviewedBy)}, ${day(p.reviewedAt)}</small>` : ''}
@@ -50,6 +50,7 @@ document.addEventListener('click', async ev => {
     const x = (kind === 'budget' ? e.lines : e.expenses).find(x => x.id === b.dataset.ref);
     const f = document.querySelector(`[data-type="${kind}_save"]`);
     for (const el of f.elements) if (el.name) el.value = el.name === 'ref' ? x.id : x[el.name] ?? '';
+    f.closest('details')?.setAttribute('open', '');
     f.scrollIntoView({ block: 'center' });
   }
   if (b.dataset.action === 'receipt') {
