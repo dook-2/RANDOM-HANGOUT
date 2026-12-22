@@ -1,4 +1,5 @@
 import { extra } from './_extra.js';
+import { money, summary } from './_money.js';
 import { neon } from '@neondatabase/serverless';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -57,6 +58,7 @@ function apply(d, b, me, host) {
     return;
   }
   const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');
+  if (money(e, b, me, host)) return;
   const find = (list) => list.find(x => x.id === b.ref) || fail('That entry no longer exists.');
   const label = () => str(b.label) || fail('Enter a name first.');
   switch (b.type) {
@@ -82,10 +84,6 @@ function apply(d, b, me, host) {
       const m = find(e.menu);
       m.orders = m.orders.includes(me) ? m.orders.filter(n => n !== me) : [...m.orders, me]; break;
     }
-    case 'pay':
-      if (!num(b.amt)) fail('Enter the amount you paid.');
-      e.pays.push({ id: randomUUID(), n: me, amt: num(b.amt), method: str(b.method, 20), txn: str(b.txn, 40), ok: false }); (e.log ??= []).push(`${me} recorded ${num(b.amt)}`); break;
-    case 'confirm': { needHost(); const p = find(e.pays); p.ok = !p.ok; (e.log ??= []).push(`${me} ${p.ok ? 'confirmed' : 'unconfirmed'} ${p.amt} from ${p.n}`); break; }
     case 'expense': needHost(); e.expenses.push({ id: randomUUID(), label: label(), amt: num(b.amt) }); break;
     case 'score': e.scores.push({ game: str(b.game, 30), winner: label() }); break;
     default: extra(d, e, b, me, host);
@@ -99,11 +97,12 @@ function view(d, me, host) {
     const due = n => waitlist.includes(n) ? 0 : e.fee * (1 + (e.rsvp.find(r => r.n === n)?.plus || 0)) + e.menu.reduce((t, m) => t + (m.orders.includes(n) ? m.price : 0), 0);
     const paid = n => e.pays.reduce((t, p) => t + (p.n === n && p.ok ? p.amt : 0), 0);
     const people = [...new Set([...going, ...e.pays.map(p => p.n)])];
+    const sums = summary(e, me, host);
     return { ...e, waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: host ? e.log : [],
       pays: e.pays.filter(p => host || p.n === me),
       collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
       mine: { due: due(me), paid: paid(me) },
-      payStatus: people.map(n => ({ n, settled: paid(n) >= due(n), part: paid(n) > 0 })) };
+      payStatus: people.map(n => ({ n, settled: paid(n) >= due(n), part: paid(n) > 0 })), ...sums };
   });
 }
 
@@ -132,6 +131,11 @@ export default async function handler(req, res) {
       const useDrive = process.env.DRIVE_SCRIPT_URL && process.env.DRIVE_SECRET;
       if (b.type === 'img') {
         const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
+        const pay = d.events.flatMap(e => e.pays || []).find(p => p.receipt === b.ref);
+        if (pay) {
+          if (!host && pay.n !== name) return res.status(403).json({ error: 'Only the host can view that receipt.' });
+          if (pay.drive) return res.json({ img: (await drive({ action: 'get', file: pay.receipt })).img });
+        }
         if (photo?.drive) return res.json({ img: (await drive({ action: 'get', file: photo.id })).img });
         const [p] = await sql`select data from hangout_img where id = ${str(b.ref)}`;
         return res.json({ img: p?.data });
@@ -149,7 +153,18 @@ export default async function handler(req, res) {
         if (useDrive) id = (await drive({ action: 'upload', event: e.id, title: e.title, kind, img })).file;
         else await sql`insert into hangout_img values (${id}, ${img}) on conflict do nothing`;
         (e.photos ??= []).push({ id, n: name, kind, drive: !!useDrive });
-      } else apply(d, b, name, host);
+      } else {
+        if (b.type === 'pay_add') {
+          const e = d.events.find(x => x.id === b.id), img = String(b.img || '');
+          b.receipt = ''; b.drive = false;
+          if (img && e) {
+            if (!img.startsWith('data:image/jpeg;base64,') || img.length > 900000) throw new Error('That receipt image is too large or not supported.');
+            if (useDrive) { b.receipt = (await drive({ action: 'upload', event: e.id, title: e.title, kind: 'Receipt', img })).file; b.drive = true; }
+            else { b.receipt = hash(img).slice(0, 24); await sql`insert into hangout_img values (${b.receipt}, ${img}) on conflict do nothing`; }
+          }
+        }
+        apply(d, b, name, host);
+      }
       alertChanges(d, before);
       if (b.type !== 'load' || !known) {
         const saved = await sql`update hangout set data = ${JSON.stringify(d)}::jsonb, v = v + 1 where id = 1 and v = ${row.v} returning v`;
