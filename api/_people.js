@@ -19,6 +19,24 @@ export function people(d, e, b, me, host) {
       if (!e.rsvp.some(r => r.n === b.ref)) fail('That guest is not on the list.');
       e.rsvp = e.rsvp.filter(r => r.n !== b.ref); break;
     }
+    case 'dish_save': case 'dish_del': case 'order_del': {
+      if (!host) fail('Only hosts can change the menu.');
+      const m = find(e.menu);
+      if (b.type === 'dish_del') e.menu = e.menu.filter(x => x !== m);
+      else if (b.type === 'order_del') m.orders = m.orders.filter(n => n !== b.who);
+      else {
+        const price = Math.round(Number(b.price) * 100) / 100;
+        if (String(b.price).trim() === '' || !(price >= 0 && price <= 1e6)) fail('Enter a valid price.');
+        Object.assign(m, { label: str(b.label) || fail('Enter the dish name.'), price });
+      }
+      break;
+    }
+    case 'task_save': case 'task_del': {
+      const t = find(e.tasks || []); own(t.by);
+      if (b.type === 'task_del') e.tasks = e.tasks.filter(x => x !== t);
+      else Object.assign(t, { label: str(b.label, 200) || fail('Enter the task.'), assignee: str(b.assignee, 30), due: str(b.due, 10) });
+      break;
+    }
     case 'item_save': {
       const data = { label: str(b.label) || fail('Enter an item.'), qty: str(b.qty, 40) };
       if (b.ref) { const i = find(e.items); own(i.owner); Object.assign(i, data); }
