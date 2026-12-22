@@ -41,6 +41,13 @@ function apply(d, b, me, host) {
     if (!host) fail('Only hosts can rename the group.');
     d.name = str(b.group, 40) || fail('Enter a group name.'); return;
   }
+  if (b.type === 'announce' || b.type === 'unannounce') {
+    if (!host) fail('Only hosts can post announcements.');
+    d.announcements ??= [];
+    if (b.type === 'unannounce') d.announcements = d.announcements.filter(x => x.id !== b.ref);
+    else d.announcements.unshift({ id: randomUUID(), n: me, text: str(b.label, 300) || fail('Type something first.'), at: new Date().toISOString().slice(0, 10) });
+    return;
+  }
   if (b.type === 'seen') { delete d.alerts?.['u:' + me.toLowerCase()]; return; }
   const needHost = () => host || fail('Only hosts can do that.');
   if (b.type === 'event') {
@@ -129,6 +136,10 @@ export default async function handler(req, res) {
         const [p] = await sql`select data from hangout_img where id = ${str(b.ref)}`;
         return res.json({ img: p?.data });
       }
+      if (b.type === 'drivelinks') {
+        const out = useDrive ? await drive({ action: 'links', events: d.events.map(e => e.id) }).catch(() => ({})) : {};
+        return res.json({ links: out.links || {} });
+      }
       const before = snapshot(d);
       if (b.type === 'upload') {
         const e = d.events.find(x => x.id === b.id), img = String(b.img || '');
@@ -148,7 +159,7 @@ export default async function handler(req, res) {
           await drive({ action: 'folders', event: e.id, title: e.title }).catch(err => console.error(err));
         }
       }
-      return res.json({ me: name, host, group: d.name, events: view(d, name, host), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], members: Object.values(d.members).map(m => m.name), invite: host ? GROUP_CODE : undefined });
+      return res.json({ me: name, host, group: d.name, announcements: d.announcements || [], events: view(d, name, host), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], members: Object.values(d.members).map(m => m.name), invite: host ? GROUP_CODE : undefined });
     }
     res.status(409).json({ error: 'Busy. Try again.' });
   } catch (err) {
