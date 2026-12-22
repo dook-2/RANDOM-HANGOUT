@@ -37,6 +37,10 @@ async function drive(body) {
 
 function apply(d, b, me, host) {
   if (b.type === 'load') return;
+  if (b.type === 'rename') {
+    if (!host) fail('Only hosts can rename the group.');
+    d.name = str(b.group, 40) || fail('Enter a group name.'); return;
+  }
   if (b.type === 'seen') { delete d.alerts?.['u:' + me.toLowerCase()]; return; }
   const needHost = () => host || fail('Only hosts can do that.');
   if (b.type === 'event') {
@@ -144,7 +148,7 @@ export default async function handler(req, res) {
           await drive({ action: 'folders', event: e.id, title: e.title }).catch(err => console.error(err));
         }
       }
-      return res.json({ me: name, host, events: view(d, name, host), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], members: Object.values(d.members).map(m => m.name), invite: host ? GROUP_CODE : undefined });
+      return res.json({ me: name, host, group: d.name, events: view(d, name, host), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], members: Object.values(d.members).map(m => m.name), invite: host ? GROUP_CODE : undefined });
     }
     res.status(409).json({ error: 'Busy. Try again.' });
   } catch (err) {
