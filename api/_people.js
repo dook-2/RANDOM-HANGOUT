@@ -1,0 +1,60 @@
+import { randomUUID } from 'node:crypto';
+const str = (v, n = 80) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, n);
+const fail = m => { throw new Error(m); };
+const DEFAULTS = ['Uno', 'Jenga', 'Monopoly', 'Cards', 'Tic-tac-toe', 'Connect 4', '30 Seconds'];
+export function gameList(d) {
+  const seen = new Map();
+  [...DEFAULTS, ...(d.games || []), ...d.events.flatMap(e => e.games || [])].forEach(g => seen.has(str(g).toLowerCase()) || seen.set(str(g).toLowerCase(), str(g)));
+  return [...seen.values()];
+}
+
+export function people(d, e, b, me, host) {
+  const find = (list, ref = b.ref) => list.find(x => x.id === ref) || fail('That record no longer exists.');
+  const own = who => host || who === me || fail('You can only change your own entries.');
+  e.items ??= []; e.scores ??= [];
+  e.items.forEach(i => i.claims ??= i.by ? [{ id: randomUUID(), n: i.by, qty: '' }] : []);
+  switch (b.type) {
+    case 'guest_del': {
+      own(b.ref);
+      if (!e.rsvp.some(r => r.n === b.ref)) fail('That guest is not on the list.');
+      e.rsvp = e.rsvp.filter(r => r.n !== b.ref); break;
+    }
+    case 'item_save': {
+      const data = { label: str(b.label) || fail('Enter an item.'), qty: str(b.qty, 40) };
+      if (b.ref) { const i = find(e.items); own(i.owner); Object.assign(i, data); }
+      else e.items.push({ id: randomUUID(), ...data, owner: me, claims: [] });
+      break;
+    }
+    case 'item_del': {
+      const i = find(e.items); own(i.owner);
+      if (!host && i.claims.some(c => c.n !== me)) fail('Other people have claimed this, so only a host can delete it.');
+      e.items = e.items.filter(x => x !== i); break;
+    }
+    case 'claim_save': {
+      const i = find(e.items), qty = str(b.qty, 40) || fail('Enter how much you are bringing.');
+      const mine = i.claims.find(c => c.n === me);
+      if (mine) mine.qty = qty; else i.claims.push({ id: randomUUID(), n: me, qty });
+      break;
+    }
+    case 'claim_del': {
+      const i = e.items.find(x => x.claims.some(c => c.id === b.ref)) || fail('That claim no longer exists.');
+      own(find(i.claims).n); i.claims = i.claims.filter(c => c.id !== b.ref); break;
+    }
+    case 'game_add': {
+      const g = str(b.label, 30) || fail('Enter a game name.');
+      if (gameList(d).some(x => x.toLowerCase() === g.toLowerCase())) fail(`${g} is already on the list.`);
+      (d.games ??= []).push(g); break;
+    }
+    case 'win_add': {
+      const game = gameList(d).find(g => g === b.game) || fail('Choose a game.');
+      const winner = Object.values(d.members).find(m => m.name === b.winner)?.name || fail('Choose a winner.');
+      e.scores.push({ id: randomUUID(), game, winner, by: me }); break;
+    }
+    case 'win_del': {
+      const s = e.scores[Number(b.ref)] || fail('That result no longer exists.');
+      own(s.by); e.scores.splice(Number(b.ref), 1); break;
+    }
+    default: return false;
+  }
+  return true;
+}
