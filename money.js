@@ -42,7 +42,7 @@ document.addEventListener('click', async ev => {
   const b = ev.target.closest('button');
   if (!b) return;
   const stop = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
-  if (b.dataset.sure && !b.dataset.armed) { stop(); b.dataset.armed = 1; b.textContent = 'Tap again to delete'; return; }
+  if (b.dataset.sure && !b.dataset.armed) { stop(); b.dataset.armed = 1; b.textContent = 'Tap again to confirm'; return; }
   if (b.dataset.reason && !b.dataset.armed) { stop(); b.dataset.armed = 1; b.textContent = 'Tap again to reject'; b.insertAdjacentHTML('beforebegin', '<input placeholder="Reason" oninput="this.nextElementSibling.dataset.reason=this.value || 1">'); return; }
   if (b.dataset.reason === '1') delete b.dataset.reason;
   if (b.dataset.edit) {
