@@ -21,7 +21,7 @@ export function extra(d, e, b, me, host) {
     case 'done': { const t = e.tasks.find(t => t.id === b.ref) || fail('Task not found.'); t.done = !t.done; break; }
     case 'message': e.posts.push({ n: me, text: str(b.text, 300) }); break;
     case 'lifecycle': needHost(); e.status = str(b.status, 20); break;
-    case 'review': needHost(); e.review = { attendance: num(b.attendance), spend: num(b.finalSpend), feedback: str(b.feedback, 500) }; break;
+    case 'review': (e.reviews ??= {})[me] = Object.fromEntries(['well', 'better', 'lessons', 'ideas'].map(k => [k, str(b[k], 500)])); break;
     case 'template': needHost(); copy('Template: ' + e.title, 'draft'); break;
     case 'clone': needHost(); copy(e.title + ' (copy)', 'planning'); break;
     case 'edit':
