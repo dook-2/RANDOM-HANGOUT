@@ -92,7 +92,7 @@ function view(d, me, host) {
       pays: e.pays.filter(p => host || p.n === me),
       collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
       mine: { due: due(me), paid: paid(me) },
-      status: people.map(n => ({ n, settled: paid(n) >= due(n), part: paid(n) > 0 })) };
+      payStatus: people.map(n => ({ n, settled: paid(n) >= due(n), part: paid(n) > 0 })) };
   });
 }
 
