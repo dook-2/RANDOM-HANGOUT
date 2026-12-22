@@ -31,6 +31,13 @@ export function money(e, b, me, host) {
         history: [{ by: me, at, to: 'Pending Confirmation' }] });
       break;
     }
+    case 'pay_del': {
+      needHost();
+      const p = find(e.pays);
+      if (statusOf(p) !== 'Rejected') fail('Only rejected payments can be deleted.');
+      p.deleted = { by: me, at: stamp() };
+      break;
+    }
     case 'pay_review': {
       needHost();
       const p = find(e.pays), to = ['Confirmed', 'Rejected'].includes(b.status) ? b.status : fail('Choose confirm or reject.');
@@ -45,9 +52,10 @@ export function money(e, b, me, host) {
 }
 
 export function summary(e, me, host) {
-  const pays = e.pays || [], by = s => sum(pays.filter(p => statusOf(p) === s), p => p.amt);
+  const all = e.pays || [], pays = all.filter(p => !p.deleted), by = s => sum(pays.filter(p => statusOf(p) === s), p => p.amt);
   return {
     lines: e.lines || [],
+    removed: host ? all.filter(p => p.deleted) : [],
     attended: (e.rsvp || []).filter(r => r.here).length,
     totals: { budget: sum(e.lines || [], l => l.price * l.qty), spent: sum(e.expenses || [], x => x.amt), confirmed: by('Confirmed'), pending: by('Pending Confirmation'), rejected: by('Rejected') },
     pays: pays.map(p => { const full = host || p.n === me; return { ...p, status: statusOf(p), txn: full ? p.txn : '', receipt: full ? p.receipt : '', history: host ? p.history : [] }; })
