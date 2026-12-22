@@ -19,7 +19,7 @@ export function extra(d, e, b, me, host) {
     }
     case 'task': e.tasks.push({ id: randomUUID(), by: me, label: text(), assignee: str(b.assignee, 30), due: str(b.due, 10), done: false }); break;
     case 'done': { const t = e.tasks.find(t => t.id === b.ref) || fail('Task not found.'); t.done = !t.done; break; }
-    case 'message': e.posts.push({ n: me, text: str(b.text, 300) }); break;
+    case 'message': e.posts.push({ n: me, text: str(b.text, 300), at: Date.now() }); break;
     case 'lifecycle': needHost(); e.status = str(b.status, 20); break;
     case 'review': (e.reviews ??= {})[me] = Object.fromEntries(['well', 'better', 'lessons', 'ideas'].map(k => [k, str(b[k], 500)])); break;
     case 'template': needHost(); copy('Template: ' + e.title, 'draft'); break;
