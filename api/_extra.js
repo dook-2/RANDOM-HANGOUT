@@ -27,6 +27,7 @@ export function extra(d, e, b, me, host) {
     case 'edit':
       needHost();
       for (const k of ['title', 'when', 'venue', 'deadline']) if (b[k]) e[k] = str(b[k]);
+      if (b.notes != null) e.notes = str(b.notes, 400);
       if (b.about) e.about = str(b.about, 400);
       if (b.map) e.map = str(b.map, 300);
       for (const k of ['fee', 'cap']) if (b[k] !== '' && b[k] != null) e[k] = num(b[k]);
