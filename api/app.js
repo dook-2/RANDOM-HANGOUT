@@ -97,7 +97,7 @@ function view(d, me, host) {
     const waitlist = waitlistOf(e);
     const due = n => waitlist.includes(n) ? 0 : e.fee * (1 + (e.rsvp.find(r => r.n === n)?.plus || 0)) + e.menu.reduce((t, m) => t + (m.orders.includes(n) ? m.price : 0), 0);
     const paid = n => e.pays.reduce((t, p) => t + (p.n === n && p.ok ? p.amt : 0), 0);
-    const people = [...new Set([...going, ...e.pays.map(p => p.n)])];
+    const people = [...new Set([...going, ...e.pays.filter(p => !p.deleted).map(p => p.n)])];
     const sums = summary(e, me, host);
     return { ...e, waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: host ? e.log : [],
       pays: e.pays.filter(p => host || p.n === me),
