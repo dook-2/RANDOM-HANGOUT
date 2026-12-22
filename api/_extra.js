@@ -10,7 +10,7 @@ export function extra(d, e, b, me, host) {
   e.polls ??= []; e.posts ??= []; e.games ??= [];
   e.tasks ??= [];
   const copy = (title, status) => d.events.push({ ...structuredClone(e), id: randomUUID(), title, status, when: '', rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [],
-    tasks: e.tasks.map(t => ({ ...t, done: false })), items: e.items.map(i => ({ ...i, by: '' })), menu: e.menu.map(m => ({ ...m, orders: [] })) });
+    tasks: e.tasks.map(t => ({ ...t, done: false })), items: e.items.map(i => ({ ...i, by: '', claims: [] })), menu: e.menu.map(m => ({ ...m, orders: [] })) });
   switch (b.type) {
     case 'invite': {
       needHost(); const n = str(b.guest, 30);
