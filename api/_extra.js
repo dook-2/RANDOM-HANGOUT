@@ -17,7 +17,7 @@ export function extra(d, e, b, me, host) {
       if (n && !e.rsvp.some(r => r.n === n)) e.rsvp.push({ n, s: 'pending' });
       break;
     }
-    case 'task': e.tasks.push({ id: randomUUID(), label: text(), assignee: str(b.assignee, 30), due: str(b.due, 10), done: false }); break;
+    case 'task': e.tasks.push({ id: randomUUID(), by: me, label: text(), assignee: str(b.assignee, 30), due: str(b.due, 10), done: false }); break;
     case 'done': { const t = e.tasks.find(t => t.id === b.ref) || fail('Task not found.'); t.done = !t.done; break; }
     case 'message': e.posts.push({ n: me, text: str(b.text, 300) }); break;
     case 'lifecycle': needHost(); e.status = str(b.status, 20); break;
