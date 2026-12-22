@@ -1,5 +1,6 @@
 import { extra } from './_extra.js';
 import { money, summary } from './_money.js';
+import { people, gameList } from './_people.js';
 import { neon } from '@neondatabase/serverless';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -58,7 +59,7 @@ function apply(d, b, me, host) {
     return;
   }
   const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');
-  if (money(e, b, me, host)) return;
+  if (money(e, b, me, host) || people(d, e, b, me, host)) return;
   const find = (list) => list.find(x => x.id === b.ref) || fail('That entry no longer exists.');
   const label = () => str(b.label) || fail('Enter a name first.');
   switch (b.type) {
@@ -174,7 +175,7 @@ export default async function handler(req, res) {
           await drive({ action: 'folders', event: e.id, title: e.title }).catch(err => console.error(err));
         }
       }
-      return res.json({ me: name, host, group: d.name, announcements: d.announcements || [], events: view(d, name, host), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], members: Object.values(d.members).map(m => m.name), invite: host ? GROUP_CODE : undefined });
+      return res.json({ me: name, host, group: d.name, announcements: d.announcements || [], games: gameList(d), events: view(d, name, host), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], members: Object.values(d.members).map(m => m.name), invite: host ? GROUP_CODE : undefined });
     }
     res.status(409).json({ error: 'Busy. Try again.' });
   } catch (err) {
