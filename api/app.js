@@ -50,6 +50,11 @@ function apply(d, b, me, host) {
     else d.announcements.unshift({ id: randomUUID(), n: me, text: str(b.label, 300) || fail('Type something first.'), at: new Date().toISOString().slice(0, 10) });
     return;
   }
+  if (b.type === 'pin_reset') {
+    if (!host) fail('Only hosts can reset a PIN.');
+    const member = d.members['u:' + String(b.ref).toLowerCase()] || fail('Member not found.');
+    member.secret = ''; return;
+  }
   if (b.type === 'seen') { delete d.alerts?.['u:' + me.toLowerCase()]; return; }
   const needHost = () => host || fail('Only hosts can do that.');
   if (b.type === 'event') {
@@ -114,7 +119,13 @@ export default async function handler(req, res) {
   try {
     const b = req.body || {};
     const host = b.code === HOST_CODE;
-    if (!host && b.code !== GROUP_CODE) return res.status(401).json({ error: 'Wrong group code.' });
+    const limiter = neon(DATABASE_URL);
+    await limiter`create table if not exists hangout_fail (k text not null, at timestamptz not null default now())`;
+    const ip = 'ip:' + String(req.headers['x-forwarded-for'] || '').split(',')[0], who = 'name:' + str(b.name, 30).toLowerCase();
+    const [tries] = await limiter`select count(*) filter (where k = ${ip})::int as ip, count(*) filter (where k = ${who})::int as who from hangout_fail where at > now() - interval '15 minutes'`;
+    if (tries.ip >= 20 || tries.who >= 10) return res.status(429).json({ error: 'Too many wrong attempts. Wait 15 minutes and try again.' });
+    const miss = () => limiter`insert into hangout_fail (k) values (${ip}), (${who})`;
+    if (!host && b.code !== GROUP_CODE) { await miss(); return res.status(401).json({ error: 'Wrong group code.' }); }
     const me = str(b.name, 30), pin = str(b.pin, 20);
     if (!me || pin.length < 4) return res.status(401).json({ error: 'Enter your name and a PIN of 4 or more characters.' });
 
@@ -125,9 +136,11 @@ export default async function handler(req, res) {
       const [row] = await sql`select data, v from hangout where id = 1`;
       const d = row.data, key = 'u:' + me.toLowerCase(), secret = hash(key + pin);
       const known = d.members[key];
-      if (known && known.secret !== secret) return res.status(401).json({ error: 'Wrong PIN for that name.' });
+      d.events.forEach(e => (e.posts || []).forEach((p, n) => p.id ??= hash(e.id + n + p.n + p.text).slice(0, 16)));
+      if (known?.secret && known.secret !== secret) await miss();
+      if (known?.secret && known.secret !== secret) return res.status(401).json({ error: 'Wrong PIN for that name.' });
       const name = known ? known.name : me;
-      if (!known) d.members[key] = { name, secret };
+      if (!known?.secret) d.members[key] = { name, secret };
       await sql`create table if not exists hangout_img (id text primary key, data text not null)`;
       const useDrive = process.env.DRIVE_SCRIPT_URL && process.env.DRIVE_SECRET;
       if (b.type === 'img') {
@@ -167,7 +180,7 @@ export default async function handler(req, res) {
         apply(d, b, name, host);
       }
       alertChanges(d, before);
-      if (b.type !== 'load' || !known) {
+      if (b.type !== 'load' || !known?.secret) {
         const saved = await sql`update hangout set data = ${JSON.stringify(d)}::jsonb, v = v + 1 where id = 1 and v = ${row.v} returning v`;
         if (!saved.length) continue;
         if (b.type === 'event' && useDrive) {
