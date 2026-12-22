@@ -37,6 +37,12 @@ export function people(d, e, b, me, host) {
       else Object.assign(t, { label: str(b.label, 200) || fail('Enter the task.'), assignee: str(b.assignee, 30), due: str(b.due, 10) });
       break;
     }
+    case 'post_save': case 'post_del': {
+      const p = find(e.posts || []); own(p.n);
+      if (b.type === 'post_del') e.posts = e.posts.filter(x => x !== p);
+      else { p.text = str(b.text, 300) || fail('Type a message.'); p.edited = true; }
+      break;
+    }
     case 'item_save': {
       const data = { label: str(b.label) || fail('Enter an item.'), qty: str(b.qty, 40) };
       if (b.ref) { const i = find(e.items); own(i.owner); Object.assign(i, data); }
