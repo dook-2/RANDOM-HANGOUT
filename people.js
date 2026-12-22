@@ -41,3 +41,24 @@ function tasksTab(e) {
   ${data.host || t.by === data.me ? `<details><summary>Edit task</summary>${form('task_save', e.id, `<input type="hidden" name="ref" value="${t.id}"><input name="label" aria-label="Task" value="${esc(t.label)}" required>${who(t.assignee)}<input type="date" name="due" aria-label="Due date" value="${esc(t.due)}">`, 'Save task')}${del('task_del', e.id, t.id)}</details>` : ''}</div>`).join('') || '<div class="empty">No tasks yet.</div>'}
   ${form('task', e.id, input('label', 'Task description') + who('') + input('due', 'Due date', 'date'), 'Add task')}</section>`;
 }
+
+function chatTab(e) {
+  return `<section class="panel"><h3>Event chat</h3>${(e.posts || []).map(p => `<div style="border-top:1px solid #8884;padding:8px 0"><strong>${esc(p.n)}</strong><div>${esc(p.text)}${p.edited ? ' <small>(edited)</small>' : ''}</div>
+  ${data.host || p.n === data.me ? `<details><summary>Edit message</summary>${form('post_save', e.id, `<input type="hidden" name="ref" value="${p.id}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}${del('post_del', e.id, p.id)}</details>` : ''}</div>`).join('') || '<div class="empty">No messages yet.</div>'}
+  ${form('message', e.id, input('text', 'Write a message'), 'Send')}</section>`;
+}
+
+function editForm(e) {
+  const field = (name, label, value, type = 'text') => `<div class="field"><label>${label}</label><input name="${name}" type="${type}" value="${esc(value ?? '')}" ${type === 'number' ? 'min="0" step="0.01"' : ''}></div>`;
+  return form('edit', e.id, field('title', 'Name', e.title) + field('when', 'Date and time', e.when, 'datetime-local') + field('venue', 'Venue', e.venue) + field('notes', 'Description', e.notes)
+    + field('fee', 'Fee per person (GH₵)', e.fee, 'number') + field('cap', 'Capacity (0 for no limit)', e.cap, 'number') + field('deadline', 'RSVP deadline', e.deadline, 'date'), 'Save changes');
+}
+
+function myPlans() {
+  const open = data.events.filter(e => !['completed', 'cancelled', 'archived'].includes(e.status));
+  return `<section class="panel"><h3>What I owe and what I’m bringing</h3>${open.map(e => {
+    const rsvp = e.rsvp.find(r => r.n === data.me)?.s;
+    const bring = e.items.flatMap(i => (i.claims || []).filter(c => c.n === data.me).map(c => `${i.label} (${c.qty || 'quantity not set'})`)).join(', ');
+    return line(`<div><strong>${esc(e.title)}</strong><small>RSVP: ${{ going: 'Going', maybe: 'Maybe', no: 'Not going' }[rsvp] || 'No reply'}. Bringing: ${esc(bring || 'nothing yet')}</small></div>`, `<strong>${money(Math.max(0, e.mine.due - e.mine.paid))} owed</strong>`);
+  }).join('') || '<p class="muted">No upcoming events.</p>'}</section>`;
+}
