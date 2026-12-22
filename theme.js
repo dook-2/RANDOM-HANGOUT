@@ -14,8 +14,25 @@ ${d} :is(.redpill,.btn.danger){background:#4a1d2b;color:#ffb3c4}
 ${d} .topbar :is(h1,strong),${d} .eventhero h2{color:#fff}
 ${d} .btn.yellow,${d} .btn.primary{color:#241b49}
 ${d} .tab.active{background:var(--purple2);color:#fff}
+body,button,input,select,textarea,table{font-family:Nunito,system-ui,sans-serif}
+h1,h2,h3,h4,.brand,.btn.yellow,.btn.primary,.stat strong{font-family:Fredoka,Nunito,system-ui,sans-serif;letter-spacing:.01em}
+html body :is(small,.pill,.chip,.eyebrow,.muted,.sub,.side-note,.datebox,label,th,td,summary,.btn.small,.tab,.nav){font-size:max(13.5px,1em)}
+#theme{font-size:13.5px}
 #theme{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;border:1px solid var(--line);border-radius:99px;padding:10px 14px;background:var(--surface);color:var(--ink);cursor:pointer}
 .art{display:block;width:100%;height:auto;max-height:130px;margin:0 0 14px;border-radius:18px}
+#theme{position:static;padding:7px 12px}
+.art{height:110px;max-height:110px}
+${d} .nav{color:var(--muted)} ${d} .nav.active{color:#fff}
+.tabs, :has(> .tab){flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:thin}
+.tab{flex:0 0 auto;white-space:nowrap}
+.panel{margin-bottom:14px}.panel h3{margin:0 0 12px}.panel form{margin-top:10px}
+.panelhead{gap:8px;flex-wrap:wrap}.panelhead h3{margin:0 auto 0 0}
+details.add{display:inline-block;vertical-align:top;margin:10px 8px 0 0}
+details.add[open]{display:block;border:1px solid var(--line);border-radius:14px;padding:12px}
+details.add>summary{list-style:none;cursor:pointer;font-weight:800;padding:9px 14px;border:1px solid var(--line);border-radius:10px;display:inline-block}
+details.pen>summary{list-style:none;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;margin-left:auto}
+.msg{max-width:80%;width:fit-content;min-width:220px;padding:10px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:16px}
+.msg.mine{margin-left:auto;background:#51409a2e}
 </style>`);
 
   let saved;
@@ -28,15 +45,29 @@ ${d} .tab.active{background:var(--purple2);color:#fff}
     apply(next);
     try { localStorage.setItem('rh-theme', next); } catch {}
   };
-  document.body.append(button);
+  (document.querySelector('.topbar .user')?.parentElement || document.body).append(button);
 
   // Drawn in the page itself, so there is nothing to license or fail to load.
   const bits = Array.from({ length: 36 }, (_, i) => `<circle cx="${(i * 97) % 600}" cy="${(i * 53) % 130}" r="${3 + i % 4}" fill="${['#ffd34e', '#ff7aa8', '#6fe0c2', '#ffffff'][i % 4]}" opacity=".7"/>`).join('');
-  const art = icons => `<svg class="art" viewBox="0 0 600 130" role="img" aria-label="Party illustration"><rect width="600" height="130" fill="#30216e"/>${bits}<text x="300" y="85" font-size="54" text-anchor="middle">${icons}</text></svg>`;
+  const art = icons => `<svg class="art" viewBox="0 0 600 130" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Party illustration"><rect width="600" height="130" fill="#30216e"/>${bits}<text x="300" y="85" font-size="54" text-anchor="middle">${icons}</text></svg>`;
+  // Forms stay closed until asked for.
+  const closed = { invite: '＋ Invite guest', plus: '＋ Plus-ones', diet: '＋ Food preferences', budget_save: '＋ Budget entry', spend_save: '＋ Expense', item_save: '＋ Add item', dish: '＋ Add dish', game_add: '＋ New game', task: '＋ Add task', poll: '＋ New poll', announce: '＋ New announcement', edit: '✏️ Edit event' };
+  const tidy = app => app.querySelectorAll('form[data-type], #payform').forEach(f => {
+    const label = f.id === 'payform' ? '＋ Record a payment' : closed[f.dataset.type];
+    if (!label || f.closest('details')) return;
+    const box = document.createElement('details');
+    box.className = 'add';
+    box.innerHTML = `<summary>${label}</summary>`;
+    f.replaceWith(box);
+    box.append(f);
+  });
+  setInterval(() => document.querySelectorAll('[data-until]').forEach(x => Date.now() > Number(x.dataset.until) && x.remove()), 15000);
   const decorate = () => {
     const app = document.querySelector('#app');
     const spot = app.querySelector('.login') || app.querySelector('.head') || app.querySelector('.eventhero');
-    if (!spot || app.querySelector('.art')) return;
+    tidy(app);
+    const home = app.querySelector('.login') || (!activeEvent && groupPage === 'dashboard');
+    if (!home || !spot || app.querySelector('.art')) return;
     const text = app.querySelector('.tab.active')?.textContent || spot.textContent;
     const icons = /Food/.test(text) ? '🍕 🥤 🍗' : /Games|Random/.test(text) ? '🎲 🃏 🎯' : /Calendar/.test(text) ? '📅 🏕️ ☀️' : /Gallery/.test(text) ? '📸 🌴 🎈' : '🎉 🎲 🍕';
     spot.insertAdjacentHTML(spot.matches('.login') ? 'afterbegin' : 'beforebegin', art(icons));
