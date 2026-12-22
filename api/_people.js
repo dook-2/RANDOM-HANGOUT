@@ -38,7 +38,9 @@ export function people(d, e, b, me, host) {
       break;
     }
     case 'post_save': case 'post_del': {
-      const p = find(e.posts || []); own(p.n);
+      const p = find(e.posts || []);
+      if (b.type === 'post_del') own(p.n);
+      else if (p.n !== me || !(Date.now() - p.at < 900000)) fail('Messages can only be edited by their author within 15 minutes.');
       if (b.type === 'post_del') e.posts = e.posts.filter(x => x !== p);
       else { p.text = str(b.text, 300) || fail('Type a message.'); p.edited = true; }
       break;
