@@ -198,27 +198,36 @@ render = () => {
   } else chatWasOpen = false;
 };
 
-// Keep the open group conversation fresh without interrupting a draft.
+// Keep the open group conversation fresh with a compact, revision-based response.
 setInterval(async () => {
   if (!auth?.gid || !data || groupPage !== 'chat' || activeEvent || document.hidden) return;
   try {
-    const response = await fetch('/api/app-v2', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'load', ...auth }) });
+    const response = await fetch('/api/app-v2', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'chat_poll', since: data.chatRevision || 0, ...auth }) });
     if (!response.ok) return;
     const next = await response.json();
-    if (JSON.stringify(next.chat || []) === JSON.stringify(data.chat || [])) return;
-    if (groupPage === 'chat' && !activeEvent && next.chatUnread) { await api({ type: 'chat_seen' }); next.chatUnread = 0; }
+    const alerts = next.alerts || [], oldAlerts = data.alerts || [];
+    const fresh = alerts.slice(oldAlerts.length);
+    if (fresh.length && window.Notification?.permission === 'granted') {
+      const sw = await navigator.serviceWorker.ready;
+      fresh.forEach(body => sw.showNotification('The Random Hangout', { body }));
+    }
+    const messagesChanged = !next.unchanged;
+    const alertsChanged = JSON.stringify(alerts) !== JSON.stringify(oldAlerts);
+    if (!messagesChanged && !alertsChanged && next.chatUnread === data.chatUnread) return;
     const field = $('#chat-compose-input');
     const draft = field?.value || '';
     const focused = document.activeElement === field;
-    data = next;
+    if (messagesChanged) data.chat = next.chat || [];
+    data.chatRevision = next.chatRevision || 0;
+    data.chatUnread = next.chatUnread || 0;
+    data.chatPinned = next.chatPinned || [];
+    data.alerts = alerts;
+    if (data.chatUnread) { await api({ type: 'chat_seen' }); data.chatUnread = 0; }
     render();
     const restored = $('#chat-compose-input');
-    if (restored) {
-      restored.value = draft;
-      if (focused) restored.focus();
-    }
+    if (restored) { restored.value = draft; if (focused) restored.focus(); }
   } catch {}
-}, 6000);
+}, 12000);
 
 document.addEventListener('keydown', ev => {
   if (ev.target?.id !== 'chat-compose-input' || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
