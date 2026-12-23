@@ -9,9 +9,9 @@ login = async () => {
   if (me.error) return box(`<p>${esc(me.error)}</p>`);
   let code = '';
   try { code = sessionStorage.getItem('rh2-join') || ''; } catch {}
-  box(`<h2>Hi ${esc(me.name)}</h2><h3>My groups</h3>${me.groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
-  <form data-group-form="join">${input('label', 'Invite link')}<button class="btn primary">Join group</button></form>
-  <form data-group-form="create">${input('label', 'New group name')}<button class="btn light">Create group</button></form>
+  box(`<h2>Welcome back</h2><h3>My groups</h3>${me.groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
+  <form data-group-form="join">${input('label', 'Invite link')}${input('username', 'Your username in this group')}<button class="btn primary">Join group</button></form>
+  <form data-group-form="create">${input('label', 'New group name')}${input('username', 'Your username in this group')}<button class="btn light">Create group</button></form>
   <p><a href="/api/auth-v2?go=logout">Sign out of Google</a></p>`);
   if (code) $('[data-group-form=join] input').value = code;
 };
@@ -20,7 +20,7 @@ document.addEventListener('submit', async ev => {
   const type = ev.target.dataset.groupForm;
   if (!type) return;
   ev.preventDefault(); ev.stopImmediatePropagation();
-  const out = await post({ type, label: new FormData(ev.target).get('label') });
+  const out = await post({ type, ...Object.fromEntries(new FormData(ev.target)) });
   if (!out.gid) return void ($('#msg').textContent = out.error);
   try { sessionStorage.removeItem('rh2-join'); } catch {}
   enter(out.gid);

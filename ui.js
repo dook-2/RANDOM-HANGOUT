@@ -1,0 +1,115 @@
+(() => {
+  document.head.insertAdjacentHTML('beforeend', `<style>
+.art,.topbar .user,.topbar [data-action="signout"],.topbar [data-action="refresh"],#menu{display:none!important}
+.sidebar #theme,.sidebar .out{display:block;width:100%;margin-top:8px}
+.stars{color:#f5b301;letter-spacing:2px;font-size:20px}
+.review{border:1px solid var(--line);border-left:4px solid var(--purple2);border-radius:14px;padding:16px;margin-bottom:12px}
+@media(max-width:760px){
+ #menu{display:block!important;margin-left:auto;font-size:22px;background:none;border:0;color:#fff}
+ .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:block!important;border-radius:0}
+ .sidebar .nav{display:flex;width:100%}
+ body.open .sidebar{transform:none;box-shadow:0 0 0 100vmax #0008}
+ .layout{display:block!important} .tabs{display:none!important} .stats{grid-template-columns:repeat(2,1fr)!important}
+ .line{flex-wrap:wrap;gap:8px} input,select,textarea{max-width:100%;font-size:16px}
+}</style>`);
+  document.querySelector('.topbar .brand').parentElement.insertAdjacentHTML('beforeend', '<button id="menu" aria-label="Menu">☰</button>');
+  document.addEventListener('click', ev => {
+    if (ev.target.closest('#menu')) document.body.classList.add('open');
+    else if (!ev.target.closest('.sidebar') || ev.target.closest('.sidebar button')) document.body.classList.remove('open');
+  });
+  const theme = document.querySelector('#theme');
+
+  const rating = e => {
+    const here = e.rsvp.filter(r => r.here).map(r => r.n);
+    const stars = here.map(n => e.reviews?.[n]?.stars);
+    return here.length && stars.every(Boolean) ? stars.reduce((a, b) => a + b, 0) / here.length : 0;
+  };
+  const star = n => `<span class="stars" aria-label="${n.toFixed(1)} out of 5">${'★'.repeat(Math.round(n))}${'☆'.repeat(5 - Math.round(n))}</span>`;
+  const sentence = s => { const t = String(s).trim(); return t && t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.'); };
+  const questions = [['well', 'What went well?'], ['better', 'What could have been better?'], ['lessons', 'Lessons learned'], ['ideas', 'Suggestions for future events']];
+
+  window.reviewPage = e => {
+    const mine = e.reviews?.[data.me], went = e.rsvp.some(r => r.n === data.me && r.here), score = rating(e);
+    const card = (label, n) => `<div class="stat"><strong>${n}</strong><small>${label}</small></div>`;
+    const fields = questions.map(([k, l]) => `<div class="field"><label>${l}</label><textarea name="${k}">${esc(mine?.[k] || '')}</textarea></div>`).join('');
+    const stars = `<div class="field"><label>Your rating</label><select name="stars" required><option value="">Choose stars</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${mine?.stars === n ? 'selected' : ''}>${'★'.repeat(n)}</option>`).join('')}</select></div>`;
+    return `<div class="stats">${card('Invited', e.rsvp.length)}${card('Attended', e.attended)}</div>
+    <section class="panel"><h3>Reviews</h3>${score ? `<p>${star(score)} ${score.toFixed(1)}</p>` : ''}
+    ${Object.entries(e.reviews || {}).map(([n, r]) => `<article class="review"><strong>${esc(n)}</strong> ${r.stars ? star(r.stars) : ''}${questions.filter(([k]) => r[k]).map(([k, l]) => `<p><small>${l}</small><br>${esc(sentence(r[k]))}</p>`).join('')}</article>`).join('') || '<p class="muted">No reviews yet.</p>'}
+    ${went ? `<details class="add"><summary>${mine ? 'Edit my review' : 'Leave a review'}</summary>${form('review', e.id, stars + fields, 'Publish review')}</details>` : '<p class="muted">Members who are checked in can leave a review.</p>'}</section>`;
+  };
+
+  window.mediaPage = e => `<section class="panel"><h3>Photos</h3>${(e.photos || []).map((p, i) => `<button class="btn light small" data-action="img" data-ref="${p.id}">Photo ${i + 1} by ${esc(p.n)}</button>`).join(' ')}<div id="pic"></div><label>Add a photo <input type="file" accept="image/*" data-kind="Photo" data-id="${e.id}"></label></section>
+    <section class="panel"><h3>Files</h3>${(e.files || []).map(f => line(`${esc(f.name)} <small>${esc(f.n)}</small>`, `<button class="btn light small" data-file="${f.id}" data-name="${esc(f.name)}">Download</button>`)).join('') || '<p class="muted">No files yet.</p>'}
+    <label>Add a file (up to 3 MB) <input type="file" id="doc" data-id="${e.id}"></label></section>`;
+
+  // Capture phase keeps the photo handler away from other files.
+  document.addEventListener('change', ev => {
+    const f = ev.target, file = f.files?.[0];
+    if (f.id !== 'doc' || !file) return;
+    ev.stopImmediatePropagation();
+    if (file.size > 3e6) return void ($('#msg').textContent = 'That file is larger than 3 MB.');
+    const reader = new FileReader();
+    reader.onload = () => request({ type: 'file_add', id: f.dataset.id, name: file.name, mime: file.type, content: reader.result.split(',')[1] });
+    reader.readAsDataURL(file);
+  }, true);
+  document.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-file]');
+    if (!b) return;
+    const out = await api({ type: 'file_get', ref: b.dataset.file });
+    if (!out.content) return void ($('#msg').textContent = out.error || 'File not found.');
+    Object.assign(document.createElement('a'), { href: 'data:application/octet-stream;base64,' + out.content, download: b.dataset.name }).click();
+  });
+
+  let filterEvent = '', open = false;
+  window.boardPage = () => {
+    const events = data.events.filter(e => (!filterEvent || e.id === filterEvent) && (!boardYear || (e.when || '').startsWith(boardYear)));
+    const count = n => events.flatMap(e => e.scores).filter(s => s.winner === n && (!boardGame || s.game === boardGame)).length;
+    const went = n => events.filter(e => e.rsvp.some(r => r.n === n && r.here)).length;
+    const select = (id, list, now, all) => `<div class="field"><select id="${id}" aria-label="${all}"><option value="">${all}</option>${list.map(([v, l]) => `<option value="${esc(v)}" ${v === now ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+    const years = [...new Set(data.events.map(e => (e.when || '').slice(0, 4)).filter(Boolean))];
+    return heading('Leaderboard', 'Game wins and events attended.') + `<section class="panel"><details class="add" ${open ? 'open' : ''}><summary aria-label="Filter" title="Filter"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg></summary>
+      ${select('board-event', data.events.map(e => [e.id, e.title]), filterEvent, 'All events')}${select('board-game', (data.games || []).map(g => [g, g]), boardGame, 'All games')}${select('board-year', years.map(y => [y, y]), boardYear, 'All time')}</details>
+      ${(data.members || []).map(n => [n, count(n), went(n)]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).map(([n, w, a], i) => line(`<strong>${i + 1}. ${avatar(n)} ${esc(n)}</strong>`, `<span><span class="pill">${w} wins</span> <span class="pill">${a} attended</span></span>`)).join('')}</section>`;
+  };
+  document.addEventListener('change', ev => { if (ev.target.id === 'board-event') { filterEvent = ev.target.value; render(); } }, true);
+
+  const oldProfile = profilePage;
+  window.profilePage = () => oldProfile() + `<section class="panel"><h3>Username in this group</h3>${form('username', '', input('label', 'New username'), 'Change username')}</section>`;
+
+  const oldRender = render;
+  render = () => {
+    open = !!$('#app [aria-label=Filter]')?.parentElement.open;
+    oldRender();
+    const side = $('#app .sidebar'), tabs = $('#app .tabs');
+    if (side) {
+      if (tabs && matchMedia('(max-width:760px)').matches) side.insertAdjacentHTML('afterbegin', '<div class="eyebrow">This event</div>' + [...tabs.children].map(t => t.outerHTML.replace('class="', 'class="nav ')).join(''));
+      side.append(theme);
+      side.insertAdjacentHTML('beforeend', '<button class="btn light out" data-action="signout">Sign out</button>');
+    }
+    // Spending is shown only on the Budget tab.
+    document.querySelectorAll('#app .stat').forEach(x => /expenses|spent/i.test(x.textContent) && x.remove());
+    document.querySelectorAll('#app .chip, #app .event-card span').forEach(x => !x.children.length && /spent$/i.test(x.textContent.trim()) && x.remove());
+    if (!activeEvent && groupPage === 'dashboard') document.querySelectorAll('#app .event-card').forEach(c => {
+      const e = data.events.find(e => c.textContent.includes(e.title)), score = e && rating(e);
+      if (score) c.insertAdjacentHTML('beforeend', `<div>${star(score)} ${score.toFixed(1)}</div>`);
+    });
+  };
+
+  const oldRequest = request;
+  request = async payload => {
+    const count = data?.events.length;
+    await oldRequest(payload);
+    if (payload.type === 'event' && data?.events.length > count) { activeEvent = null; groupPage = 'dashboard'; render(); }
+  };
+  // Picks up other people's changes without a Refresh button.
+  let last = '';
+  setInterval(async () => {
+    if (!auth || !data || document.hidden || document.querySelector('#app details[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll('#app input,#app textarea')].some(x => x.value !== x.defaultValue)) return;
+    const d = await api({ type: 'load' }).catch(() => null);
+    if (!d?.events) return;
+    const next = JSON.stringify(d);
+    if (last && next !== last) { data = d; render(); }
+    last = next;
+  }, 8000);
+})();
