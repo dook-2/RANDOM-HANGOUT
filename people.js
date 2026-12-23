@@ -7,7 +7,7 @@ function guestsTab(e) {
   const label = { going: 'Going', maybe: 'Maybe', no: 'Not going', pending: 'No reply' };
   const wait = r => e.waitlist.includes(r.n);
   return `<section class="panel"><h3>Guest list and RSVPs</h3>${h ? form('invite', id, input('guest', 'Guest name'), 'Invite guest') : ''}
-  ${rows.map(r => line(`<div><strong>${esc(r.n)}${r.plus ? ' +' + r.plus : ''}</strong><small>${wait(r) ? 'Waitlist #' + (e.waitlist.indexOf(r.n) + 1) : label[r.s]} ${esc(r.diet || '')}</small></div>`,
+  ${rows.map(r => line(`<div><strong>${esc(r.n)}${r.plus ? ' +' + r.plus : ''}</strong><small>${wait(r) ? 'Waitlist #' + (e.waitlist.indexOf(r.n) + 1) : label[r.s]} ${esc(r.diet || data.profiles?.[r.n]?.diet || '')}</small></div>`,
     h || r.n === data.me ? `<div>${['going', 'maybe', 'no'].map(v => btn('rsvp', id, (r.s === v ? '✓ ' : '') + label[v], `data-status="${v}" data-guest="${esc(r.n)}"`)).join(' ')} ${r.ghost ? '' : del('guest_del', id, r.n, 'Remove')}</div>` : '')).join('')}
   ${listed ? form('plus', id, input('plus', 'Your plus-ones', 'number'), 'Save plus-ones') + form('diet', id, input('label', 'Allergies or food preferences'), 'Save preferences') : ''}</section>
   <section class="panel"><h3>Check-in (${e.attended} checked in)</h3>${e.rsvp.filter(r => r.here || (r.s === 'going' && !wait(r))).map(r => line(esc(r.n),
@@ -46,7 +46,7 @@ function chatPage() {
   return `<section class="panel"><h3>Group chat</h3><p class="muted">Tap Refresh to see new messages.</p>${(data.chat || []).map(p => {
     const mine = p.n === data.me, until = (p.at || 0) + 900000;
     return `<div class="msg${mine ? ' mine' : ''}"><strong>${esc(p.n)}</strong><div>${esc(p.text)}${p.edited ? ' <small>(edited)</small>' : ''}</div>
-    <div style="display:flex;gap:6px;justify-content:flex-end">${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${p.id}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}${mine || data.host ? btn('chat_del', '', '🗑', `data-ref="${p.id}" data-sure="1" aria-label="Delete message"`) : ''}</div></div>`;
+    <div style="display:flex;gap:6px;justify-content:flex-end">${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${p.id}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}</div></div>`;
   }).join('') || '<div class="empty">No messages yet.</div>'}
   ${form('chat_send', '', input('text', 'Write a message'), 'Send')}</section>`;
 }

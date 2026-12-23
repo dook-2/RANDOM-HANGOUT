@@ -5,7 +5,7 @@ if (location.hash.startsWith('#join=')) try { sessionStorage.setItem('rh2-join',
 login = async () => {
   const me = await post({ type: 'me' });
   const box = html => $('#app').innerHTML = `<div class="login">${html}</div>`;
-  if (me.status === 401) return box('<h2>Welcome</h2><p>Sign in to see your groups.</p><a class="btn primary" href="/api/auth-v2?go=login">Sign in with Google</a>');
+  if (me.status === 401) return void ($('#app').innerHTML = `<div class="login" style="max-width:820px"><h2>Plan hangouts without the group-chat chaos</h2><p><a class="btn primary" href="/api/auth-v2?go=login">Sign in with Google</a></p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div class="panel"><h3>Plan</h3><p>RSVPs, tasks and who brings what.</p></div><div class="panel"><h3>Split</h3><p>Contributions, receipts and expenses.</p></div><div class="panel"><h3>Play</h3><p>Record winners and climb the leaderboard.</p></div></div><h3>How it works</h3><p>Create a group, share the invite link, then plan your first event.</p><p><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div>`);
   if (me.error) return box(`<p>${esc(me.error)}</p>`);
   let code = '';
   try { code = sessionStorage.getItem('rh2-join') || ''; } catch {}
