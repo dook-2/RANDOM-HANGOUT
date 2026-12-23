@@ -71,9 +71,9 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
 .chat-scroll .msg{position:relative;touch-action:pan-y}
 .chat-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(4px);transition:opacity .14s ease,transform .14s ease,visibility .14s}
 @media(hover:hover){.chat-scroll .msg:hover .chat-reaction-bar{opacity:1;visibility:visible;pointer-events:auto;transform:none}}
-.chat-scroll .msg:focus-within .chat-reaction-bar,.chat-scroll .msg.context-open .chat-reaction-bar{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.chat-scroll .msg:focus-visible .chat-reaction-bar,.chat-scroll .msg.context-open .chat-reaction-bar{opacity:1;visibility:visible;pointer-events:auto;transform:none}
 .chat-context-menu{display:none;position:absolute;z-index:8;right:8px;bottom:calc(100% - 10px);min-width:132px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #21133b2b;gap:3px}
-.chat-scroll .msg.context-open .chat-context-menu,.chat-scroll .msg:focus-within .chat-context-menu{display:grid}
+.chat-scroll .msg.context-open .chat-context-menu,.chat-scroll .msg:focus-visible .chat-context-menu{display:grid}
 .chat-context-menu button{min-height:38px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font:inherit;font-size:13px}
 .chat-context-menu button:hover,.chat-context-menu button:focus-visible{background:var(--hangout-lilac);outline:2px solid var(--purple);outline-offset:-2px}
 .chat-context-menu button.danger{color:var(--red)}
