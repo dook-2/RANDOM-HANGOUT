@@ -22,6 +22,42 @@ export default async function handler(req, res) {
     const username = str(b.username, 24);
     const free = async (gid, n) => n.length >= 2 && !(await sql`select 1 from hg2_members where gid = ${gid} and lower(name) = ${n.toLowerCase()} and sub <> ${me.sub}`).length;
     const addMember = async (gid, role) => { await sql`insert into hg2_members values (${gid}, ${me.sub}, ${username}, ${role}) on conflict (gid, sub) do nothing`; };
+    if (b.type === 'delete_account') {
+      const memberships = await sql`select gid, name from hg2_members where sub = ${me.sub}`;
+      for (const member of memberships) {
+        const [group] = await sql`select owner, data from hg2_groups where id = ${member.gid}`;
+        if (!group) { await sql`delete from hg2_members where gid = ${member.gid} and sub = ${me.sub}`; continue; }
+        if (group.owner === me.sub) {
+          const [successor] = await sql`select sub from hg2_members where gid = ${member.gid} and sub <> ${me.sub} order by case when role = 'host' then 0 else 1 end, name limit 1`;
+          if (!successor) {
+            await sql`delete from hg2_img where gid = ${member.gid}`;
+            await sql`delete from hg2_groups where id = ${member.gid}`;
+            continue;
+          }
+          await sql`update hg2_members set role = 'host' where gid = ${member.gid} and sub = ${successor.sub}`;
+          await sql`update hg2_groups set owner = ${successor.sub} where id = ${member.gid}`;
+        }
+        const anonymise = (value, key = '') => {
+          if (typeof value === 'string') return ['n', 'by', 'owner', 'winner', 'assignee', 'reviewedBy'].includes(key) && value === member.name ? 'Former member' : value;
+          if (Array.isArray(value)) return value.map(item => (['orders', 'votes'].includes(key) && item === member.name) ? 'Former member' : anonymise(item, key));
+          if (!value || typeof value !== 'object') return value;
+          const out = {};
+          for (const [k, v] of Object.entries(value)) {
+            let next = k;
+            if (['profiles', 'reviews'].includes(key) && k === member.name) next = 'Former member';
+            if (key === 'alerts' && k === 'u:' + member.name.toLowerCase()) next = 'u:former member';
+            out[next] = anonymise(v, k);
+          }
+          return out;
+        };
+        const cleaned = anonymise(group.data || {});
+        delete cleaned.members;
+        await sql`update hg2_groups set data = ${JSON.stringify({ ...cleaned, members: {} })}::jsonb, v = v + 1 where id = ${member.gid}`;
+        await sql`delete from hg2_members where gid = ${member.gid} and sub = ${me.sub}`;
+      }
+      res.setHeader('Set-Cookie', 'hs=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+      return res.json({ done: true, accountDeleted: true });
+    }
     if (b.type === 'me') return res.json({ groups: await sql`select g.id, g.name, m.role from hg2_members m join hg2_groups g on g.id = m.gid where m.sub = ${me.sub} order by g.name` });
     if (b.type === 'create') {
       const name = str(b.label, 40);
@@ -45,6 +81,16 @@ export default async function handler(req, res) {
     const [m] = await sql`select name, role from hg2_members where gid = ${str(b.gid)} and sub = ${me.sub}`;
     if (!m) return no(403, 'You are not in that group.');
     const gid = str(b.gid), name = m.name, host = m.role === 'host';
+    if (b.type === 'leave') {
+      const [group] = await sql`select owner from hg2_groups where id = ${gid}`;
+      if (group?.owner === me.sub) return no(400, 'Transfer group ownership to another member before leaving this group.');
+      if (host) {
+        const [otherHost] = await sql`select sub from hg2_members where gid = ${gid} and role = 'host' and sub <> ${me.sub} limit 1`;
+        if (!otherHost) return no(400, 'Assign another host before leaving this group.');
+      }
+      await sql`delete from hg2_members where gid = ${gid} and sub = ${me.sub}`;
+      return res.json({ done: true, left: true });
+    }
     if (['newlink', 'role', 'remove'].includes(b.type)) {
       if (!host) return no(403, 'Only hosts can do that.');
       if (b.type === 'newlink') await sql`update hg2_groups set invite = ${invite()}, expires = now() + interval '14 days' where id = ${gid}`;
@@ -69,7 +115,13 @@ export default async function handler(req, res) {
         const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${b.ref}`;
         return res.json({ img: row?.data });
       }
-      if (b.type === 'drivelinks') return res.json({ links: {} });
+      if (b.type === 'drivelinks') {
+        if (!host || !config) return res.json({ links: {} });
+        const links = {};
+        const helper = await useDrive();
+        for (const event of d.events) links[event.id] = await helper.galleryLink(g.name, event);
+        return res.json({ links });
+      }
 
       if (b.type === 'file_get') {
         const f = d.events.flatMap(e => e.files || []).find(f => f.id === b.ref);
@@ -138,7 +190,7 @@ export default async function handler(req, res) {
         if (!saved.length) continue;
       }
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
-      return res.json({ me: name, host, group: d.name || g.name, events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
+      return res.json({ me: name, host, group: d.name || g.name, quote: d.quote || '', events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
         chat: chatOf(d), profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? g.invite : undefined, hasDrive: !!config });
     }
     no(409, 'Busy. Try again.');
