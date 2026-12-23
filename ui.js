@@ -11,12 +11,25 @@
  body.open .sidebar{transform:none;box-shadow:0 0 0 100vmax #0008}
  .layout{display:block!important} .tabs{display:none!important} .stats{grid-template-columns:repeat(2,1fr)!important}
  .line{flex-wrap:wrap;gap:8px} input,select,textarea{max-width:100%;font-size:16px}
-}</style>`);
-  document.querySelector('.topbar .brand').parentElement.insertAdjacentHTML('beforeend', '<button id="menu" aria-label="Menu">☰</button>');
+ .btn{min-height:40px;max-width:100%;white-space:normal;text-align:center}
+ .formactions,.actions,.event-bottom,.head{flex-wrap:wrap}
+ #close-menu{display:none}
+ .sidebar{max-height:100dvh;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:430px){.formactions>.btn,.actions>.btn{flex:1 1 auto}.panelhead{align-items:flex-start}.eventhero{padding:16px}}
+</style>`);
+  const brand = document.querySelector('.topbar .brand');
+  if (brand && brand.tagName !== 'A') {
+    const link = document.createElement('a'); link.href = '/homepage'; link.className = 'brand';
+    link.setAttribute('aria-label', 'The Random Hangout dashboard'); link.style.textDecoration = 'none';
+    link.innerHTML = brand.innerHTML; brand.replaceWith(link);
+  }
+  document.querySelector('.topbar .brand').parentElement.insertAdjacentHTML('beforeend', '<button id="menu" aria-label="Open navigation menu" aria-expanded="false">☰</button>');
   document.addEventListener('click', ev => {
-    if (ev.target.closest('#menu')) document.body.classList.add('open');
-    else if (!ev.target.closest('.sidebar') || ev.target.closest('.sidebar button')) document.body.classList.remove('open');
+    if (ev.target.closest('#menu')) { document.body.classList.add('open'); $('#menu').setAttribute('aria-expanded', 'true'); }
+    else if (!ev.target.closest('.sidebar') || ev.target.closest('.sidebar button')) { document.body.classList.remove('open'); $('#menu')?.setAttribute('aria-expanded', 'false'); }
   });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { document.body.classList.remove('open'); $('#menu')?.setAttribute('aria-expanded', 'false'); } });
   const theme = document.querySelector('#theme');
 
   const rating = e => {
