@@ -167,6 +167,58 @@ html[data-theme=dark] .chat-send-form textarea{background:#211c35}
 @media(hover:hover){.msg{transition:box-shadow .16s ease,transform .16s ease,border-color .16s ease}.msg:hover{box-shadow:0 3px 9px #211c3d12}}
 @media(prefers-reduced-motion:reduce){.msg,.chat-send-btn,.reply-preview{transition:none}}
 
+
+/* WhatsApp-inspired bubble geometry and palette (override earlier theme layers). */
+.chat-scroll{background-color:#efeae2;background-image:none;padding:18px clamp(12px,3vw,26px)}
+.chat-row{gap:7px;margin:2px 0;align-items:flex-end}
+.chat-row.group-start{margin-top:9px}
+.chat-row.grouped{margin-top:2px}
+.msg{
+  --bubble-bg:#fff;
+  position:relative;isolation:isolate;
+  max-width:min(76%,560px);width:fit-content;
+  padding:8px 10px 6px;margin:0;
+  border:0;border-radius:18px 18px 18px 5px;
+  background:var(--bubble-bg);color:#202c33;
+  box-shadow:0 1px 1px #00000012;
+}
+.msg.mine{
+  --bubble-bg:#d9fdd3;
+  border:0;border-radius:18px 18px 5px 18px;
+  background:var(--bubble-bg);color:#202c33;
+  box-shadow:0 1px 1px #00000012;
+}
+.msg.grouped{border-radius:6px 18px 18px 6px}
+.msg.mine.grouped{border-radius:18px 6px 6px 18px}
+.msg:not(.grouped)::before{
+  content:"";position:absolute;z-index:-1;bottom:0;left:-8px;
+  width:10px;height:14px;background:radial-gradient(12px at top left,transparent 98%,var(--bubble-bg) 102%);
+}
+.msg.mine:not(.grouped)::before{
+  left:auto;right:-8px;
+  background:radial-gradient(12px at top right,transparent 98%,var(--bubble-bg) 102%);
+}
+.msg:not(.grouped)::after,.msg.mine:not(.grouped)::after{content:none}
+.msg-sender{color:#027eb5;font-size:12px;margin:0 0 3px}
+.msg-text{font-size:14px;line-height:1.42;letter-spacing:0}
+.msg-actions{margin-top:3px;min-height:13px;gap:6px}
+.msg-actions small{font-size:10px;color:#667781}
+.edited-label{color:#667781}
+.reply-preview{background:#f0f2f5;border-left-color:#06a884;border-radius:5px}
+.chat-day span{background:#fff;border:0;color:#54656f;box-shadow:0 1px 1px #00000012}
+.chat-avatar{border:0;background:#dce5e9}
+.chat-avatar-spacer{width:30px;flex-basis:30px}
+html[data-theme=dark] .chat-scroll{background-color:#0b141a;background-image:none}
+html[data-theme=dark] .msg{--bubble-bg:#202c33;background:var(--bubble-bg);color:#e9edef;box-shadow:0 1px 1px #0006}
+html[data-theme=dark] .msg.mine{--bubble-bg:#005c4b;background:var(--bubble-bg);color:#e9edef}
+html[data-theme=dark] .msg-sender{color:#53bdeb}
+html[data-theme=dark] .msg-actions small,html[data-theme=dark] .edited-label{color:#aebac1}
+html[data-theme=dark] .reply-preview{background:#182229;color:#d1d7db;border-left-color:#00a884}
+html[data-theme=dark] .chat-day span{background:#182229;color:#d1d7db}
+html[data-theme=dark] .chat-avatar{background:#263840}
+@media(max-width:760px){.msg{max-width:83%;padding:8px 9px 6px}.chat-scroll{padding:14px 10px}}
+@media(max-width:430px){.msg{max-width:86%}.chat-row{gap:6px}}
+
 </style>`);
 
   let saved;

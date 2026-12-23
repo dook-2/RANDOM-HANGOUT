@@ -56,3 +56,14 @@ test('chat API omits internal sender and group identifiers from client responses
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
   assert.match(api, /chat: chatOf\(d\)\.map\(\(\{ senderId, groupId, \.\.\.message \}\) => message\)/);
 });
+
+test('chat bubbles use WhatsApp-style asymmetric corners, curved tails, and distinct palettes', () => {
+  assert.match(theme, /--bubble-bg:#fff/);
+  assert.match(theme, /--bubble-bg:#d9fdd3/);
+  assert.match(theme, /border-radius:18px 18px 18px 5px/);
+  assert.match(theme, /border-radius:18px 18px 5px 18px/);
+  assert.match(theme, /radial-gradient\(12px at top left/);
+  assert.match(theme, /radial-gradient\(12px at top right/);
+  assert.match(theme, /--bubble-bg:#202c33/);
+  assert.match(theme, /--bubble-bg:#005c4b/);
+});
