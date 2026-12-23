@@ -215,7 +215,7 @@ export default async function handler(req, res) {
           await sql`insert into hg2_img values (${gid}, ${id}, ${content}) on conflict do nothing`;
         }
         (e.files ??= []).push({ id, name: fileName, n: name, drive: !!config });
-      } else if (b.type !== 'load') {
+      } else if (b.type !== 'load' && b.type !== 'chat_poll') {
         if (b.type === 'review' && !e?.rsvp.some(r => r.n === name && r.here)) throw new Error('Only checked-in members can leave a review.');
         if (b.type === 'pin_reset') throw new Error('PINs are not used here.');
         if (b.type === 'pay_add') {
@@ -225,17 +225,24 @@ export default async function handler(req, res) {
         apply(d, b, name, host, me.sub, gid);
       }
       alertChanges(d, before);
-      if (b.type !== 'load') {
+      if (b.type !== 'load' && b.type !== 'chat_poll') {
         const saved = await sql`update hg2_groups set data = ${JSON.stringify(d)}::jsonb, name = ${d.name || g.name}, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
         if (!saved.length) continue;
       }
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
       const messages = chatOf(d), readAt = Number(d.chatReads?.['u:' + name.toLowerCase()] || 0);
       const chatUnread = messages.filter(p => p.n !== name && (Number(p.at) || Date.parse(p.at) || 0) > readAt).length;
+      const chatRevision = Number(d.chatRevision) || 0;
+      if (b.type === 'chat_poll') {
+        const unchanged = Number(b.since) === chatRevision;
+        return res.json({ unchanged, chatRevision, chatUnread, chatPinned: d.chatPinned || [],
+          ...(unchanged ? {} : { chat: messages.map(({ senderId, groupId, ...message }) => message) }),
+          alerts: d.alerts?.['u:' + name.toLowerCase()] || [] });
+      }
       return res.json({ me: name, host, isOwner: g.owner === me.sub, group: d.name || g.name, quote: d.quote || '', events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
-        chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
+        chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
-    no(409, 'Busy. Try again.');
+    no(409, 'The group changed while you were saving. Refresh and retry.');
   } catch (err) {
     console.error(err);
     no(400, err.message);

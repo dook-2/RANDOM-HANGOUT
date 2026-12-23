@@ -36,9 +36,10 @@ test('composer supports 300-character messages and Enter-to-send', () => {
 
 test('open group chat refreshes messages while preserving an unsent draft', () => {
   assert.match(pages, /\/api\/app-v2/);
-  assert.match(pages, /JSON\.stringify\(next\.chat/);
+  assert.match(pages, /type: 'chat_poll'/);
+  assert.match(pages, /data\.chatRevision/);
   assert.match(pages, /const draft = field\?\.value/);
-  assert.match(pages, /}, 6000\)/);
+  assert.match(pages, /12000\)/);
 });
 
 test('messenger styling supports mobile layouts and dark mode', () => {
@@ -112,4 +113,19 @@ test('chat search and attachment retrieval are wired to group-scoped API actions
   assert.match(pages, /api\(\{ type: 'chat_seen' \}\)/);
   assert.match(pages, /request\(\{ type: 'chat_react'/);
   assert.match(pages, /request\(\{ type: 'chat_pin'/);
+});
+
+
+test('chat refresh uses conditional revision polling and pauses duplicate full-data polling', () => {
+  assert.match(pages, /type: 'chat_poll', since: data\.chatRevision/);
+  assert.match(pages, /\}, 12000\)/);
+  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.match(index, /groupPage==='chat'\)return/);
+});
+
+test('chat poll API returns a compact unchanged response when the revision matches', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /b\.type === 'chat_poll'/);
+  assert.match(api, /const unchanged = Number\(b\.since\) === chatRevision/);
+  assert.match(api, /unchanged \? \{\} : \{ chat:/);
 });
