@@ -46,3 +46,8 @@ test('messenger styling supports mobile layouts and dark mode', () => {
   assert.match(theme, /html\[data-theme=dark\] \.chat-scroll/);
   assert.match(theme, /\.chat-send-btn/);
 });
+
+test('chat API omits internal sender and group identifiers from client responses', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /chat: chatOf\(d\)\.map\(\(\{ senderId, groupId, \.\.\.message \}\) => message\)/);
+});
