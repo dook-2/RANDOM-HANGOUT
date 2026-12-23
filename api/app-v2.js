@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
-import { apply, view, snapshot, alertChanges, gameList } from './_core-v2.js';
+import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
 import { session, drive, seal, unseal } from './_google-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const invite = () => randomBytes(24).toString('base64url');
@@ -103,7 +103,7 @@ export default async function handler(req, res) {
       }
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
       return res.json({ me: name, host, group: d.name || g.name, events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
-        announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? g.invite : undefined, hasDrive: !!config });
+        chat: chatOf(d), announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? g.invite : undefined, hasDrive: !!config });
     }
     no(409, 'Busy. Try again.');
   } catch (err) {
