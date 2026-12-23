@@ -71,12 +71,36 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
     if (b.type === 'chat_send') {
       const replyTo = str(b.replyTo, 80);
       if (replyTo && !chat.some(p => p.id === replyTo)) fail('The message you are replying to no longer exists.');
-      chat.push({ id: randomUUID(), n: me, senderId, groupId, text: text || fail('Type a message.'), at: Date.now(), ...(replyTo ? { replyTo } : {}) });
-      d.chat = chat.slice(-500); return;
+      const attachment = b.attachment?.id ? { id: str(b.attachment.id, 80), name: str(b.attachment.name, 100) || 'Image', kind: 'image' } : null;
+      if (!text && !attachment) fail('Type a message or attach an image.');
+      chat.push({ id: randomUUID(), n: me, senderId, groupId, text, at: Date.now(), ...(replyTo ? { replyTo } : {}), ...(attachment ? { attachment } : {}) });
+      d.chat = chat.slice(-500);
+      (d.chatReads ??= {})['u:' + me.toLowerCase()] = Date.now();
+      return;
     }
     const p = chat.find(x => x.id === b.ref) || fail('That message no longer exists.');
     if (p.n !== me || !(Date.now() - p.at < 900000)) fail('Messages can only be edited by their author within 15 minutes.');
-      p.text = text || fail('Type a message.'); p.edited = true;
+    p.text = text || fail('Type a message.'); p.edited = true;
+    return;
+  }
+  if (b.type === 'chat_react') {
+    const p = chatOf(d).find(x => x.id === b.ref) || fail('That message no longer exists.');
+    const emoji = ['👍', '❤️', '😂', '😮', '🎉'].includes(b.emoji) ? b.emoji : fail('Choose a supported reaction.');
+    p.reactions ??= {};
+    const users = p.reactions[emoji] || [];
+    p.reactions[emoji] = users.includes(me) ? users.filter(n => n !== me) : [...users, me];
+    if (!p.reactions[emoji].length) delete p.reactions[emoji];
+    return;
+  }
+  if (b.type === 'chat_pin') {
+    if (!host) fail('Only hosts can pin group messages.');
+    const p = chatOf(d).find(x => x.id === b.ref) || fail('That message no longer exists.');
+    d.chatPinned ??= [];
+    d.chatPinned = d.chatPinned.includes(p.id) ? d.chatPinned.filter(id => id !== p.id) : [...d.chatPinned.slice(-4), p.id];
+    return;
+  }
+  if (b.type === 'chat_seen') {
+    (d.chatReads ??= {})['u:' + me.toLowerCase()] = Date.now();
     return;
   }
   if (b.type === 'profile') {
