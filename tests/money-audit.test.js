@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { money, summary } from '../api/_money.js';
+
+const event = () => ({ lines: [], expenses: [], pays: [], rsvp: [] });
+
+test('payment submission, review and correction append immutable audit entries', () => {
+  const e = event();
+  money(e, { type: 'pay_add', amt: '125.50', method: 'Mobile Money', txn: 'TX-001', receipt: 'receipt-1' }, 'Mina', false);
+  const p = e.pays[0];
+  assert.equal(p.audit[0].action, 'submitted');
+  assert.equal(p.audit[0].by, 'Mina');
+  assert.equal(p.audit[0].receiptRef, 'receipt-1');
+  const submittedAt = p.audit[0].at;
+
+  money(e, { type: 'pay_review', ref: p.id, status: 'Confirmed' }, 'Host', true);
+  assert.equal(p.audit[1].action, 'confirmed');
+  assert.equal(p.audit[1].from, 'Pending Confirmation');
+  assert.equal(p.audit[1].to, 'Confirmed');
+
+  money(e, { type: 'pay_edit', ref: p.id, amt: '120', method: 'Mobile Money', txn: 'TX-002' }, 'Host', true);
+  assert.equal(p.audit[2].action, 'modified');
+  assert.equal(p.audit[2].before.amount, 125.5);
+  assert.equal(p.audit[2].after.amount, 120);
+  assert.equal(p.receipt, 'receipt-1');
+  assert.equal(p.audit[0].at, submittedAt);
+  assert.equal(p.audit[0].transactionReference, 'TX-001');
+});
+
+test('payment corrections are host-only and do not overwrite receipt evidence', () => {
+  const e = event();
+  money(e, { type: 'pay_add', amt: '20', method: 'Cash' }, 'Member', false);
+  const p = e.pays[0];
+  assert.throws(() => money(e, { type: 'pay_edit', ref: p.id, amt: '30', method: 'Cash' }, 'Member', false), /Only hosts/);
+  assert.equal(p.amt, 20);
+});
+
+test('expense create, edit and delete are audited; deleted expenses leave totals', () => {
+  const e = event();
+  money(e, { type: 'spend_save', label: 'Venue deposit', category: 'Venue', amt: '300' }, 'Host', true);
+  const x = e.expenses[0];
+  assert.equal(x.audit[0].action, 'created');
+  money(e, { type: 'spend_save', ref: x.id, label: 'Venue deposit revised', category: 'Venue', amt: '350' }, 'Host', true);
+  assert.equal(x.audit[1].action, 'modified');
+  assert.equal(x.audit[1].before.amt, 300);
+  assert.equal(x.audit[1].after.amt, 350);
+  money(e, { type: 'spend_del', ref: x.id }, 'Host', true);
+  assert.equal(x.audit[2].action, 'deleted');
+  assert.ok(x.deleted);
+  assert.equal(summary(e, 'Host', true).totals.spent, 0);
+  assert.equal(summary(e, 'Host', true).removedExpenses.length, 1);
+});
+
+test('unknown expense categories safely fall back to Other', () => {
+  const e = event();
+  money(e, { type: 'spend_save', label: 'Miscellaneous', category: 'Unknown', amt: '5' }, 'Host', true);
+  assert.equal(e.expenses[0].category, 'Other');
+});
+
+test('payment audit is visible to the payer and host, not another member', () => {
+  const e = event();
+  money(e, { type: 'pay_add', amt: '10', method: 'Cash' }, 'Mina', false);
+  const payer = summary(e, 'Mina', false).pays[0];
+  const other = summary(e, 'Noah', false).pays[0];
+  assert.equal(payer.audit.length, 1);
+  assert.deepEqual(other.audit, []);
+});
