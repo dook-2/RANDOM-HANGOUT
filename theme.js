@@ -70,6 +70,7 @@ details.pen>summary{list-style:none;cursor:pointer;width:34px;height:34px;displa
 .msg{position:relative;width:fit-content;min-width:0;max-width:min(78%,560px);padding:8px 11px 6px;margin:0;border:1px solid #e8e2ef;border-radius:15px 15px 15px 5px;background:#fff;color:#28243a;box-shadow:0 1px 2px #211c3d0d;touch-action:pan-y;transition:transform .16s ease;overflow-wrap:anywhere;word-break:break-word}
 .msg.grouped{border-top-left-radius:7px}
 .msg.mine{margin-left:0;border-color:#ddd3f7;border-radius:15px 15px 5px 15px;background:#e9e1fb;color:#28243a}
+.msg.grouped{border-radius:7px 15px 15px 7px}.msg.mine.grouped{border-radius:15px 7px 7px 15px}
 .msg-sender{font-size:12px;font-weight:850;color:#6952a5;margin:0 0 3px}
 .msg-text{font-size:14px;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
 .edited-label{font-size:10px;color:#827a91;font-style:italic;margin-left:3px}
