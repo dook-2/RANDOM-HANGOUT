@@ -88,3 +88,25 @@ test('chat mutations increment the chat revision but read acknowledgements do no
   apply(d, { type: 'chat_seen' }, 'Alex', false);
   assert.equal(d.chatRevision, 3);
 });
+
+
+test('chat deletion is a tombstone, removes pins and increments chat revision', () => {
+  const d = group();
+  d.chat.push({ id: 'message-1', n: 'Alex', text: 'Sensitive message', at: Date.now(), attachment: { id: 'img-1', name: 'photo.jpg' }, reactions: { '👍': ['Bea'] } });
+  d.chatPinned = ['message-1'];
+  apply(d, { type: 'chat_delete', ref: 'message-1' }, 'Alex', false, 'sub-a', 'group-a');
+  assert.equal(d.chat[0].deleted, true);
+  assert.equal(d.chat[0].text, '');
+  assert.equal(d.chat[0].attachment, undefined);
+  assert.deepEqual(d.chat[0].reactions, {});
+  assert.deepEqual(d.chatPinned, []);
+  assert.equal(d.chatRevision, 1);
+});
+
+test('chat deletion is limited to the author or a group host', () => {
+  const d = group();
+  d.chat.push({ id: 'message-1', n: 'Alex', text: 'Keep me', at: Date.now() });
+  assert.throws(() => apply(d, { type: 'chat_delete', ref: 'message-1' }, 'Bea', false), /only delete your own messages/);
+  apply(d, { type: 'chat_delete', ref: 'message-1' }, 'Host', true);
+  assert.equal(d.chat[0].deleted, true);
+});
