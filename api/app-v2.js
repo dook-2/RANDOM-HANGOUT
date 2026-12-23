@@ -23,6 +23,7 @@ export default async function handler(req, res) {
     const free = async (gid, n) => n.length >= 2 && !(await sql`select 1 from hg2_members where gid = ${gid} and lower(name) = ${n.toLowerCase()} and sub <> ${me.sub}`).length;
     const addMember = async (gid, role) => { await sql`insert into hg2_members values (${gid}, ${me.sub}, ${username}, ${role}) on conflict (gid, sub) do nothing`; };
     if (b.type === 'delete_account') {
+      if (b.confirm !== 'DELETE') return no(400, 'Explicit account deletion confirmation is required.');
       const memberships = await sql`select gid, name from hg2_members where sub = ${me.sub}`;
       for (const member of memberships) {
         const [group] = await sql`select owner, data from hg2_groups where id = ${member.gid}`;
@@ -83,6 +84,7 @@ export default async function handler(req, res) {
     if (!m) return no(403, 'You are not in that group.');
     const gid = str(b.gid), name = m.name, host = m.role === 'host';
     if (b.type === 'leave') {
+      if (b.confirm !== 'LEAVE') return no(400, 'Confirm that you want to leave this group.');
       const [group] = await sql`select owner from hg2_groups where id = ${gid}`;
       if (group?.owner === me.sub) return no(400, 'Transfer group ownership to another member before leaving this group.');
       if (host) {
