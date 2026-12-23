@@ -138,8 +138,9 @@ export default async function handler(req, res) {
       const useDrive = async () => store ||= await drive(config);
       const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
       const pay = d.events.flatMap(e => e.pays || []).find(p => p.receipt === b.ref);
+      const chatAttachment = chatOf(d).find(p => p.attachment?.id === b.ref);
       if (b.type === 'img') {
-        if (!photo && !pay) return no(404, 'Image not found.');
+        if (!photo && !pay && !chatAttachment) return no(404, 'Image not found.');
         if (pay && !host && pay.n !== name) return no(403, 'Only the host can view that receipt.');
         if ((pay || photo).drive) return res.json({ img: await (await useDrive()).get(b.ref) });
         const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${b.ref}`;
@@ -189,6 +190,15 @@ export default async function handler(req, res) {
         return { id, drive: false };
       };
       const e = d.events.find(x => x.id === b.id);
+      if (b.type === 'chat_send' && b.img) {
+        const img = String(b.img || '');
+        if (!img.startsWith('data:image/jpeg;base64,') || img.length > 900000) throw new Error('That chat image is too large or not supported.');
+        const [{ n }] = await sql`select count(*)::int as n from hg2_img where gid = ${gid}`;
+        if (n >= 100) throw new Error('Group image storage is full. A host can connect Google Drive.');
+        const attachmentId = createHash('sha256').update(img).digest('hex').slice(0, 24);
+        await sql`insert into hg2_img values (${gid}, ${attachmentId}, ${img}) on conflict do nothing`;
+        b.attachment = { id: attachmentId, name: str(b.attachmentName, 100) || 'Image' };
+      }
       if (b.type === 'upload') {
         if (!e) throw new Error('That event no longer exists.');
         const saved = await keep(e, String(b.img || ''), 'Photo');
@@ -220,8 +230,10 @@ export default async function handler(req, res) {
         if (!saved.length) continue;
       }
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
+      const messages = chatOf(d), readAt = Number(d.chatReads?.['u:' + name.toLowerCase()] || 0);
+      const chatUnread = messages.filter(p => p.n !== name && (Number(p.at) || Date.parse(p.at) || 0) > readAt).length;
       return res.json({ me: name, host, isOwner: g.owner === me.sub, group: d.name || g.name, quote: d.quote || '', events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
-        chat: chatOf(d).map(({ senderId, groupId, ...message }) => message), profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
+        chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
     no(409, 'Busy. Try again.');
   } catch (err) {
