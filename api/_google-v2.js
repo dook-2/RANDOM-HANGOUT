@@ -1,0 +1,42 @@
+import { seal, unseal } from './_seal-v2.js';
+const url = () => `${new URL(String(process.env.APP_URL).trim()).origin}/api/auth-v2`;
+export const authLink = params => 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID, redirect_uri: url(), response_type: 'code', ...params });
+export async function token(params) {
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET, ...params }) });
+  const out = await r.json();
+  if (!r.ok) throw new Error('Google sign-in failed. Connect or sign in again.');
+  return out;
+}
+export const exchange = code => token({ code, grant_type: 'authorization_code', redirect_uri: url() });
+export const cookie = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+export const readCookie = (req, name) => (req.headers.cookie || '').split('; ').find(c => c.startsWith(name + '='))?.slice(name.length + 1);
+export function session(req) {
+  try { const s = unseal(readCookie(req, 'hs')); return s.exp > Date.now() ? s : null; } catch { return null; }
+}
+
+// Drive, limited to files this app creates (drive.file).
+async function call(access, address, options = {}) {
+  const r = await fetch(address, { ...options, headers: { Authorization: `Bearer ${access}`, ...options.headers } });
+  if (!r.ok) throw new Error('Google Drive request failed. A host may need to reconnect Drive.');
+  return r;
+}
+export async function drive(config) {
+  const { access_token: access } = await token({ grant_type: 'refresh_token', refresh_token: config.refresh });
+  const folder = async (key, name, parent) => config.folders[key] ||= (await (await call(access, 'https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: parent ? [parent] : undefined }) })).json()).id;
+  return {
+    async upload(groupName, event, kind, base64) {
+      const top = kind === 'Receipt' ? 'Receipts' : 'Gallery';
+      const root = await folder('root', `The Random Hangout - ${groupName}`);
+      const master = await folder(top, top, root);
+      const target = await folder(`${top}:${event.id}`, `${event.title} [${event.id.slice(0, 8)}]`, master);
+      const body = `--x\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ name: `${kind}-${Date.now()}.jpg`, parents: [target] })}\r\n--x\r\nContent-Type: image/jpeg\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64}\r\n--x--`;
+      return (await (await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=x' }, body })).json()).id;
+    },
+    async get(id) {
+      const r = await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`);
+      return 'data:image/jpeg;base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');
+    }
+  };
+}
+export { seal, unseal };

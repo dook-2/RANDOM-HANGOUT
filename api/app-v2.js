@@ -1,0 +1,113 @@
+import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { neon } from '@neondatabase/serverless';
+import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
+import { session, drive, seal, unseal } from './_google-v2.js';
+const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
+const invite = () => randomBytes(24).toString('base64url');
+
+export default async function handler(req, res) {
+  const no = (status, error) => res.status(status).json({ error });
+  if (req.method !== 'POST') return no(405, 'Use POST.');
+  let expected = '';
+  try { expected = new URL(String(process.env.APP_URL).trim()).origin; } catch {}
+  if (req.headers.origin !== expected) return no(403, `APP_URL does not match. Set it to ${req.headers.origin} (it is ${expected ? 'currently ' + expected : 'missing or not a web address'}), then redeploy.`);
+  const me = session(req);
+  if (!me) return no(401, 'Sign in with Google.');
+  try {
+    const b = req.body || {}, sql = neon(process.env.DATABASE_URL);
+    await sql`create table if not exists hg2_groups (id text primary key, name text not null, owner text not null, data jsonb not null, v int not null default 0, invite text unique not null, expires timestamptz not null, drive text)`;
+    await sql`create table if not exists hg2_members (gid text not null, sub text not null, name text not null, role text not null, primary key (gid, sub), unique (gid, name))`;
+    await sql`create table if not exists hg2_img (gid text not null, id text not null, data text not null, primary key (gid, id))`;
+
+    const addMember = async (gid, role) => {
+      const taken = (await sql`select name from hg2_members where gid = ${gid}`).map(r => r.name.toLowerCase());
+      const base = str(me.name, 26) || 'Member';
+      let name = base, n = 2;
+      while (taken.includes(name.toLowerCase())) name = `${base} ${n++}`;
+      await sql`insert into hg2_members values (${gid}, ${me.sub}, ${name}, ${role}) on conflict (gid, sub) do nothing`;
+    };
+    if (b.type === 'me') return res.json({ name: me.name, groups: await sql`select g.id, g.name, m.role from hg2_members m join hg2_groups g on g.id = m.gid where m.sub = ${me.sub} order by g.name` });
+    if (b.type === 'create') {
+      const name = str(b.label, 40);
+      const [{ n }] = await sql`select count(*)::int as n from hg2_groups where owner = ${me.sub}`;
+      if (!name || n >= 3) return no(400, name ? 'You can create up to 3 groups.' : 'Enter a group name.');
+      const id = randomUUID();
+      await sql`insert into hg2_groups (id, name, owner, data, invite, expires) values (${id}, ${name}, ${me.sub}, ${JSON.stringify({ name, members: {}, events: [] })}::jsonb, ${invite()}, now() + interval '14 days')`;
+      await addMember(id, 'host');
+      return res.json({ gid: id });
+    }
+    if (b.type === 'join') {
+      const [g] = await sql`select id from hg2_groups where invite = ${str(b.label, 300).split('#join=').pop()} and expires > now()`;
+      if (!g) return no(404, 'That invite link is invalid or has expired.');
+      await addMember(g.id, 'member');
+      return res.json({ gid: g.id });
+    }
+
+    // Everything below needs membership of the chosen group.
+    const [m] = await sql`select name, role from hg2_members where gid = ${str(b.gid)} and sub = ${me.sub}`;
+    if (!m) return no(403, 'You are not in that group.');
+    const gid = str(b.gid), name = m.name, host = m.role === 'host';
+    if (['newlink', 'role', 'remove'].includes(b.type)) {
+      if (!host) return no(403, 'Only hosts can do that.');
+      if (b.type === 'newlink') await sql`update hg2_groups set invite = ${invite()}, expires = now() + interval '14 days' where id = ${gid}`;
+      // The creator stays a host, so a group can never be left without one.
+      else if (b.type === 'role') await sql`update hg2_members set role = case when role = 'host' then 'member' else 'host' end where gid = ${gid} and name = ${str(b.ref)} and sub <> (select owner from hg2_groups where id = ${gid})`;
+      else await sql`delete from hg2_members where gid = ${gid} and name = ${str(b.ref)} and sub <> (select owner from hg2_groups where id = ${gid})`;
+      return res.json({ done: true });
+    }
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const [g] = await sql`select name, data, v, invite, drive from hg2_groups where id = ${gid}`;
+      const d = g.data, members = await sql`select name, role from hg2_members where gid = ${gid} order by name`;
+      d.members = Object.fromEntries(members.map(x => ['u:' + x.name.toLowerCase(), { name: x.name }]));
+      let config = g.drive ? unseal(g.drive) : null, store;
+      const useDrive = async () => store ||= await drive(config);
+      const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
+      const pay = d.events.flatMap(e => e.pays || []).find(p => p.receipt === b.ref);
+      if (b.type === 'img') {
+        if (!photo && !pay) return no(404, 'Image not found.');
+        if (pay && !host && pay.n !== name) return no(403, 'Only the host can view that receipt.');
+        if ((pay || photo).drive) return res.json({ img: await (await useDrive()).get(b.ref) });
+        const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${b.ref}`;
+        return res.json({ img: row?.data });
+      }
+      if (b.type === 'drivelinks') return res.json({ links: {} });
+
+      const before = snapshot(d);
+      const keep = async (e, img, kind) => {
+        if (!img.startsWith('data:image/jpeg;base64,') || img.length > 900000) throw new Error('That image is too large or not supported.');
+        if (config) return { id: await (await useDrive()).upload(g.name, e, kind, img.split(',')[1]), drive: true };
+        const [{ n }] = await sql`select count(*)::int as n from hg2_img where gid = ${gid}`;
+        if (n >= 100) throw new Error('Photo space is full. A host can connect Google Drive.');
+        const id = createHash('sha256').update(img).digest('hex').slice(0, 24);
+        await sql`insert into hg2_img values (${gid}, ${id}, ${img}) on conflict do nothing`;
+        return { id, drive: false };
+      };
+      const e = d.events.find(x => x.id === b.id);
+      if (b.type === 'upload') {
+        if (!e) throw new Error('That event no longer exists.');
+        const saved = await keep(e, String(b.img || ''), 'Photo');
+        (e.photos ??= []).push({ ...saved, n: name, kind: 'Photo' });
+      } else if (b.type !== 'load') {
+        if (b.type === 'pin_reset') throw new Error('PINs are not used here.');
+        if (b.type === 'pay_add') {
+          b.receipt = ''; b.drive = false;
+          if (b.img && e) { const saved = await keep(e, String(b.img), 'Receipt'); b.receipt = saved.id; b.drive = saved.drive; }
+        }
+        apply(d, b, name, host);
+      }
+      alertChanges(d, before);
+      if (b.type !== 'load') {
+        const saved = await sql`update hg2_groups set data = ${JSON.stringify(d)}::jsonb, name = ${d.name || g.name}, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
+        if (!saved.length) continue;
+      }
+      if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
+      return res.json({ me: name, host, group: d.name || g.name, events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
+        chat: chatOf(d), profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? g.invite : undefined, hasDrive: !!config });
+    }
+    no(409, 'Busy. Try again.');
+  } catch (err) {
+    console.error(err);
+    no(400, err.message);
+  }
+}
