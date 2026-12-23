@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const pages = readFileSync(new URL('../pages.js', import.meta.url), 'utf8');
 const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
+const ui = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
 
 test('group chat renders a messenger-style conversation header and member count', () => {
   assert.match(pages, /chat-header/);
@@ -54,7 +55,7 @@ test('messenger styling supports mobile layouts and dark mode', () => {
 
 test('chat API omits internal sender and group identifiers from client responses', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
-  assert.match(api, /chat: chatOf\(d\)\.map\(\(\{ senderId, groupId, \.\.\.message \}\) => message\)/);
+  assert.ok(api.includes('chat: messages.map(({ senderId, groupId, ...message }) => message)'));
 });
 
 test('chat bubbles use WhatsApp-style asymmetric corners, curved tails, and distinct palettes', () => {
@@ -73,4 +74,42 @@ test('desktop chat exposes an accessible hover reply action while retaining swip
   assert.match(pages, /beginChatReply\(reply\.dataset\.chatReply\)/);
   assert.match(theme, /\.chat-reply-action/);
   assert.match(theme, /@media\(hover:hover\) and \(min-width:761px\)/);
+});
+
+
+test('group chat exposes reactions, host pin controls, search and image attachments', () => {
+  assert.match(pages, /data-chat-react=/);
+  assert.match(pages, /data-chat-pin=/);
+  assert.match(pages, /chat-pinned-banner/);
+  assert.match(pages, /id="chat-search"/);
+  assert.match(pages, /id="chat-attachment"/);
+  assert.match(pages, /data-chat-attachment=/);
+});
+
+test('group chat image uploads are resized before being sent to the API', () => {
+  assert.match(pages, /createImageBitmap\(file\)/);
+  assert.match(pages, /toDataURL\('image\/jpeg', \.68\)/);
+  assert.match(pages, /attachmentName = file\.name/);
+});
+
+test('chat API persists attachment metadata and calculates unread messages', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /b\.type === 'chat_send' && b\.img/);
+  assert.match(api, /chatUnread/);
+  assert.match(api, /chatPinned: d\.chatPinned/);
+  assert.match(api, /chatAttachment/);
+});
+
+
+test('chat unread badges are rendered in desktop and mobile navigation', () => {
+  assert.match(pages, /chatUnread/);
+  assert.match(ui, /chat-unread-badge/);
+  assert.match(ui, /data-page="chat"/);
+});
+
+test('chat search and attachment retrieval are wired to group-scoped API actions', () => {
+  assert.match(pages, /api\(\{ type: 'img', ref: attachment\.dataset\.chatAttachment \}\)/);
+  assert.match(pages, /api\(\{ type: 'chat_seen' \}\)/);
+  assert.match(pages, /request\(\{ type: 'chat_react'/);
+  assert.match(pages, /request\(\{ type: 'chat_pin'/);
 });

@@ -39,3 +39,39 @@ test('group quote can only be changed by a host', () => {
   assert.equal(d.quote, 'Good people, good memories.');
   assert.throws(() => apply(d, { type: 'group_quote', quote: 'Not allowed' }, 'Bea', false), /Only hosts/);
 });
+
+
+test('chat reactions toggle per member and accept only supported emoji', () => {
+  const d = group();
+  d.chat.push({ id: 'react-1', n: 'Bea', text: 'Nice', at: Date.now() });
+  apply(d, { type: 'chat_react', ref: 'react-1', emoji: '👍' }, 'Alex', false);
+  assert.deepEqual(d.chat[0].reactions['👍'], ['Alex']);
+  apply(d, { type: 'chat_react', ref: 'react-1', emoji: '👍' }, 'Alex', false);
+  assert.equal(d.chat[0].reactions['👍'], undefined);
+  assert.throws(() => apply(d, { type: 'chat_react', ref: 'react-1', emoji: '💣' }, 'Alex', false), /supported reaction/);
+});
+
+test('only hosts can pin messages and pins can be toggled', () => {
+  const d = group();
+  d.chat.push({ id: 'pin-1', n: 'Bea', text: 'Meet at 7', at: Date.now() });
+  assert.throws(() => apply(d, { type: 'chat_pin', ref: 'pin-1' }, 'Alex', false), /Only hosts/);
+  apply(d, { type: 'chat_pin', ref: 'pin-1' }, 'Host', true);
+  assert.deepEqual(d.chatPinned, ['pin-1']);
+  apply(d, { type: 'chat_pin', ref: 'pin-1' }, 'Host', true);
+  assert.deepEqual(d.chatPinned, []);
+});
+
+test('chat seen state records the member read timestamp', () => {
+  const d = group();
+  apply(d, { type: 'chat_seen' }, 'Alex', false);
+  assert.ok(d.chatReads['u:alex'] > 0);
+});
+
+test('chat messages can include an image attachment without losing reply references', () => {
+  const d = group();
+  d.chat.push({ id: 'original-2', n: 'Bea', text: 'Look', at: Date.now() - 1000 });
+  apply(d, { type: 'chat_send', text: 'See this', replyTo: 'original-2', attachment: { id: 'img-1', name: 'photo.jpg' } }, 'Alex', false, 'sub-1', 'group-1');
+  assert.equal(d.chat[1].attachment.id, 'img-1');
+  assert.equal(d.chat[1].attachment.kind, 'image');
+  assert.equal(d.chat[1].replyTo, 'original-2');
+});

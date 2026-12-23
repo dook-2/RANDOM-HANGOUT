@@ -46,7 +46,7 @@ body{background-image:radial-gradient(circle at 4% 9%,#ffd34e20 0 90px,transpare
 @media(max-width:760px){
  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
  .mobile-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);box-shadow:0 -5px 22px #26195912}
- .mobile-nav-item{display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-weight:800}
+ .mobile-nav-item{position:relative;display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-weight:800}
  .mobile-nav-item span{font-size:19px;line-height:1.15}
  .mobile-nav-item small{font-size:11px}
  .mobile-nav-item.active{background:var(--hangout-lilac);color:var(--purple)}
@@ -60,6 +60,11 @@ html[data-theme=dark] .invite-code-display,html[data-theme=dark] .invite-prefill
 html[data-theme=dark] .invite-code-display strong{color:#eee8ff}
 html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
 
+
+.chat-header-tools{display:flex;align-items:center;gap:8px;min-width:0}.chat-header-tools input{width:min(220px,35vw);min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);color:var(--ink)}
+.chat-pinned-banner{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px 12px;background:var(--hangout-peach);border-radius:12px;margin:8px 12px;font-size:13px}.chat-pinned-banner button{border:0;background:transparent;color:var(--purple);font-weight:800;text-align:left}
+.chat-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chat-reaction,.chat-pin-action,.chat-attachment-link{border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);padding:3px 8px;font-size:12px}.chat-reaction.selected{background:var(--hangout-lilac);border-color:#9b83d3}.chat-pin-action{padding:2px 7px}.chat-attachment-link{display:block;margin-top:7px;border-radius:9px}.chat-attach-btn{display:grid;place-items:center;min-width:38px;min-height:38px;border:1px solid var(--line);border-radius:50%;cursor:pointer;font-size:22px}.chat-attach-btn input{display:none}.chat-attachment-preview{padding:0 14px}.chat-unread-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#e44869;color:white;font-size:11px;font-weight:900;margin-left:6px}
+@media(max-width:760px){.chat-header-tools input{width:min(150px,32vw)}.chat-pinned-banner{margin:7px 8px}.chat-unread-badge{position:absolute;transform:translate(9px,-18px);margin:0}}
 </style>`);
   const brand = document.querySelector('.topbar .brand');
   if (brand && brand.tagName !== 'A') {
@@ -144,7 +149,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
       const mobileNav = `<nav class="mobile-bottom-nav" aria-label="Primary navigation">
         <button class="mobile-nav-item ${active('dashboard') ? 'active' : ''}" data-action="page" data-page="dashboard"><span>🏠</span><small>Home</small></button>
         <button class="mobile-nav-item ${active('events') || !!activeEvent ? 'active' : ''}" data-action="page" data-page="events"><span>🗓️</span><small>Events</small></button>
-        <button class="mobile-nav-item ${active('chat') ? 'active' : ''}" data-action="page" data-page="chat"><span>💬</span><small>Chat</small></button>
+        <button class="mobile-nav-item ${active('chat') ? 'active' : ''}" data-action="page" data-page="chat"><span>💬</span><small>Chat</small>${data.chatUnread ? `<b class="chat-unread-badge">${data.chatUnread > 99 ? "99+" : data.chatUnread}</b>` : ""}</button>
         <button class="mobile-nav-item" type="button" data-open-menu aria-label="Open more navigation options"><span>☰</span><small>More</small></button>
       </nav>`;
       $('#app .layout')?.insertAdjacentHTML('afterend', mobileNav);
