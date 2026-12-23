@@ -1,0 +1,115 @@
+import { extra } from './_extra.js';
+import { money, summary } from './_money.js';
+import { people, gameList } from './_people.js';
+import { neon } from '@neondatabase/serverless';
+import { createHash, randomUUID } from 'node:crypto';
+
+const hash = s => createHash('sha256').update(s).digest('hex');
+const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
+const num = v => Math.min(1e6, Math.max(0, Math.round((Number(v) || 0) * 100) / 100));
+const fail = m => { throw new Error(m); };
+
+function waitlistOf(e) {
+  let heads = 0, full = false;
+  return e.rsvp.filter(r => r.s === 'going').filter(r => {
+    const size = 1 + (r.plus || 0);
+    if (!full && (!e.cap || heads + size <= e.cap)) { heads += size; return false; }
+    return (full = true);
+  }).map(r => r.n);
+}
+
+const snapshot = d => new Map(d.events.map(e => [e.id, waitlistOf(e)]));
+function alertChanges(d, before) {
+  d.alerts ??= {};
+  for (const e of d.events) {
+    const was = before.get(e.id) || [], now = waitlistOf(e);
+    const tell = (n, text) => (d.alerts['u:' + n.toLowerCase()] ??= []).push(text);
+    now.filter(n => !was.includes(n)).forEach(n => tell(n, `You are on the waitlist for ${e.title}.`));
+    was.filter(n => !now.includes(n) && e.rsvp.some(r => r.n === n && r.s === 'going'))
+      .forEach(n => tell(n, `You have a spot at ${e.title}. You moved up from the waitlist.`));
+  }
+}
+
+async function drive(body) {
+  const r = await fetch(process.env.DRIVE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ ...body, secret: process.env.DRIVE_SECRET }) });
+  const out = await r.json().catch(() => ({}));
+  if (!out.ok) throw new Error('Google Drive: ' + (out.error || 'check the script deployment.'));
+  return out;
+}
+
+function apply(d, b, me, host) {
+  if (b.type === 'load') return;
+  if (b.type === 'rename') {
+    if (!host) fail('Only hosts can rename the group.');
+    d.name = str(b.group, 40) || fail('Enter a group name.'); return;
+  }
+  if (b.type === 'announce' || b.type === 'unannounce') {
+    if (!host) fail('Only hosts can post announcements.');
+    d.announcements ??= [];
+    if (b.type === 'unannounce') d.announcements = d.announcements.filter(x => x.id !== b.ref);
+    else d.announcements.unshift({ id: randomUUID(), n: me, text: str(b.label, 300) || fail('Type something first.'), at: new Date().toISOString().slice(0, 10) });
+    return;
+  }
+  if (b.type === 'pin_reset') {
+    if (!host) fail('Only hosts can reset a PIN.');
+    const member = d.members['u:' + String(b.ref).toLowerCase()] || fail('Member not found.');
+    member.secret = ''; return;
+  }
+  if (b.type === 'seen') { delete d.alerts?.['u:' + me.toLowerCase()]; return; }
+  const needHost = () => host || fail('Only hosts can do that.');
+  if (b.type === 'event') {
+    needHost();
+    d.events.push({ id: randomUUID(), title: str(b.title) || 'Game night', when: str(b.when), venue: str(b.venue),
+      fee: num(b.fee), cap: num(b.cap), rsvp: [], notes: str(b.notes, 400), status: 'planning', tasks: (b.template ? ['Confirm venue', 'Send invites', 'Plan food'] : []).map(label => ({ id: randomUUID(), label, assignee: '', due: '', done: false })), items: [], menu: [], pays: [], expenses: [], scores: [] });
+    return;
+  }
+  const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');
+  if (money(e, b, me, host) || people(d, e, b, me, host)) return;
+  const find = (list) => list.find(x => x.id === b.ref) || fail('That entry no longer exists.');
+  const label = () => str(b.label) || fail('Enter a name first.');
+  switch (b.type) {
+    case 'remove': needHost(); d.events = d.events.filter(x => x !== e); break;
+    case 'rsvp': {
+      const who = host && b.guest ? str(b.guest, 30) : me;
+      const going = b.status === 'going';
+      if (!host && e.deadline && new Date().toISOString().slice(0, 10) > e.deadline) fail('RSVPs have closed.');
+      const cur = e.rsvp.find(r => r.n === who);
+      if (cur && cur.s === b.status) break;
+      e.rsvp = e.rsvp.filter(r => r.n !== who);
+      e.rsvp.push({ n: who, s: going ? 'going' : b.status === 'maybe' ? 'maybe' : 'no' });
+      break;
+    }
+    case 'item': e.items.push({ id: randomUUID(), label: label(), by: '' }); break;
+    case 'claim': {
+      const i = find(e.items);
+      if (i.by && i.by !== me && !host) fail(i.by + ' is already bringing that.');
+      i.by = i.by ? '' : me; break;
+    }
+    case 'dish': needHost(); e.menu.push({ id: randomUUID(), label: label(), price: num(b.price), orders: [] }); break;
+    case 'order': {
+      const m = find(e.menu);
+      m.orders = m.orders.includes(me) ? m.orders.filter(n => n !== me) : [...m.orders, me]; break;
+    }
+    case 'expense': needHost(); e.expenses.push({ id: randomUUID(), label: label(), amt: num(b.amt) }); break;
+    case 'score': e.scores.push({ game: str(b.game, 30), winner: label() }); break;
+    default: extra(d, e, b, me, host);
+  }
+}
+
+function view(d, me, host) {
+  return d.events.map(e => {
+    const going = e.rsvp.filter(r => r.s === 'going').map(r => r.n);
+    const waitlist = waitlistOf(e);
+    const due = n => waitlist.includes(n) ? 0 : e.fee * (1 + (e.rsvp.find(r => r.n === n)?.plus || 0)) + e.menu.reduce((t, m) => t + (m.orders.includes(n) ? m.price : 0), 0);
+    const paid = n => e.pays.reduce((t, p) => t + (p.n === n && p.ok ? p.amt : 0), 0);
+    const people = [...new Set([...going, ...e.pays.filter(p => !p.deleted).map(p => p.n)])];
+    const sums = summary(e, me, host);
+    return { ...e, waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: host ? e.log : [],
+      pays: e.pays.filter(p => host || p.n === me),
+      collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
+      mine: { due: due(me), paid: paid(me) },
+      payStatus: people.map(n => ({ n, settled: paid(n) >= due(n), part: paid(n) > 0 })), ...sums };
+  });
+}
+
+export { apply, view, snapshot, alertChanges, gameList };
