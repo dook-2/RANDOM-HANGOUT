@@ -4,6 +4,7 @@
 .sidebar #theme,.sidebar .out{display:block;width:100%;margin-top:8px}
 .stars{color:#f5b301;letter-spacing:2px;font-size:20px}
 .review{border:1px solid var(--line);border-left:4px solid var(--purple2);border-radius:14px;padding:16px;margin-bottom:12px}
+.sidebar #close-menu{display:block!important;width:100%;margin-bottom:12px}
 @media(max-width:760px){
  #menu{display:block!important;margin-left:auto;font-size:22px;background:none;border:0;color:#fff}
  .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:block!important;border-radius:0}
