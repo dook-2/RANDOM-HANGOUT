@@ -89,7 +89,7 @@ function chatPage() {
       <div class="chat-header-copy"><strong>${esc(groupName())}</strong><span>${members.length} ${members.length === 1 ? 'member' : 'members'} · Group conversation</span></div>
       <div class="chat-header-tools"><input type="search" id="chat-search" placeholder="Search messages…" aria-label="Search messages"><button type="button" class="chat-members-btn" data-action="page" data-page="members" aria-label="View group members" title="Group members">ⓘ</button></div>
     </header>
-    `${pinnedMessages.length ? `<div class="chat-pinned-banner">📌 <strong>Pinned:</strong> ${pinnedMessages.map(p => `<button type="button" data-chat-jump="${esc(p.id)}">${esc(p.n)}: ${esc((p.text || p.attachment?.name || "Image").slice(0, 70))}</button>`).join("")}</div>` : ''}
+    ${pinnedMessages.length ? `<div class="chat-pinned-banner">📌 <strong>Pinned:</strong> ${pinnedMessages.map(p => `<button type="button" data-chat-jump="${esc(p.id)}">${esc(p.n)}: ${esc((p.text || p.attachment?.name || "Image").slice(0, 70))}</button>`).join("")}</div>` : ''}
     <div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">
       ${rows || '<div class="chat-empty"><span>👋</span><strong>Start the conversation</strong><small>Messages sent here are visible to everyone in this group.</small></div>'}
     </div>
