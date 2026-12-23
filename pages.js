@@ -176,7 +176,7 @@ document.addEventListener('submit', async ev => {
     const bitmap = await createImageBitmap(file), scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height)), canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
     canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const body = Object.fromEntries(new FormData(formEl)); body.type = 'chat_send'; body.img = canvas.toDataURL('image/jpeg', .68); body.attachmentName = file.name;
+    const body = Object.fromEntries(new FormData(formEl)); delete body['chat-attachment']; body.type = 'chat_send'; body.img = canvas.toDataURL('image/jpeg', .68); body.attachmentName = file.name;
     chatReplyTo = ''; await request(body);
   } catch { $('#msg').textContent = 'That image could not be prepared. Try a JPEG or PNG.'; }
 }, true);
