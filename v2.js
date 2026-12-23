@@ -38,6 +38,21 @@ document.addEventListener('click', async ev => {
     if (kind === 'switch') { auth = null; data = null; try { localStorage.removeItem('rh2'); } catch {} return login(); }
     if (kind === 'drive') return void (location.href = '/api/auth-v2?go=drive&g=' + encodeURIComponent(auth.gid));
     if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/index-v2.html#join=' + data.invite).then(() => b.textContent = 'Copied');
+    if (kind === 'leave') {
+      if (!confirm('Leave this group? You will lose access to its events and shared content.')) return;
+      const out = await post({ type: 'leave', gid: auth.gid });
+      if (out.error) { $('#msg').textContent = out.error; return; }
+      auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
+      return login();
+    }
+    if (kind === 'delete_account') {
+      if (!confirm('Delete your Random Hangout account? Your group access will be removed. Shared event and financial history will be retained with your identity anonymised where possible.')) return;
+      if (prompt('Type DELETE to confirm account deletion.') !== 'DELETE') return;
+      const out = await post({ type: 'delete_account' });
+      if (out.error) { $('#msg').textContent = out.error; return; }
+      auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
+      location.href = '/homepage'; return;
+    }
     if (kind === 'remove' && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to remove'; return; }
     const out = await post({ type: kind, gid: auth.gid, ref: b.dataset.ref });
     if (out.error) $('#msg').textContent = out.error; else request({ type: 'load' });
@@ -49,7 +64,11 @@ membersPage = () => {
   const act = (kind, label, ref = '') => `<button class="btn light small" data-manage="${kind}" data-ref="${esc(ref)}">${label}</button>`;
   const manage = data.host ? `<section class="panel"><h3>Manage group</h3>${act('copy', 'Copy invite link')} ${act('newlink', 'Replace link')} ${act('drive', data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive')}
   ${data.members.map(n => line(`<strong>${esc(n)}</strong>`, `<span>${act('role', data.roles[n] === 'host' ? 'Make member' : 'Make co-host', n)} ${act('remove', 'Remove', n)}</span>`)).join('')}</section>` : '';
-  return oldMembers().replace(/<button[^>]*data-type="pin_reset"[^>]*>[^<]*<\/button>/g, '') + manage + `<section class="panel">${act('switch', 'Switch group')}</section>`;
+  const settings = `<section class="panel"><h3>Group settings</h3>${data.host
+    ? form('group_quote', '', `<div class="field"><label>Homepage quote (shown on other screens in the footer)</label><textarea name="quote" maxlength="240" placeholder="A short line that captures your group…">${esc(data.quote || '')}</textarea></div>`, 'Save quote')
+    : (data.quote ? `<p class="muted">${esc(data.quote)}</p>` : '<p class="muted">No group quote has been set.</p>')}
+    <div style="margin-top:12px"><button class="btn danger small" data-manage="leave">Leave group</button></div></section>`;
+  return oldMembers().replace(/<button[^>]*data-type="pin_reset"[^>]*>[^<]*<\/button>/g, '') + manage + settings + `<section class="panel">${act('switch', 'Switch group')}</section>`;
 };
 
 if (auth) request({ type: 'load' }); else login();
