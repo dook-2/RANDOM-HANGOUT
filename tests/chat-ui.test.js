@@ -55,7 +55,7 @@ test('messenger styling supports mobile layouts and dark mode', () => {
 
 test('chat API omits internal sender and group identifiers from client responses', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
-  assert.match(api, /chat: messages\.map\(\(\{ senderId, groupId, \.\.\.message \}\) => message\)/);
+  assert.match(api, /chat: messages\\.map\\(\\(\\{ senderId, groupId, \\.\\.\\.message \\}\\) => message\\)/);
 });
 
 test('chat bubbles use WhatsApp-style asymmetric corners, curved tails, and distinct palettes', () => {
