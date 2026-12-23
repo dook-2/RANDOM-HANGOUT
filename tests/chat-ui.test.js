@@ -156,3 +156,30 @@ test('dashboard planning pulse no longer shows the source-record tag', () => {
   const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
   assert.doesNotMatch(index, /Source-record summary/);
 });
+
+
+test('profile editor consolidates username, allergies and avatar behind Edit profile', () => {
+  assert.match(pages, /data-profile-edit/);
+  assert.match(pages, /profile-edit-form/);
+  assert.match(pages, /data-type="profile_update"/);
+  assert.match(pages, /Allergies and food preferences/);
+});
+
+test('group members and group settings are separate navigation destinations', () => {
+  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.match(index, /data-page="profile"/);
+  assert.match(index, /data-page="members"/);
+  assert.match(index, /data-page="settings"/);
+  assert.match(index, /data-switch-groups/);
+  assert.match(index, /data-leave-group/);
+  assert.doesNotMatch(index, /Members &amp; settings/);
+});
+
+
+test('content pages do not show group workspace or group tools eyebrow headings', () => {
+  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(index, /class="eyebrow">GROUP WORKSPACE/);
+  assert.doesNotMatch(index, /class="eyebrow">GROUP TOOLS/);
+  assert.match(index, /class="navlabel">GROUP WORKSPACE/);
+  assert.match(index, /class="navlabel">GROUP TOOLS/);
+});

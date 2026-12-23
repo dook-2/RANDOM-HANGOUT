@@ -161,9 +161,11 @@ export default async function handler(req, res) {
         const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${f.id}`;
         return res.json({ content: row?.data });
       }
-      if (b.type === 'username') {
+      if (b.type === 'username' || b.type === 'profile_update') {
         const next = str(b.label, 24);
-        if (!await free(gid, next)) return no(400, 'That username is taken or too short.');
+        if (next.toLowerCase() !== name.toLowerCase() && !await free(gid, next)) return no(400, 'That username is taken or too short.');
+        if (next.length < 2) return no(400, 'Choose a username of 2 or more characters.');
+        if (b.type === 'profile_update') (d.profiles ??= {})[name] = { avatar: str(b.avatar, 4), diet: str(b.diet, 120) };
         const keys = ['n', 'by', 'owner', 'winner', 'assignee', 'reviewedBy', 'orders', 'votes'];
         const walk = (x, key) => {
           if (typeof x === 'string') return x === name && keys.includes(key) ? next : x;

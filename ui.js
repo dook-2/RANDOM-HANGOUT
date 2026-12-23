@@ -161,7 +161,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   document.addEventListener('change', ev => { if (ev.target.id === 'board-event') { filterEvent = ev.target.value; render(); } }, true);
 
   const oldProfile = profilePage;
-  window.profilePage = () => oldProfile() + `<section class="panel"><h3>Username in this group</h3>${form('username', '', input('label', 'New username'), 'Change username')}</section><section class="panel"><h3>Delete account</h3><p class="muted">Permanently remove your Random Hangout account and group access. Shared event and financial history will be retained with your identity anonymised where possible.</p><button class="btn danger" data-manage="delete_account">Delete my account</button></section>`;
+  window.profilePage = () => oldProfile() + `<section class="panel"><h3>Account</h3><p class="muted">Account deletion is managed separately from group membership.</p><button class="btn danger" data-manage="delete_account">Delete my account</button></section>`;
 
   const oldRender = render;
   render = () => {
