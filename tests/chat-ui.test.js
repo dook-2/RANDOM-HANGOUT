@@ -129,3 +129,27 @@ test('chat poll API returns a compact unchanged response when the revision match
   assert.match(api, /const unchanged = Number\(b\.since\) === chatRevision/);
   assert.match(api, /unchanged \? \{\} : \{ chat:/);
 });
+
+
+test('chat reactions are hidden until hover or long press and actions use a contextual menu', () => {
+  assert.match(pages, /chatPressTimer = setTimeout/);
+  assert.match(pages, /message\.classList\.add\('context-open'\)/);
+  assert.match(pages, /data-chat-edit=/);
+  assert.match(pages, /data-chat-reply=/);
+  assert.match(pages, /data-chat-delete=/);
+  assert.match(pages, /type: 'chat_delete'/);
+  assert.match(ui, /\.chat-scroll \.msg\.context-open \.chat-reaction-bar/);
+  assert.match(ui, /@media\(hover:hover\)/);
+});
+
+test('chat search is inside expandable chat settings rather than the header', () => {
+  assert.match(pages, /class="chat-settings"/);
+  assert.match(pages, /<summary aria-label="Chat settings"/);
+  assert.match(pages, /chat-settings-panel[^]*id="chat-search"/);
+  assert.doesNotMatch(pages, /chat-header-tools"><input type="search" id="chat-search"/);
+});
+
+test('dashboard planning pulse no longer shows the source-record tag', () => {
+  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(index, /Source-record summary/);
+});
