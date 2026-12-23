@@ -1,5 +1,5 @@
 import { seal, unseal } from './_seal-v2.js';
-const url = () => `${process.env.APP_URL}/api/auth-v2`;
+const url = () => `${new URL(String(process.env.APP_URL).trim()).origin}/api/auth-v2`;
 export const authLink = params => 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID, redirect_uri: url(), response_type: 'code', ...params });
 export async function token(params) {
   const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET, ...params }) });
