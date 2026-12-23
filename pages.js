@@ -2,7 +2,7 @@ let boardGame = '', boardYear = '';
 const AVATARS = ['🎲', '🎉', '🍕', '🦊', '🐼', '🦁', '🎧', '⚽', '🌴', '🃏'];
 const avatar = n => data.profiles?.[n]?.avatar || '🙂';
 const options = (list, now, all) => (all ? `<option value="">${all}</option>` : '') + list.map(x => `<option ${String(x) === now ? 'selected' : ''}>${esc(x)}</option>`).join('');
-const heading = (title, sub) => `<div class="head"><div><div class="eyebrow">GROUP</div><h2>${title}</h2><p class="sub">${sub}</p></div></div>`;
+const heading = (title, sub) => `<div class="head"><div><h2>${title}</h2><p class="sub">${sub}</p></div></div>`;
 
 function statsFor(name, year) {
   const events = data.events.filter(e => !year || (e.when || '').startsWith(year));
@@ -22,10 +22,13 @@ function boardPage() {
 
 function profilePage() {
   const mine = data.profiles?.[data.me] || {}, s = statsFor(data.me, '');
-  return heading('My profile', 'Visible to people in this group.')
-    + `<section class="panel"><h3>${avatar(data.me)} ${esc(data.me)}</h3>${line('Events attended', s.attended)}${line('Game wins', s.wins)}
-    <form data-type="profile" data-id=""><div class="field"><label>Avatar</label><select name="avatar">${options(AVATARS, mine.avatar)}</select></div>
-    <div class="field"><label>Allergies or food preferences</label><input name="diet" value="${esc(mine.diet || '')}" maxlength="120"></div><button class="btn primary small">Save profile</button></form></section>`;
+  return '<div class="head"><div><h2>My profile</h2><p class="sub">Your personal details shared with this group.</p></div><button type="button" class="btn primary small" data-profile-edit>✎ Edit profile</button></div>'
+    + '<section class="panel"><strong>' + avatar(data.me) + ' ' + esc(data.me) + '</strong>' + line('Username', '<strong>' + esc(data.me) + '</strong>')
+    + line('Allergies and food preferences', '<strong>' + esc(mine.diet || 'Not provided') + '</strong>') + line('Events attended', s.attended) + line('Game wins', s.wins)
+    + '<form data-type="profile_update" data-id="" id="profile-edit-form" hidden><div class="field"><label for="profile-username">Username</label><input id="profile-username" name="label" value="' + esc(data.me) + '" minlength="2" maxlength="24" required></div>'
+    + '<div class="field"><label for="profile-diet">Allergies and food preferences</label><input id="profile-diet" name="diet" value="' + esc(mine.diet || '') + '" maxlength="120"></div>'
+    + '<div class="field"><label for="profile-avatar">Avatar</label><select id="profile-avatar" name="avatar">' + options(AVATARS, mine.avatar) + '</select></div>'
+    + '<div class="formactions"><button class="btn primary" type="submit">Save profile</button><button class="btn light" type="button" data-profile-cancel>Cancel</button></div></form></section>';
 }
 
 let chatReplyTo = '';
