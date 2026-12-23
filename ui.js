@@ -18,6 +18,48 @@
  .sidebar{max-height:100dvh;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:430px){.formactions>.btn,.actions>.btn{flex:1 1 auto}.panelhead{align-items:flex-start}.eventhero{padding:16px}}
+
+/* Playful visual system and hybrid mobile navigation. */
+:root{--hangout-lilac:#eee8ff;--hangout-peach:#fff0df;--hangout-mint:#e5f7ef}
+body{background-image:radial-gradient(circle at 4% 9%,#ffd34e20 0 90px,transparent 91px),radial-gradient(circle at 96% 18%,#a58ce51b 0 120px,transparent 121px)}
+.panel,.stat,.event-card{border-radius:20px}
+.event-card{transition:transform .16s ease,box-shadow .16s ease}
+.event-card:hover{transform:translateY(-2px);box-shadow:0 12px 26px #26195912}
+.stat .ico{border-radius:12px;background:linear-gradient(145deg,var(--hangout-lilac),var(--hangout-peach))}
+.welcome-login{overflow:hidden;border:1px solid #e9e1f7}
+.welcome-hero{position:relative;margin:-25px -25px 20px;padding:27px 25px 24px;background:linear-gradient(135deg,#30216e,#6551ad);color:#fff;overflow:hidden;border-radius:20px 20px 0 0}
+.welcome-hero:after{content:"🎲";position:absolute;right:18px;bottom:-18px;font-size:100px;opacity:.18;transform:rotate(-12deg)}
+.welcome-hero h2{position:relative;z-index:1;color:#fff;font-size:clamp(25px,4vw,34px);max-width:540px}
+.welcome-hero p{position:relative;z-index:1;color:#eee8ff;max-width:510px}
+.welcome-kicker{font-size:12px;font-weight:900;letter-spacing:1px;color:#ffe38b}
+.invite-prefill-field{padding:14px;border:1px dashed #b8a8e8;border-radius:14px;background:#f8f5ff}
+.invite-prefill-field small{color:var(--muted)}
+.google-signin{min-height:48px;min-width:190px}
+.welcome-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.welcome-features .panel{padding:13px;background:linear-gradient(145deg,#fff,#faf8ff)}
+.welcome-features p{margin-bottom:0;color:var(--muted);font-size:13px}
+.invite-code-display{display:grid;gap:3px;margin:12px 0;padding:16px;border:1px dashed #a995dd;border-radius:15px;background:linear-gradient(135deg,#f8f4ff,#fff8e8)}
+.invite-code-display span{font-size:11px;font-weight:900;letter-spacing:1.1px;color:#75649e}
+.invite-code-display strong{font:700 clamp(21px,4vw,29px)/1.25 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;color:#30216e}
+.invite-code-display small{color:var(--muted)}
+.mobile-bottom-nav{display:none}
+@media(max-width:760px){
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+ .mobile-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);box-shadow:0 -5px 22px #26195912}
+ .mobile-nav-item{display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-weight:800}
+ .mobile-nav-item span{font-size:19px;line-height:1.15}
+ .mobile-nav-item small{font-size:11px}
+ .mobile-nav-item.active{background:var(--hangout-lilac);color:var(--purple)}
+ .mobile-nav-item:focus-visible{outline:3px solid #9b83d3;outline-offset:2px}
+ .welcome-features{grid-template-columns:1fr}
+ .welcome-login{margin:3vh auto}
+}
+@media(min-width:761px){.mobile-bottom-nav{display:none!important}}
+html[data-theme=dark] body{background-image:radial-gradient(circle at 4% 9%,#ffd34e0c 0 90px,transparent 91px),radial-gradient(circle at 96% 18%,#a58ce50d 0 120px,transparent 121px)}
+html[data-theme=dark] .invite-code-display,html[data-theme=dark] .invite-prefill-field{background:#2a2444;border-color:#66558f}
+html[data-theme=dark] .invite-code-display strong{color:#eee8ff}
+html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
+
 </style>`);
   const brand = document.querySelector('.topbar .brand');
   if (brand && brand.tagName !== 'A') {
@@ -27,7 +69,7 @@
   }
   document.querySelector('.topbar .brand').parentElement.insertAdjacentHTML('beforeend', '<button id="menu" aria-label="Open navigation menu" aria-expanded="false">☰</button>');
   document.addEventListener('click', ev => {
-    if (ev.target.closest('#menu')) { document.body.classList.add('open'); $('#menu').setAttribute('aria-expanded', 'true'); }
+    if (ev.target.closest('#menu, [data-open-menu]')) { ev.preventDefault(); document.body.classList.add('open'); $('#menu')?.setAttribute('aria-expanded', 'true'); }
     else if (!ev.target.closest('.sidebar') || ev.target.closest('.sidebar button')) { document.body.classList.remove('open'); $('#menu')?.setAttribute('aria-expanded', 'false'); }
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { document.body.classList.remove('open'); $('#menu')?.setAttribute('aria-expanded', 'false'); } });
@@ -96,6 +138,17 @@
     open = !!$('#app [aria-label=Filter]')?.parentElement.open;
     oldRender();
     const side = $('#app .sidebar'), tabs = $('#app .tabs');
+    $('#app .mobile-bottom-nav')?.remove();
+    if (!$('#app .login')) {
+      const active = page => !activeEvent && groupPage === page;
+      const mobileNav = `<nav class="mobile-bottom-nav" aria-label="Primary navigation">
+        <button class="mobile-nav-item ${active('dashboard') ? 'active' : ''}" data-action="page" data-page="dashboard"><span>🏠</span><small>Home</small></button>
+        <button class="mobile-nav-item ${active('events') || !!activeEvent ? 'active' : ''}" data-action="page" data-page="events"><span>🗓️</span><small>Events</small></button>
+        <button class="mobile-nav-item ${active('chat') ? 'active' : ''}" data-action="page" data-page="chat"><span>💬</span><small>Chat</small></button>
+        <button class="mobile-nav-item" type="button" data-open-menu aria-label="Open more navigation options"><span>☰</span><small>More</small></button>
+      </nav>`;
+      $('#app .layout')?.insertAdjacentHTML('afterend', mobileNav);
+    }
     if (side) {
       side.insertAdjacentHTML('afterbegin', '<button type="button" id="close-menu" class="btn light small" aria-label="Close navigation menu">✕ Close menu</button>');
       if (tabs && matchMedia('(max-width:760px)').matches) side.insertAdjacentHTML('afterbegin', '<div class="eyebrow">This event</div>' + [...tabs.children].map(t => t.outerHTML.replace('class="', 'class="nav ')).join(''));

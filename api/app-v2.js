@@ -2,8 +2,11 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
 import { session, drive, seal, unseal } from './_google-v2.js';
+import { generateInviteCode, normalizeInvite } from './_invite-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
-const invite = () => randomBytes(24).toString('base64url');
+const invite = generateInviteCode;
+const legacyInvite = () => randomBytes(24).toString('base64url');
+const inviteHash = code => createHash('sha256').update(code).digest('hex');
 
 export default async function handler(req, res) {
   const no = (status, error) => res.status(status).json({ error });
@@ -18,6 +21,10 @@ export default async function handler(req, res) {
     await sql`create table if not exists hg2_groups (id text primary key, name text not null, owner text not null, data jsonb not null, v int not null default 0, invite text unique not null, expires timestamptz not null, drive text)`;
     await sql`create table if not exists hg2_members (gid text not null, sub text not null, name text not null, role text not null, primary key (gid, sub), unique (gid, name))`;
     await sql`create table if not exists hg2_img (gid text not null, id text not null, data text not null, primary key (gid, id))`;
+    await sql`alter table hg2_groups add column if not exists invite_code_hash text`;
+    await sql`alter table hg2_groups add column if not exists invite_code_secret text`;
+    await sql`create unique index if not exists hg2_groups_invite_code_hash_unique on hg2_groups (invite_code_hash) where invite_code_hash is not null`;
+    await sql`create table if not exists hg2_invite_attempts (sub text primary key, attempts int not null default 0, window_start timestamptz not null default now())`;
 
     const username = str(b.username, 24);
     const free = async (gid, n) => n.length >= 2 && !(await sql`select 1 from hg2_members where gid = ${gid} and lower(name) = ${n.toLowerCase()} and sub <> ${me.sub}`).length;
@@ -69,14 +76,21 @@ export default async function handler(req, res) {
       const [{ n }] = await sql`select count(*)::int as n from hg2_groups where owner = ${me.sub}`;
       if (username.length < 2) return no(400, 'Choose a username of 2 or more characters.');
       if (!name || n >= 3) return no(400, name ? 'You can create up to 3 groups.' : 'Enter a group name.');
-      const id = randomUUID();
-      await sql`insert into hg2_groups (id, name, owner, data, invite, expires) values (${id}, ${name}, ${me.sub}, ${JSON.stringify({ name, members: {}, events: [] })}::jsonb, ${invite()}, now() + interval '14 days')`;
+      const id = randomUUID(), code = invite();
+      await sql`insert into hg2_groups (id, name, owner, data, invite, expires, invite_code_hash, invite_code_secret) values (${id}, ${name}, ${me.sub}, ${JSON.stringify({ name, members: {}, events: [] })}::jsonb, ${legacyInvite()}, now() + interval '14 days', ${inviteHash(code)}, ${seal({ code })})`;
       await addMember(id, 'host');
       return res.json({ gid: id });
     }
     if (b.type === 'join') {
-      const [g] = await sql`select id from hg2_groups where invite = ${str(b.label, 300).split('#join=').pop()} and expires > now()`;
-      if (!g) return no(404, 'That invite link is invalid or has expired.');
+      const [rate] = await sql`insert into hg2_invite_attempts (sub, attempts, window_start) values (${me.sub}, 1, now())
+        on conflict (sub) do update set attempts = case when hg2_invite_attempts.window_start < now() - interval '15 minutes' then 1 else hg2_invite_attempts.attempts + 1 end,
+        window_start = case when hg2_invite_attempts.window_start < now() - interval '15 minutes' then now() else hg2_invite_attempts.window_start end returning attempts`;
+      if (rate.attempts > 20) return no(429, 'Too many invitation attempts. Wait 15 minutes and try again.');
+      const supplied = str(b.label, 300).trim();
+      const legacyOrCode = supplied.split('#join=').pop();
+      const normalized = normalizeInvite(supplied);
+      const [g] = await sql`select id from hg2_groups where (invite = ${legacyOrCode} or invite_code_hash = ${inviteHash(normalized)}) and expires > now()`;
+      if (!g) return no(404, 'That invitation code or link is invalid or has expired.');
       if (!await free(g.id, username)) return no(400, 'Choose a different username (2 or more characters).');
       await addMember(g.id, 'member');
       return res.json({ gid: g.id });
@@ -99,7 +113,10 @@ export default async function handler(req, res) {
     }
     if (['newlink', 'role', 'remove', 'transfer'].includes(b.type)) {
       if (!host) return no(403, 'Only hosts can do that.');
-      if (b.type === 'newlink') await sql`update hg2_groups set invite = ${invite()}, expires = now() + interval '14 days' where id = ${gid}`;
+      if (b.type === 'newlink') {
+        const code = invite();
+        await sql`update hg2_groups set invite = ${legacyInvite()}, invite_code_hash = ${inviteHash(code)}, invite_code_secret = ${seal({ code })}, expires = now() + interval '14 days' where id = ${gid}`;
+      }
       // The creator stays a host, so a group can never be left without one.
       else if (b.type === 'role') await sql`update hg2_members set role = case when role = 'host' then 'member' else 'host' end where gid = ${gid} and name = ${str(b.ref)} and sub <> (select owner from hg2_groups where id = ${gid})`;
       else if (b.type === 'transfer') {
@@ -114,7 +131,7 @@ export default async function handler(req, res) {
     }
 
     for (let attempt = 0; attempt < 5; attempt++) {
-      const [g] = await sql`select name, data, v, invite, drive, owner from hg2_groups where id = ${gid}`;
+      const [g] = await sql`select name, data, v, invite, expires, invite_code_secret, drive, owner from hg2_groups where id = ${gid}`;
       const d = g.data, members = await sql`select name, role from hg2_members where gid = ${gid} order by name`;
       d.members = Object.fromEntries(members.map(x => ['u:' + x.name.toLowerCase(), { name: x.name }]));
       let config = g.drive ? unseal(g.drive) : null, store;
@@ -204,7 +221,7 @@ export default async function handler(req, res) {
       }
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
       return res.json({ me: name, host, isOwner: g.owner === me.sub, group: d.name || g.name, quote: d.quote || '', events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
-        chat: chatOf(d).map(({ senderId, groupId, ...message }) => message), profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? g.invite : undefined, hasDrive: !!config });
+        chat: chatOf(d).map(({ senderId, groupId, ...message }) => message), profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
     no(409, 'Busy. Try again.');
   } catch (err) {
