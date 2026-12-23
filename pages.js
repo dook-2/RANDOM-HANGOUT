@@ -46,6 +46,8 @@ const chatDay = p => {
 function chatPage() {
   const messages = data.chat || [];
   const members = data.members || [];
+  const pinnedMessages = messages.filter(p => (data.chatPinned || []).includes(p.id));
+  const reactions = ['👍', '❤️', '😂', '😮', '🎉'];
   const quote = p => {
     const original = messages.find(x => x.id === p.replyTo);
     return original ? `<button type="button" class="reply-preview" data-chat-jump="${esc(original.id)}"><strong>${esc(original.n)}</strong><span>${esc(original.text.slice(0, 110))}${original.text.length > 110 ? '…' : ''}</span></button>` : '';
@@ -62,13 +64,18 @@ function chatPage() {
     const face = sameGroup ? '<span class="chat-avatar-spacer" aria-hidden="true"></span>' : `<span class="chat-avatar" aria-label="${esc(p.n)}">${esc(avatar(p.n))}</span>`;
     const sender = !mine && !sameGroup ? `<div class="msg-sender">${esc(p.n)}</div>` : '';
     const stamp = time ? new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const pinned = (data.chatPinned || []).includes(p.id);
+    const attachment = p.attachment?.id ? `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(p.attachment.id)}">🖼 ${esc(p.attachment.name || 'View image')}</button>` : '';
+    const reactionBar = reactions.map(emoji => { const users = p.reactions?.[emoji] || []; return `<button type="button" class="chat-reaction ${users.includes(data.me) ? 'selected' : ''}" data-chat-react="${esc(p.id)}" data-emoji="${emoji}" aria-label="React ${emoji}">${emoji}${users.length ? ' ' + users.length : ''}</button>`; }).join('');
+    const pinButton = data.host ? `<button type="button" class="chat-pin-action" data-chat-pin="${esc(p.id)}">${pinned ? '📌 Unpin' : '📌 Pin'}</button>` : '';
     previousDay = day; previousSender = p.n; previousTime = time;
     return dateLabel + `<div class="chat-row ${mine ? 'outgoing' : 'incoming'} ${sameGroup ? 'grouped' : 'group-start'} ${continues ? 'group-continues' : 'group-end'}">
       ${mine ? '' : face}
       <article class="msg${mine ? ' mine' : ''}${sameGroup ? ' grouped' : ''}" id="chat-${esc(p.id)}" data-chat-message>
         ${sender}${quote(p)}
         <div class="msg-text">${esc(p.text)}${p.edited ? ' <small class="edited-label">edited</small>' : ''}</div>
-        <div class="msg-actions"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span>
+        ${attachment}<div class="chat-reaction-bar">${reactionBar}</div>
+        <div class="msg-actions"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span>${pinButton}
           ${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${esc(p.id)}"><input name="text" aria-label="Edit message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}
         </div>
         <button type="button" class="chat-reply-action" data-chat-reply="${esc(p.id)}" aria-label="Reply to ${esc(p.n)}" title="Reply">↩</button>
@@ -80,15 +87,18 @@ function chatPage() {
     <header class="chat-header">
       <div class="chat-group-avatar" aria-hidden="true">👥</div>
       <div class="chat-header-copy"><strong>${esc(groupName())}</strong><span>${members.length} ${members.length === 1 ? 'member' : 'members'} · Group conversation</span></div>
-      <button type="button" class="chat-members-btn" data-action="page" data-page="members" aria-label="View group members" title="Group members">ⓘ</button>
+      <div class="chat-header-tools"><input type="search" id="chat-search" placeholder="Search messages…" aria-label="Search messages"><button type="button" class="chat-members-btn" data-action="page" data-page="members" aria-label="View group members" title="Group members">ⓘ</button></div>
     </header>
+    `${pinnedMessages.length ? `<div class="chat-pinned-banner">📌 <strong>Pinned:</strong> ${pinnedMessages.map(p => `<button type="button" data-chat-jump="${esc(p.id)}">${esc(p.n)}: ${esc((p.text || p.attachment?.name || "Image").slice(0, 70))}</button>`).join("")}</div>` : ''}
     <div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">
       ${rows || '<div class="chat-empty"><span>👋</span><strong>Start the conversation</strong><small>Messages sent here are visible to everyone in this group.</small></div>'}
     </div>
+    <div id="chat-attachment-preview" class="chat-attachment-preview"></div>
     <div class="chat-compose">
       ${replying ? `<div class="replying-to"><div><strong>Replying to ${esc(replying.n)}</strong><span>${esc(replying.text.slice(0, 110))}${replying.text.length > 110 ? '…' : ''}</span></div><button type="button" class="chat-cancel-reply" data-chat-cancel aria-label="Cancel reply">×</button></div>` : ''}
       <form data-type="chat_send" data-id="" class="chat-send-form">
         <input type="hidden" name="replyTo" value="${esc(chatReplyTo)}">
+        <label class="chat-attach-btn" title="Attach an image">＋<input type="file" id="chat-attachment" accept="image/*" aria-label="Attach an image"></label>
         <textarea id="chat-compose-input" name="text" rows="1" maxlength="300" placeholder="Message the group…" aria-label="Message the group" required></textarea>
         <button class="chat-send-btn" type="submit" aria-label="Send message" title="Send message">➤</button>
       </form>
@@ -139,6 +149,37 @@ document.addEventListener('click', ev => {
   const jump = ev.target.closest('[data-chat-jump]');
   if (jump) { document.getElementById('chat-' + jump.dataset.chatJump)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 });
+document.addEventListener('click', async ev => {
+  const react = ev.target.closest('[data-chat-react]');
+  if (react) { request({ type: 'chat_react', ref: react.dataset.chatReact, emoji: react.dataset.emoji }); return; }
+  const pin = ev.target.closest('[data-chat-pin]');
+  if (pin) { request({ type: 'chat_pin', ref: pin.dataset.chatPin }); return; }
+  const attachment = ev.target.closest('[data-chat-attachment]');
+  if (attachment) {
+    const out = await api({ type: 'img', ref: attachment.dataset.chatAttachment });
+    const box = document.getElementById('chat-attachment-preview');
+    if (box) box.innerHTML = out.img ? `<img src="${esc(out.img)}" alt="Group chat attachment" style="max-width:100%;max-height:260px;border-radius:12px">` : esc(out.error || 'Image unavailable.');
+  }
+});
+document.addEventListener('input', ev => {
+  if (ev.target.id !== 'chat-search') return;
+  const query = ev.target.value.trim().toLowerCase();
+  document.querySelectorAll('#chat-scroll .chat-row').forEach(row => { row.hidden = !!query && !row.textContent.toLowerCase().includes(query); });
+}, true);
+document.addEventListener('submit', async ev => {
+  const formEl = ev.target.closest('form[data-type="chat_send"]');
+  const file = formEl?.querySelector('#chat-attachment')?.files?.[0];
+  if (!formEl || !file) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  if (file.size > 5e6) { $('#msg').textContent = 'Choose an image smaller than 5 MB.'; return; }
+  try {
+    const bitmap = await createImageBitmap(file), scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height)), canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const body = Object.fromEntries(new FormData(formEl)); body.type = 'chat_send'; body.img = canvas.toDataURL('image/jpeg', .68); body.attachmentName = file.name;
+    chatReplyTo = ''; await request(body);
+  } catch { $('#msg').textContent = 'That image could not be prepared. Try a JPEG or PNG.'; }
+}, true);
 document.addEventListener('submit', ev => {
   if (ev.target.matches('form[data-type="chat_send"]')) chatReplyTo = '';
 }, true);
