@@ -142,7 +142,7 @@ export default async function handler(req, res) {
       if (b.type === 'img') {
         if (!photo && !pay && !chatAttachment) return no(404, 'Image not found.');
         if (pay && !host && pay.n !== name) return no(403, 'Only the host can view that receipt.');
-        if ((pay || photo).drive) return res.json({ img: await (await useDrive()).get(b.ref) });
+        if ((pay || photo)?.drive) return res.json({ img: await (await useDrive()).get(b.ref) });
         const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${b.ref}`;
         return res.json({ img: row?.data });
       }
