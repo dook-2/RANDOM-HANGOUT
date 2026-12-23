@@ -117,7 +117,7 @@ document.addEventListener('change',async ev=>{const f=ev.target;if(f.type!=='fil
   send.onclick=async()=>{send.disabled=cancel.disabled=true;note.textContent='Uploading…';await request({type:'upload',id:f.dataset.id,kind:f.dataset.kind,img});if(box.isConnected){note.textContent=$('#msg').textContent||'Upload failed. Try again.';send.disabled=cancel.disabled=false}else $('#msg').textContent='Uploaded.'};
  }catch{box.textContent='That image could not be read. Try a JPEG or PNG.'}});
 navigator.serviceWorker?.register('/sw.js');
-setInterval(async()=>{if(!auth||!data)return;try{const r=await fetch('/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'load',...auth})});if(!r.ok)return;const d=await r.json(),old=data.alerts||[],fresh=d.alerts.slice(old.length);if(!fresh.length)return;data=d;if(window.Notification?.permission==='granted'){const sw=await navigator.serviceWorker.ready;fresh.forEach(t=>sw.showNotification('The Random Hangout',{body:t}))}if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))render()}catch{}},60000);
+setInterval(async()=>{if(!auth||!data||groupPage==='chat')return;try{const r=await fetch('/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'load',...auth})});if(!r.ok)return;const d=await r.json(),old=data.alerts||[],fresh=d.alerts.slice(old.length);if(!fresh.length)return;data=d;if(window.Notification?.permission==='granted'){const sw=await navigator.serviceWorker.ready;fresh.forEach(t=>sw.showNotification('The Random Hangout',{body:t}))}if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))render()}catch{}},60000);
 
 </script>
 
