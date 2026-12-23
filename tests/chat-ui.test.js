@@ -54,7 +54,7 @@ test('messenger styling supports mobile layouts and dark mode', () => {
 
 test('chat API omits internal sender and group identifiers from client responses', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
-  assert.match(api, /chat: chatOf\(d\)\.map\(\(\{ senderId, groupId, \.\.\.message \}\) => message\)/);
+  assert.match(api, /chat: messages\.map\(\(\{ senderId, groupId, \.\.\.message \}\) => message\)/);
 });
 
 test('chat bubbles use WhatsApp-style asymmetric corners, curved tails, and distinct palettes', () => {
@@ -73,4 +73,28 @@ test('desktop chat exposes an accessible hover reply action while retaining swip
   assert.match(pages, /beginChatReply\(reply\.dataset\.chatReply\)/);
   assert.match(theme, /\.chat-reply-action/);
   assert.match(theme, /@media\(hover:hover\) and \(min-width:761px\)/);
+});
+
+
+test('group chat exposes reactions, host pin controls, search and image attachments', () => {
+  assert.match(pages, /data-chat-react=/);
+  assert.match(pages, /data-chat-pin=/);
+  assert.match(pages, /chat-pinned-banner/);
+  assert.match(pages, /id="chat-search"/);
+  assert.match(pages, /id="chat-attachment"/);
+  assert.match(pages, /data-chat-attachment=/);
+});
+
+test('group chat image uploads are resized before being sent to the API', () => {
+  assert.match(pages, /createImageBitmap\(file\)/);
+  assert.match(pages, /toDataURL\('image\/jpeg', \.68\)/);
+  assert.match(pages, /attachmentName = file\.name/);
+});
+
+test('chat API persists attachment metadata and calculates unread messages', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /b\.type === 'chat_send' && b\.img/);
+  assert.match(api, /chatUnread/);
+  assert.match(api, /chatPinned: d\.chatPinned/);
+  assert.match(api, /chatAttachment/);
 });
