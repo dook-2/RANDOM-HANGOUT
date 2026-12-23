@@ -68,9 +68,10 @@ function chatPage() {
       <article class="msg${mine ? ' mine' : ''}${sameGroup ? ' grouped' : ''}" id="chat-${esc(p.id)}" data-chat-message>
         ${sender}${quote(p)}
         <div class="msg-text">${esc(p.text)}${p.edited ? ' <small class="edited-label">edited</small>' : ''}</div>
-        <div class="msg-actions"><small>${stamp}</small><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span>
+        <div class="msg-actions"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span>
           ${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${esc(p.id)}"><input name="text" aria-label="Edit message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}
         </div>
+        <button type="button" class="chat-reply-action" data-chat-reply="${esc(p.id)}" aria-label="Reply to ${esc(p.n)}" title="Reply">↩</button>
       </article>
       ${mine ? '<span class="chat-avatar-spacer" aria-hidden="true"></span>' : ''}
     </div>`;
@@ -132,6 +133,8 @@ document.addEventListener('pointercancel', () => {
   chatSwipe = null;
 });
 document.addEventListener('click', ev => {
+  const reply = ev.target.closest('[data-chat-reply]');
+  if (reply) { beginChatReply(reply.dataset.chatReply); return; }
   if (ev.target.closest('[data-chat-cancel]')) { chatReplyTo = ''; render(); return; }
   const jump = ev.target.closest('[data-chat-jump]');
   if (jump) { document.getElementById('chat-' + jump.dataset.chatJump)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
