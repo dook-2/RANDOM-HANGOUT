@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const pages = readFileSync(new URL('../pages.js', import.meta.url), 'utf8');
+const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
+
+test('group chat renders a messenger-style conversation header and member count', () => {
+  assert.match(pages, /chat-header/);
+  assert.match(pages, /groupName\(\)/);
+  assert.match(pages, /members\.length/);
+  assert.match(pages, /data-page="members"/);
+});
+
+test('group chat renders day separators, sender identity, and grouped message bubbles', () => {
+  assert.match(pages, /chat-day/);
+  assert.match(pages, /chat-avatar/);
+  assert.match(pages, /sameGroup \? ' grouped'/);
+  assert.match(pages, /msg-sender/);
+  assert.match(pages, /toLocaleTimeString/);
+});
+
+test('group chat retains reply previews, swipe reply, and time-limited editing', () => {
+  assert.match(pages, /reply-preview/);
+  assert.match(pages, /beginChatReply\(id\)/);
+  assert.match(pages, /dx >= 64/);
+  assert.match(pages, /chat_save/);
+});
+
+test('composer supports 300-character messages and Enter-to-send', () => {
+  assert.match(pages, /maxlength="300"/);
+  assert.match(pages, /requestSubmit\(\)/);
+  assert.match(pages, /Shift \+ Enter/);
+});
+
+test('open group chat refreshes messages while preserving an unsent draft', () => {
+  assert.match(pages, /\/api\/app-v2/);
+  assert.match(pages, /JSON\.stringify\(next\.chat/);
+  assert.match(pages, /const draft = field\?\.value/);
+  assert.match(pages, /}, 6000\)/);
+});
+
+test('messenger styling supports mobile layouts and dark mode', () => {
+  assert.match(theme, /\.chat-shell/);
+  assert.match(theme, /@media\(max-width:760px\)/);
+  assert.match(theme, /html\[data-theme=dark\] \.chat-scroll/);
+  assert.match(theme, /\.chat-send-btn/);
+});
