@@ -219,6 +219,15 @@ html[data-theme=dark] .chat-avatar{background:#263840}
 @media(max-width:760px){.msg{max-width:83%;padding:8px 9px 6px}.chat-scroll{padding:14px 10px}}
 @media(max-width:430px){.msg{max-width:86%}.chat-row{gap:6px}}
 
+
+/* Compact timestamps and desktop hover-to-reply affordance. */
+html body .chat-shell .msg .msg-actions .msg-timestamp{display:inline-block;font-size:9px!important;line-height:1.05;letter-spacing:0;font-weight:500;color:#667781;white-space:nowrap;opacity:.9}
+html[data-theme=dark] body .chat-shell .msg .msg-actions .msg-timestamp{color:#aebac1}
+.chat-reply-action{position:absolute;z-index:3;top:7px;right:-38px;width:30px;height:30px;display:none;place-items:center;border:1px solid #e1e5e8;border-radius:50%;background:#fff;color:#54656f;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 1px 3px #0002}
+.msg.mine .chat-reply-action{right:auto;left:-38px}
+.chat-reply-action:hover,.chat-reply-action:focus-visible{background:#e9edef;color:#075e54;outline:2px solid #25d366;outline-offset:1px}
+@media(hover:hover) and (min-width:761px){.msg:hover .chat-reply-action,.msg:focus-within .chat-reply-action{display:grid}}
+@media(hover:none),(max-width:760px){.chat-reply-action{display:none!important}}
 </style>`);
 
   let saved;
