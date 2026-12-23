@@ -75,3 +75,16 @@ test('chat messages can include an image attachment without losing reply referen
   assert.equal(d.chat[1].attachment.kind, 'image');
   assert.equal(d.chat[1].replyTo, 'original-2');
 });
+
+
+test('chat mutations increment the chat revision but read acknowledgements do not', () => {
+  const d = group();
+  apply(d, { type: 'chat_send', text: 'Hello' }, 'Alex', false);
+  assert.equal(d.chatRevision, 1);
+  apply(d, { type: 'chat_react', ref: d.chat[0].id, emoji: '👍' }, 'Bea', false);
+  assert.equal(d.chatRevision, 2);
+  apply(d, { type: 'chat_pin', ref: d.chat[0].id }, 'Host', true);
+  assert.equal(d.chatRevision, 3);
+  apply(d, { type: 'chat_seen' }, 'Alex', false);
+  assert.equal(d.chatRevision, 3);
+});
