@@ -2,8 +2,9 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
 import { session, drive, seal, unseal } from './_google-v2.js';
+import { generateInviteCode, normalizeInvite } from './_invite-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
-const invite = () => randomBytes(24).toString('base64url');
+const invite = generateInviteCode;
 
 export default async function handler(req, res) {
   const no = (status, error) => res.status(status).json({ error });
@@ -75,7 +76,10 @@ export default async function handler(req, res) {
       return res.json({ gid: id });
     }
     if (b.type === 'join') {
-      const [g] = await sql`select id from hg2_groups where invite = ${str(b.label, 300).split('#join=').pop()} and expires > now()`;
+      const supplied = str(b.label, 300).trim();
+      const legacyOrCode = supplied.split('#join=').pop();
+      const normalized = normalizeInvite(supplied);
+      const [g] = await sql`select id from hg2_groups where (invite = ${legacyOrCode} or invite = ${normalized}) and expires > now()`;
       if (!g) return no(404, 'That invite link is invalid or has expired.');
       if (!await free(g.id, username)) return no(400, 'Choose a different username (2 or more characters).');
       await addMember(g.id, 'member');
@@ -114,7 +118,7 @@ export default async function handler(req, res) {
     }
 
     for (let attempt = 0; attempt < 5; attempt++) {
-      const [g] = await sql`select name, data, v, invite, drive, owner from hg2_groups where id = ${gid}`;
+      const [g] = await sql`select name, data, v, invite, expires, drive, owner from hg2_groups where id = ${gid}`;
       const d = g.data, members = await sql`select name, role from hg2_members where gid = ${gid} order by name`;
       d.members = Object.fromEntries(members.map(x => ['u:' + x.name.toLowerCase(), { name: x.name }]));
       let config = g.drive ? unseal(g.drive) : null, store;
@@ -204,7 +208,7 @@ export default async function handler(req, res) {
       }
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
       return res.json({ me: name, host, isOwner: g.owner === me.sub, group: d.name || g.name, quote: d.quote || '', events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
-        chat: chatOf(d).map(({ senderId, groupId, ...message }) => message), profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? g.invite : undefined, hasDrive: !!config });
+        chat: chatOf(d).map(({ senderId, groupId, ...message }) => message), profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? g.invite : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
     no(409, 'Busy. Try again.');
   } catch (err) {
