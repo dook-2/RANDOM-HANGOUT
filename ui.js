@@ -4,7 +4,7 @@
 .sidebar #theme,.sidebar .out{display:block;width:100%;margin-top:8px}
 .stars{color:#f5b301;letter-spacing:2px;font-size:20px}
 .review{border:1px solid var(--line);border-left:4px solid var(--purple2);border-radius:14px;padding:16px;margin-bottom:12px}
-.sidebar #close-menu{display:block!important;width:100%;margin-bottom:12px}
+.sidebar #close-menu{display:none}
 @media(max-width:760px){
  #menu{display:block!important;margin-left:auto;font-size:22px;background:none;border:0;color:#fff}
  .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:block!important;border-radius:0}
@@ -14,7 +14,7 @@
  .line{flex-wrap:wrap;gap:8px} input,select,textarea{max-width:100%;font-size:16px}
  .btn{min-height:40px;max-width:100%;white-space:normal;text-align:center}
  .formactions,.actions,.event-bottom,.head{flex-wrap:wrap}
- #close-menu{display:none}
+ #close-menu{display:block!important;width:100%;margin-bottom:12px}
  .sidebar{max-height:100dvh;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:430px){.formactions>.btn,.actions>.btn{flex:1 1 auto}.panelhead{align-items:flex-start}.eventhero{padding:16px}}
