@@ -65,7 +65,7 @@ function chatPage() {
     previousDay = day; previousSender = p.n; previousTime = time;
     return dateLabel + `<div class="chat-row ${mine ? 'outgoing' : 'incoming'} ${sameGroup ? 'grouped' : 'group-start'} ${continues ? 'group-continues' : 'group-end'}">
       ${mine ? '' : face}
-      <article class="msg${mine ? ' mine' : ''}" id="chat-${esc(p.id)}" data-chat-message>
+      <article class="msg${mine ? ' mine' : ''}${sameGroup ? ' grouped' : ''}" id="chat-${esc(p.id)}" data-chat-message>
         ${sender}${quote(p)}
         <div class="msg-text">${esc(p.text)}${p.edited ? ' <small class="edited-label">edited</small>' : ''}</div>
         <div class="msg-actions"><small>${stamp}</small><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span>
