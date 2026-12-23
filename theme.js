@@ -31,7 +31,10 @@ details.add{display:inline-block;vertical-align:top;margin:10px 8px 0 0}
 details.add[open]{display:block;border:1px solid var(--line);border-radius:14px;padding:12px}
 details.add>summary{list-style:none;cursor:pointer;font-weight:800;padding:9px 14px;border:1px solid var(--line);border-radius:10px;display:inline-block}
 details.pen>summary{list-style:none;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;margin-left:auto}
-.msg{width:fit-content;min-width:0;max-width:min(82%,560px);padding:10px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere;word-break:break-word}
+.msg{width:fit-content;min-width:0;max-width:min(82%,560px);padding:10px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere;word-break:break-word;touch-action:pan-y;transition:transform .16s ease;cursor:default}
+.msg.swipe-active{border-color:var(--purple2);box-shadow:0 3px 14px #51409a24}
+.swipe-reply-label{display:none;color:var(--muted);font-size:12px}
+.msg.swipe-active .swipe-reply-label{display:inline}
 .msg.mine{margin-left:auto;background:#51409a2e}
 .msg-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .chat-panel{display:flex;flex-direction:column;min-height:0}
