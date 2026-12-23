@@ -8,7 +8,9 @@ const invite = () => randomBytes(24).toString('base64url');
 export default async function handler(req, res) {
   const no = (status, error) => res.status(status).json({ error });
   if (req.method !== 'POST') return no(405, 'Use POST.');
-  if (req.headers.origin !== process.env.APP_URL) return no(403, 'Open the app from its own address.');
+  let expected = '';
+  try { expected = new URL(String(process.env.APP_URL).trim()).origin; } catch {}
+  if (req.headers.origin !== expected) return no(403, `APP_URL does not match. Set it to ${req.headers.origin} (it is ${expected ? 'currently ' + expected : 'missing or not a web address'}), then redeploy.`);
   const me = session(req);
   if (!me) return no(401, 'Sign in with Google.');
   try {
