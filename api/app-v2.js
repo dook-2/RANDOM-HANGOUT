@@ -40,7 +40,10 @@ export default async function handler(req, res) {
           await sql`update hg2_groups set owner = ${successor.sub} where id = ${member.gid}`;
         }
         const anonymise = (value, key = '') => {
-          if (typeof value === 'string') return ['n', 'by', 'owner', 'winner', 'assignee', 'reviewedBy'].includes(key) && value === member.name ? 'Former member' : value;
+          if (typeof value === 'string') {
+            if (['senderId', 'userId', 'sub'].includes(key) && value === me.sub) return 'former-member';
+            return ['n', 'by', 'owner', 'winner', 'assignee', 'reviewedBy'].includes(key) && value === member.name ? 'Former member' : value;
+          }
           if (Array.isArray(value)) return value.map(item => (['orders', 'votes'].includes(key) && item === member.name) ? 'Former member' : anonymise(item, key));
           if (!value || typeof value !== 'object') return value;
           const out = {};
@@ -192,7 +195,7 @@ export default async function handler(req, res) {
           b.receipt = ''; b.drive = false;
           if (b.img && e) { const saved = await keep(e, String(b.img), 'Receipt'); b.receipt = saved.id; b.drive = saved.drive; }
         }
-        apply(d, b, name, host);
+        apply(d, b, name, host, me.sub, gid);
       }
       alertChanges(d, before);
       if (b.type !== 'load') {
