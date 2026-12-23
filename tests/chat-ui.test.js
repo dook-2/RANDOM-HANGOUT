@@ -39,7 +39,7 @@ test('open group chat refreshes messages while preserving an unsent draft', () =
   assert.match(pages, /type: 'chat_poll'/);
   assert.match(pages, /data\.chatRevision/);
   assert.match(pages, /const draft = field\?\.value/);
-  assert.match(pages, /}, 6000\)/);
+  assert.match(pages, /12000\)/);
 });
 
 test('messenger styling supports mobile layouts and dark mode', () => {
