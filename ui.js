@@ -66,6 +66,30 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
 .chat-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chat-reaction,.chat-pin-action,.chat-attachment-link{border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);padding:3px 8px;font-size:12px}.chat-reaction.selected{background:var(--hangout-lilac);border-color:#9b83d3}.chat-pin-action{padding:2px 7px}.chat-attachment-link{display:block;margin-top:7px;border-radius:9px}.chat-attach-btn{display:grid;place-items:center;min-width:38px;min-height:38px;border:1px solid var(--line);border-radius:50%;cursor:pointer;font-size:22px}.chat-attach-btn input{display:none}.chat-attachment-preview{padding:0 14px}.chat-reaction:focus-visible,.chat-pin-action:focus-visible,.chat-attachment-link:focus-visible,.chat-attach-btn:focus-within,.chat-header-tools input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}.chat-reaction:focus-visible,.chat-pin-action:focus-visible,.chat-attachment-link:focus-visible{border-color:var(--purple)}
 .chat-unread-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#e44869;color:white;font-size:11px;font-weight:900;margin-left:6px}
 @media(max-width:760px){.chat-header-tools input{width:min(150px,32vw)}.chat-pinned-banner{margin:7px 8px}.chat-unread-badge{position:absolute;transform:translate(9px,-18px);margin:0}}
+
+/* Chat interaction controls: revealed on hover, keyboard focus, or a deliberate long press. */
+.chat-scroll .msg{position:relative;touch-action:pan-y}
+.chat-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(4px);transition:opacity .14s ease,transform .14s ease,visibility .14s}
+@media(hover:hover){.chat-scroll .msg:hover .chat-reaction-bar{opacity:1;visibility:visible;pointer-events:auto;transform:none}}
+.chat-scroll .msg:focus-visible .chat-reaction-bar,.chat-scroll .msg.context-open .chat-reaction-bar{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.chat-context-menu{display:none;position:absolute;z-index:8;right:8px;bottom:calc(100% - 10px);min-width:132px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #21133b2b;gap:3px}
+.chat-scroll .msg.context-open .chat-context-menu,.chat-scroll .msg:focus-visible .chat-context-menu{display:grid}
+.chat-context-menu button{min-height:38px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font:inherit;font-size:13px}
+.chat-context-menu button:hover,.chat-context-menu button:focus-visible{background:var(--hangout-lilac);outline:2px solid var(--purple);outline-offset:-2px}
+.chat-context-menu button.danger{color:var(--red)}
+.chat-scroll .msg .pen{display:none}
+.chat-scroll .msg .pen[open]{display:block;margin-top:8px}
+.chat-scroll .msg .pen summary{cursor:pointer}
+.deleted-message{color:var(--muted);font-size:13px}
+.chat-settings{position:relative}
+.chat-settings>summary{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);cursor:pointer;list-style:none;font-size:19px}
+.chat-settings>summary::-webkit-details-marker{display:none}
+.chat-settings-panel{position:absolute;z-index:12;right:0;top:calc(100% + 8px);width:min(270px,78vw);padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #21133b2b}
+.chat-settings-panel label{display:block;margin-bottom:6px;font-size:12px;font-weight:800;color:var(--ink)}
+.chat-settings-panel input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.chat-settings>summary:focus-visible,.chat-settings-panel input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media(hover:none){.chat-scroll .msg:hover .chat-reaction-bar{opacity:0;visibility:hidden;pointer-events:none}}
+@media(prefers-reduced-motion:reduce){.chat-reaction-bar{transition:none}}
 </style>`);
   const brand = document.querySelector('.topbar .brand');
   if (brand && brand.tagName !== 'A') {

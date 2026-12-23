@@ -66,19 +66,22 @@ function chatPage() {
     const stamp = time ? new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const pinned = (data.chatPinned || []).includes(p.id);
     const attachment = p.attachment?.id ? `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(p.attachment.id)}">🖼 ${esc(p.attachment.name || 'View image')}</button>` : '';
-    const reactionBar = reactions.map(emoji => { const users = p.reactions?.[emoji] || []; return `<button type="button" class="chat-reaction ${users.includes(data.me) ? 'selected' : ''}" data-chat-react="${esc(p.id)}" data-emoji="${emoji}" aria-label="React ${emoji}">${emoji}${users.length ? ' ' + users.length : ''}</button>`; }).join('');
-    const pinButton = data.host ? `<button type="button" class="chat-pin-action" data-chat-pin="${esc(p.id)}">${pinned ? '📌 Unpin' : '📌 Pin'}</button>` : '';
+    const reactionBar = !p.deleted ? reactions.map(emoji => { const users = p.reactions?.[emoji] || []; return `<button type="button" class="chat-reaction ${users.includes(data.me) ? 'selected' : ''}" data-chat-react="${esc(p.id)}" data-emoji="${emoji}" aria-label="React ${emoji}">${emoji}${users.length ? ' ' + users.length : ''}</button>`; }).join('') : '';
+    const pinButton = data.host && !p.deleted ? `<button type="button" class="chat-pin-action" data-chat-pin="${esc(p.id)}">${pinned ? '📌 Unpin' : '📌 Pin'}</button>` : '';
+    const editButton = mine && !p.deleted && Date.now() < until ? `<button type="button" data-chat-edit="${esc(p.id)}">Edit</button>` : '';
+    const replyButton = !p.deleted ? `<button type="button" data-chat-reply="${esc(p.id)}">Reply</button>` : '';
+    const deleteButton = !p.deleted && (mine || data.host) ? `<button type="button" class="danger" data-chat-delete="${esc(p.id)}">Delete</button>` : '';
+    const editForm = mine && !p.deleted && Date.now() < until ? `<details class="pen" data-until="${until}"><summary>Edit message</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${esc(p.id)}"><input name="text" aria-label="Edit message" value="${esc(p.text)}" required>`, 'Save')}</details>` : '';
     previousDay = day; previousSender = p.n; previousTime = time;
     return dateLabel + `<div class="chat-row ${mine ? 'outgoing' : 'incoming'} ${sameGroup ? 'grouped' : 'group-start'} ${continues ? 'group-continues' : 'group-end'}">
       ${mine ? '' : face}
-      <article class="msg${mine ? ' mine' : ''}${sameGroup ? ' grouped' : ''}" id="chat-${esc(p.id)}" data-chat-message>
+      <article class="msg${mine ? ' mine' : ''}${sameGroup ? ' grouped' : ''}" id="chat-${esc(p.id)}" data-chat-message tabindex="0" aria-label="Message from ${esc(p.n)}">
         ${sender}${quote(p)}
-        <div class="msg-text">${esc(p.text)}${p.edited ? ' <small class="edited-label">edited</small>' : ''}</div>
-        ${attachment}<div class="chat-reaction-bar">${reactionBar}</div>
-        <div class="msg-actions"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span>${pinButton}
-          ${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${esc(p.id)}"><input name="text" aria-label="Edit message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}
-        </div>
-        <button type="button" class="chat-reply-action" data-chat-reply="${esc(p.id)}" aria-label="Reply to ${esc(p.n)}" title="Reply">↩</button>
+        <div class="msg-text">${p.deleted ? '<em class="deleted-message">This message was deleted</em>' : esc(p.text) + (p.edited ? ' <small class="edited-label">edited</small>' : '')}</div>
+        ${!p.deleted ? attachment : ''}<div class="chat-reaction-bar">${reactionBar}</div>
+        <div class="msg-actions"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span></div>
+        ${editForm}
+        <div class="chat-context-menu" role="group" aria-label="Message actions">${editButton}${replyButton}${deleteButton}${pinButton}</div>
       </article>
       ${mine ? '<span class="chat-avatar-spacer" aria-hidden="true"></span>' : ''}
     </div>`;
@@ -87,7 +90,7 @@ function chatPage() {
     <header class="chat-header">
       <div class="chat-group-avatar" aria-hidden="true">👥</div>
       <div class="chat-header-copy"><strong>${esc(groupName())}</strong><span>${members.length} ${members.length === 1 ? 'member' : 'members'} · Group conversation</span></div>
-      <div class="chat-header-tools"><input type="search" id="chat-search" placeholder="Search messages…" aria-label="Search messages"><button type="button" class="chat-members-btn" data-action="page" data-page="members" aria-label="View group members" title="Group members">ⓘ</button></div>
+      <div class="chat-header-tools"><details class="chat-settings"><summary aria-label="Chat settings" title="Chat settings">⚙</summary><div class="chat-settings-panel"><label for="chat-search">Search messages</label><input type="search" id="chat-search" placeholder="Search messages…" aria-label="Search messages"></div></details><button type="button" class="chat-members-btn" data-action="page" data-page="members" aria-label="View group members" title="Group members">ⓘ</button></div>
     </header>
     ${pinnedMessages.length ? `<div class="chat-pinned-banner">📌 <strong>Pinned:</strong> ${pinnedMessages.map(p => `<button type="button" data-chat-jump="${esc(p.id)}">${esc(p.n)}: ${esc((p.text || p.attachment?.name || "Image").slice(0, 70))}</button>`).join("")}</div>` : ''}
     <div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">
@@ -113,14 +116,21 @@ const beginChatReply = id => {
   $('#app input[name="text"]')?.focus();
 };
 let chatSwipe = null;
+let chatPressTimer = null;
 document.addEventListener('pointerdown', ev => {
   const message = ev.target.closest('.chat-scroll .msg');
   if (!message || !ev.isPrimary || ev.button !== 0 || ev.target.closest('button,input,textarea,select,summary,a,[contenteditable="true"]')) return;
-  chatSwipe = { id: message.id.slice(5), x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId, message };
+  chatSwipe = { id: message.id.slice(5), x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId, message, longPressed: false };
+  chatPressTimer = setTimeout(() => {
+    if (chatSwipe?.pointerId !== ev.pointerId) return;
+    chatSwipe.longPressed = true;
+    message.classList.add('context-open');
+  }, 550);
 });
 document.addEventListener('pointermove', ev => {
   if (!chatSwipe || ev.pointerId !== chatSwipe.pointerId) return;
   const dx = ev.clientX - chatSwipe.x, dy = ev.clientY - chatSwipe.y;
+  if (Math.abs(dx) > 10 || Math.abs(dy) > 10) { clearTimeout(chatPressTimer); chatPressTimer = null; }
   if (dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.15) {
     chatSwipe.message.style.transform = `translateX(${Math.min(dx, 76)}px)`;
     chatSwipe.message.classList.add('swipe-active');
@@ -128,26 +138,39 @@ document.addEventListener('pointermove', ev => {
 });
 const finishChatSwipe = ev => {
   if (!chatSwipe || ev.pointerId !== chatSwipe.pointerId) return;
+  clearTimeout(chatPressTimer); chatPressTimer = null;
   const dx = ev.clientX - chatSwipe.x, dy = ev.clientY - chatSwipe.y;
-  const id = chatSwipe.id, message = chatSwipe.message;
+  const id = chatSwipe.id, message = chatSwipe.message, longPressed = chatSwipe.longPressed;
   message.style.transform = '';
   message.classList.remove('swipe-active');
   chatSwipe = null;
-  if (dx >= 64 && dx > Math.abs(dy) * 1.2) beginChatReply(id);
+  if (!longPressed && dx >= 64 && dx > Math.abs(dy) * 1.2) beginChatReply(id);
 };
 document.addEventListener('pointerup', finishChatSwipe);
 document.addEventListener('pointercancel', () => {
+  clearTimeout(chatPressTimer); chatPressTimer = null;
   if (!chatSwipe) return;
   chatSwipe.message.style.transform = '';
   chatSwipe.message.classList.remove('swipe-active');
   chatSwipe = null;
 });
+document.addEventListener('contextmenu', ev => {
+  const message = ev.target.closest('.chat-scroll .msg');
+  if (!message) return;
+  ev.preventDefault();
+  message.classList.add('context-open');
+});
 document.addEventListener('click', ev => {
+  const edit = ev.target.closest('[data-chat-edit]');
+  if (edit) { const message = edit.closest('.msg'), details = message?.querySelector('.pen'); if (details) { details.open = true; details.querySelector('input[name="text"]')?.focus(); } return; }
+  const remove = ev.target.closest('[data-chat-delete]');
+  if (remove) { if (confirm('Delete this message? It will be replaced with a deleted-message notice.')) request({ type: 'chat_delete', ref: remove.dataset.chatDelete }); return; }
   const reply = ev.target.closest('[data-chat-reply]');
   if (reply) { beginChatReply(reply.dataset.chatReply); return; }
   if (ev.target.closest('[data-chat-cancel]')) { chatReplyTo = ''; render(); return; }
   const jump = ev.target.closest('[data-chat-jump]');
   if (jump) { document.getElementById('chat-' + jump.dataset.chatJump)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (!ev.target.closest('.chat-context-menu,.msg')) document.querySelectorAll('.msg.context-open').forEach(x => x.classList.remove('context-open'));
 });
 document.addEventListener('click', async ev => {
   const react = ev.target.closest('[data-chat-react]');

@@ -93,6 +93,16 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
     d.chatRevision = (Number(d.chatRevision) || 0) + 1;
     return;
   }
+  if (b.type === 'chat_delete') {
+    const p = chatOf(d).find(x => x.id === b.ref) || fail('That message no longer exists.');
+    if (p.n !== me && !host) fail('You can only delete your own messages.');
+    if (p.deleted) return;
+    p.deleted = true; p.deletedAt = Date.now(); p.deletedBy = me;
+    p.text = ''; delete p.attachment; p.reactions = {};
+    d.chatPinned = (d.chatPinned || []).filter(id => id !== p.id);
+    d.chatRevision = (Number(d.chatRevision) || 0) + 1;
+    return;
+  }
   if (b.type === 'chat_pin') {
     if (!host) fail('Only hosts can pin group messages.');
     const p = chatOf(d).find(x => x.id === b.ref) || fail('That message no longer exists.');
