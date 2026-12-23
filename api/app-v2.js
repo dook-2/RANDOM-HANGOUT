@@ -103,7 +103,7 @@ export default async function handler(req, res) {
       }
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
       return res.json({ me: name, host, group: d.name || g.name, events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
-        chat: chatOf(d), announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? g.invite : undefined, hasDrive: !!config });
+        chat: chatOf(d), profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? g.invite : undefined, hasDrive: !!config });
     }
     no(409, 'Busy. Try again.');
   } catch (err) {
