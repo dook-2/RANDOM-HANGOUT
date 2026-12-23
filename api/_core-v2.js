@@ -43,7 +43,7 @@ function chatOf(d) {
     .map((p, i) => ({ ...p, id: p.id || createHash('sha256').update(e.id + i + p.n + p.text).digest('hex').slice(0, 16) }))).sort((x, y) => (x.at || 0) - (y.at || 0));
 }
 
-function apply(d, b, me, host) {
+function apply(d, b, me, host, senderId = '', groupId = '') {
   if (b.type === 'load') return;
   if (b.type === 'rename') {
     if (!host) fail('Only hosts can rename the group.');
@@ -61,10 +61,17 @@ function apply(d, b, me, host) {
     const member = d.members['u:' + String(b.ref).toLowerCase()] || fail('Member not found.');
     member.secret = ''; return;
   }
+  if (b.type === 'group_quote') {
+    if (!host) fail('Only hosts can update the group quote.');
+    d.quote = str(b.quote, 240);
+    return;
+  }
   if (['chat_send', 'chat_save'].includes(b.type)) {
     const chat = chatOf(d), text = str(b.text, 300);
     if (b.type === 'chat_send') {
-      chat.push({ id: randomUUID(), n: me, text: text || fail('Type a message.'), at: Date.now() });
+      const replyTo = str(b.replyTo, 80);
+      if (replyTo && !chat.some(p => p.id === replyTo)) fail('The message you are replying to no longer exists.');
+      chat.push({ id: randomUUID(), n: me, senderId, groupId, text: text || fail('Type a message.'), at: Date.now(), ...(replyTo ? { replyTo } : {}) });
       d.chat = chat.slice(-500); return;
     }
     const p = chat.find(x => x.id === b.ref) || fail('That message no longer exists.');

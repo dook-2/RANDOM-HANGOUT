@@ -4,6 +4,7 @@
 .sidebar #theme,.sidebar .out{display:block;width:100%;margin-top:8px}
 .stars{color:#f5b301;letter-spacing:2px;font-size:20px}
 .review{border:1px solid var(--line);border-left:4px solid var(--purple2);border-radius:14px;padding:16px;margin-bottom:12px}
+.sidebar #close-menu{display:none}
 @media(max-width:760px){
  #menu{display:block!important;margin-left:auto;font-size:22px;background:none;border:0;color:#fff}
  .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:block!important;border-radius:0}
@@ -11,12 +12,25 @@
  body.open .sidebar{transform:none;box-shadow:0 0 0 100vmax #0008}
  .layout{display:block!important} .tabs{display:none!important} .stats{grid-template-columns:repeat(2,1fr)!important}
  .line{flex-wrap:wrap;gap:8px} input,select,textarea{max-width:100%;font-size:16px}
-}</style>`);
-  document.querySelector('.topbar .brand').parentElement.insertAdjacentHTML('beforeend', '<button id="menu" aria-label="Menu">☰</button>');
+ .btn{min-height:40px;max-width:100%;white-space:normal;text-align:center}
+ .formactions,.actions,.event-bottom,.head{flex-wrap:wrap}
+ #close-menu{display:block!important;width:100%;margin-bottom:12px}
+ .sidebar{max-height:100dvh;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:430px){.formactions>.btn,.actions>.btn{flex:1 1 auto}.panelhead{align-items:flex-start}.eventhero{padding:16px}}
+</style>`);
+  const brand = document.querySelector('.topbar .brand');
+  if (brand && brand.tagName !== 'A') {
+    const link = document.createElement('a'); link.href = '/homepage'; link.className = 'brand';
+    link.setAttribute('aria-label', 'The Random Hangout dashboard'); link.style.textDecoration = 'none';
+    link.innerHTML = brand.innerHTML; brand.replaceWith(link);
+  }
+  document.querySelector('.topbar .brand').parentElement.insertAdjacentHTML('beforeend', '<button id="menu" aria-label="Open navigation menu" aria-expanded="false">☰</button>');
   document.addEventListener('click', ev => {
-    if (ev.target.closest('#menu')) document.body.classList.add('open');
-    else if (!ev.target.closest('.sidebar') || ev.target.closest('.sidebar button')) document.body.classList.remove('open');
+    if (ev.target.closest('#menu')) { document.body.classList.add('open'); $('#menu').setAttribute('aria-expanded', 'true'); }
+    else if (!ev.target.closest('.sidebar') || ev.target.closest('.sidebar button')) { document.body.classList.remove('open'); $('#menu')?.setAttribute('aria-expanded', 'false'); }
   });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { document.body.classList.remove('open'); $('#menu')?.setAttribute('aria-expanded', 'false'); } });
   const theme = document.querySelector('#theme');
 
   const rating = e => {
@@ -75,7 +89,7 @@
   document.addEventListener('change', ev => { if (ev.target.id === 'board-event') { filterEvent = ev.target.value; render(); } }, true);
 
   const oldProfile = profilePage;
-  window.profilePage = () => oldProfile() + `<section class="panel"><h3>Username in this group</h3>${form('username', '', input('label', 'New username'), 'Change username')}</section>`;
+  window.profilePage = () => oldProfile() + `<section class="panel"><h3>Username in this group</h3>${form('username', '', input('label', 'New username'), 'Change username')}</section><section class="panel"><h3>Delete account</h3><p class="muted">Permanently remove your Random Hangout account and group access. Shared event and financial history will be retained with your identity anonymised where possible.</p><button class="btn danger" data-manage="delete_account">Delete my account</button></section>`;
 
   const oldRender = render;
   render = () => {
@@ -83,10 +97,17 @@
     oldRender();
     const side = $('#app .sidebar'), tabs = $('#app .tabs');
     if (side) {
+      side.insertAdjacentHTML('afterbegin', '<button type="button" id="close-menu" class="btn light small" aria-label="Close navigation menu">✕ Close menu</button>');
       if (tabs && matchMedia('(max-width:760px)').matches) side.insertAdjacentHTML('afterbegin', '<div class="eyebrow">This event</div>' + [...tabs.children].map(t => t.outerHTML.replace('class="', 'class="nav ')).join(''));
       side.append(theme);
       side.insertAdjacentHTML('beforeend', '<button class="btn light out" data-action="signout">Sign out</button>');
     }
+    const brand = document.querySelector('.topbar .brand');
+    const quote = String(data?.quote || '').trim();
+    const home = !activeEvent && groupPage === 'dashboard';
+    if (brand?.querySelector('small')) brand.querySelector('small').textContent = home ? quote : '';
+    const footer = document.querySelector('.footer');
+    if (footer) { footer.textContent = home ? '' : quote; footer.hidden = home || !quote; }
     // Spending is shown only on the Budget tab.
     document.querySelectorAll('#app .stat').forEach(x => /expenses|spent/i.test(x.textContent) && x.remove());
     document.querySelectorAll('#app .chip, #app .event-card span').forEach(x => !x.children.length && /spent$/i.test(x.textContent.trim()) && x.remove());

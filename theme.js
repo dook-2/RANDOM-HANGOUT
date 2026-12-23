@@ -31,8 +31,20 @@ details.add{display:inline-block;vertical-align:top;margin:10px 8px 0 0}
 details.add[open]{display:block;border:1px solid var(--line);border-radius:14px;padding:12px}
 details.add>summary{list-style:none;cursor:pointer;font-weight:800;padding:9px 14px;border:1px solid var(--line);border-radius:10px;display:inline-block}
 details.pen>summary{list-style:none;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;margin-left:auto}
-.msg{max-width:80%;width:fit-content;min-width:220px;padding:10px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:16px}
+.msg{width:fit-content;min-width:0;max-width:min(82%,560px);padding:10px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere;word-break:break-word}
 .msg.mine{margin-left:auto;background:#51409a2e}
+.msg-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-panel{display:flex;flex-direction:column;min-height:0}
+.chat-scroll{height:min(58vh,620px);min-height:240px;overflow-y:auto;overscroll-behavior:contain;padding:4px 4px 12px;scrollbar-gutter:stable}
+.msg-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin-top:7px}
+.msg-actions small{margin-right:auto;color:var(--muted)}
+.reply-preview,.replying-to{display:flex;align-items:center;gap:8px;max-width:100%;padding:7px 9px;margin:6px 0;border-left:3px solid var(--purple2);border-radius:8px;background:#51409a12;color:var(--muted);font-size:13px;text-align:left;overflow-wrap:anywhere}
+.reply-preview{border:0;border-left:3px solid var(--purple2);cursor:pointer}
+.chat-compose{position:sticky;bottom:0;background:var(--surface);padding-top:10px;border-top:1px solid var(--line)}
+.chat-compose form{display:flex;align-items:center;gap:8px}
+.chat-compose form .field{flex:1;margin:0}
+.chat-compose form .formactions{flex:0 0 auto}
+@media(max-width:540px){.msg{max-width:88%}.chat-scroll{height:55vh;min-height:220px}.chat-compose form{align-items:stretch}.chat-compose .btn{min-height:42px}}
 </style>`);
 
   let saved;

@@ -33,6 +33,12 @@ export async function drive(config) {
       const body = `--x\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ name: fileName || `${kind}-${Date.now()}.jpg`, parents: [target] })}\r\n--x\r\nContent-Type: ${mime}\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64}\r\n--x--`;
       return (await (await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=x' }, body })).json()).id;
     },
+    async galleryLink(groupName, event) {
+      const root = await folder('root', `The Random Hangout - ${groupName}`);
+      const master = await folder('Gallery', 'Gallery', root);
+      const target = await folder(`Gallery:${event.id}`, `${event.title} [${event.id.slice(0, 8)}]`, master);
+      return `https://drive.google.com/drive/folders/${encodeURIComponent(target)}`;
+    },
     async raw(id) { return Buffer.from(await (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`)).arrayBuffer()).toString('base64'); },
     async get(id) {
       const r = await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`);

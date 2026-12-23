@@ -3,6 +3,8 @@ const enter = gid => { auth = { gid }; try { localStorage.setItem('rh2', JSON.st
 if (location.hash.startsWith('#join=')) try { sessionStorage.setItem('rh2-join', location.hash.slice(6)); } catch {}
 
 login = async () => {
+  const footer = document.querySelector('.footer'); if (footer) { footer.textContent = ''; footer.hidden = true; }
+  const subtitle = document.querySelector('.topbar .brand small'); if (subtitle) subtitle.textContent = '';
   const me = await post({ type: 'me' });
   const box = html => $('#app').innerHTML = `<div class="login">${html}</div>`;
   if (me.status === 401) return void ($('#app').innerHTML = `<div class="login" style="max-width:820px"><h2>Plan hangouts without the group-chat chaos</h2><p><a class="btn primary" href="/api/auth-v2?go=login">Sign in with Google</a></p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div class="panel"><h3>Plan</h3><p>RSVPs, tasks and who brings what.</p></div><div class="panel"><h3>Split</h3><p>Contributions, receipts and expenses.</p></div><div class="panel"><h3>Play</h3><p>Record winners and climb the leaderboard.</p></div></div><h3>How it works</h3><p>Create a group, share the invite link, then plan your first event.</p><p><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div>`);
@@ -38,6 +40,22 @@ document.addEventListener('click', async ev => {
     if (kind === 'switch') { auth = null; data = null; try { localStorage.removeItem('rh2'); } catch {} return login(); }
     if (kind === 'drive') return void (location.href = '/api/auth-v2?go=drive&g=' + encodeURIComponent(auth.gid));
     if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/index-v2.html#join=' + data.invite).then(() => b.textContent = 'Copied');
+    if (kind === 'transfer' && !confirm('Transfer group ownership to ' + b.dataset.ref + '? They will become the group owner.')) return;
+    if (kind === 'leave') {
+      if (!confirm('Leave this group? You will lose access to its events and shared content.')) return;
+      const out = await post({ type: 'leave', gid: auth.gid, confirm: 'LEAVE' });
+      if (out.error) { $('#msg').textContent = out.error; return; }
+      auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
+      return login();
+    }
+    if (kind === 'delete_account') {
+      if (!confirm('Delete your Random Hangout account? Your group access will be removed. Shared event and financial history will be retained with your identity anonymised where possible.')) return;
+      if (prompt('Type DELETE to confirm account deletion.') !== 'DELETE') return;
+      const out = await post({ type: 'delete_account', confirm: 'DELETE' });
+      if (out.error) { $('#msg').textContent = out.error; return; }
+      auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
+      location.href = '/homepage'; return;
+    }
     if (kind === 'remove' && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to remove'; return; }
     const out = await post({ type: kind, gid: auth.gid, ref: b.dataset.ref });
     if (out.error) $('#msg').textContent = out.error; else request({ type: 'load' });
@@ -48,8 +66,12 @@ const oldMembers = membersPage;
 membersPage = () => {
   const act = (kind, label, ref = '') => `<button class="btn light small" data-manage="${kind}" data-ref="${esc(ref)}">${label}</button>`;
   const manage = data.host ? `<section class="panel"><h3>Manage group</h3>${act('copy', 'Copy invite link')} ${act('newlink', 'Replace link')} ${act('drive', data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive')}
-  ${data.members.map(n => line(`<strong>${esc(n)}</strong>`, `<span>${act('role', data.roles[n] === 'host' ? 'Make member' : 'Make co-host', n)} ${act('remove', 'Remove', n)}</span>`)).join('')}</section>` : '';
-  return oldMembers().replace(/<button[^>]*data-type="pin_reset"[^>]*>[^<]*<\/button>/g, '') + manage + `<section class="panel">${act('switch', 'Switch group')}</section>`;
+  ${data.members.map(n => line(`<strong>${esc(n)}</strong>`, `<span>${data.isOwner && n !== data.me ? act('transfer', 'Transfer ownership', n) + ' ' : ''}${n !== data.me ? act('role', data.roles[n] === 'host' ? 'Make member' : 'Make co-host', n) + ' ' + act('remove', 'Remove', n) : ''}</span>`)).join('')}</section>` : '';
+  const settings = `<section class="panel"><h3>Group settings</h3>${data.host
+    ? form('group_quote', '', `<div class="field"><label>Homepage quote (shown on other screens in the footer)</label><textarea name="quote" maxlength="240" placeholder="A short line that captures your group…">${esc(data.quote || '')}</textarea></div>`, 'Save quote')
+    : (data.quote ? `<p class="muted">${esc(data.quote)}</p>` : '<p class="muted">No group quote has been set.</p>')}
+    <div style="margin-top:12px"><button class="btn danger small" data-manage="leave">Leave group</button></div></section>`;
+  return oldMembers().replace(/<button[^>]*data-type="pin_reset"[^>]*>[^<]*<\/button>/g, '') + manage + settings + `<section class="panel">${act('switch', 'Switch group')}</section>`;
 };
 
 if (auth) request({ type: 'load' }); else login();
