@@ -63,7 +63,7 @@ const oldMembers = membersPage;
 membersPage = () => {
   const act = (kind, label, ref = '') => `<button class="btn light small" data-manage="${kind}" data-ref="${esc(ref)}">${label}</button>`;
   const manage = data.host ? `<section class="panel"><h3>Manage group</h3>${act('copy', 'Copy invite link')} ${act('newlink', 'Replace link')} ${act('drive', data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive')}
-  ${data.members.map(n => line(`<strong>${esc(n)}</strong>`, `<span>${act('role', data.roles[n] === 'host' ? 'Make member' : 'Make co-host', n)} ${act('remove', 'Remove', n)}</span>`)).join('')}</section>` : '';
+  ${data.members.map(n => line(`<strong>${esc(n)}</strong>`, `<span>${data.isOwner && n !== data.me ? act('transfer', 'Transfer ownership', n) + ' ' : ''}${n !== data.me ? act('role', data.roles[n] === 'host' ? 'Make member' : 'Make co-host', n) + ' ' + act('remove', 'Remove', n) : ''}</span>`)).join('')}</section>` : '';
   const settings = `<section class="panel"><h3>Group settings</h3>${data.host
     ? form('group_quote', '', `<div class="field"><label>Homepage quote (shown on other screens in the footer)</label><textarea name="quote" maxlength="240" placeholder="A short line that captures your group…">${esc(data.quote || '')}</textarea></div>`, 'Save quote')
     : (data.quote ? `<p class="muted">${esc(data.quote)}</p>` : '<p class="muted">No group quote has been set.</p>')}
