@@ -70,11 +70,14 @@ test('chat bubbles use WhatsApp-style asymmetric corners, curved tails, and dist
   assert.match(theme, /--bubble-bg:#005c4b/);
 });
 
-test('desktop chat exposes an accessible hover reply action while retaining swipe reply', () => {
-  assert.match(pages, /class="chat-reply-action" data-chat-reply=/);
+test('chat reply, edit and delete are exposed through the contextual menu while swipe reply remains', () => {
+  assert.match(pages, /class="chat-context-menu"/);
+  assert.match(pages, /data-chat-reply=/);
+  assert.match(pages, /data-chat-edit=/);
+  assert.match(pages, /data-chat-delete=/);
   assert.match(pages, /beginChatReply\(reply\.dataset\.chatReply\)/);
-  assert.match(theme, /\.chat-reply-action/);
-  assert.match(theme, /@media\(hover:hover\) and \(min-width:761px\)/);
+  assert.match(pages, /dx >= 64/);
+  assert.match(ui, /\.chat-context-menu/);
 });
 
 
