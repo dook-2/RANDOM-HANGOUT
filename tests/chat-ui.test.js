@@ -36,7 +36,8 @@ test('composer supports 300-character messages and Enter-to-send', () => {
 
 test('open group chat refreshes messages while preserving an unsent draft', () => {
   assert.match(pages, /\/api\/app-v2/);
-  assert.match(pages, /JSON\.stringify\(next\.chat/);
+  assert.match(pages, /type: 'chat_poll'/);
+  assert.match(pages, /data\.chatRevision/);
   assert.match(pages, /const draft = field\?\.value/);
   assert.match(pages, /}, 6000\)/);
 });
