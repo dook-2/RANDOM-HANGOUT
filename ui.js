@@ -46,7 +46,7 @@ body{background-image:radial-gradient(circle at 4% 9%,#ffd34e20 0 90px,transpare
 @media(max-width:760px){
  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
  .mobile-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);box-shadow:0 -5px 22px #26195912}
- .mobile-nav-item{display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-weight:800}
+ .mobile-nav-item{position:relative;display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-weight:800}
  .mobile-nav-item span{font-size:19px;line-height:1.15}
  .mobile-nav-item small{font-size:11px}
  .mobile-nav-item.active{background:var(--hangout-lilac);color:var(--purple)}
