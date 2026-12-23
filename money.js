@@ -61,7 +61,7 @@ document.addEventListener('click', async ev => {
   if (b.dataset.export === 'finance') {
     const e = data.events.find(x => x.id === activeEvent);
     if (!e) return;
-    const safe = value => { const v = String(value ?? ''); return /^[=+\\-@\\t\\r]/.test(v) ? "'" + v : v; };
+    const safe = value => { const v = String(value ?? ''); return /^[=+@-]/.test(v) || v.startsWith('\\t') || v.startsWith('\\r') ? "'" + v : v; };
     const rows = [['record_type','record_id','date','member_or_actor','description','category_or_method','amount_GH₵','status','transaction_reference']];
     (e.expenses || []).filter(x => !x.deleted).forEach(x => rows.push(['expense',x.id,x.at || '',x.by || '',x.label,x.category || 'Other',x.amt,'Recorded','']));
     (e.pays || []).filter(x => !x.deleted).forEach(x => rows.push(['payment',x.id,x.at || '',x.n || '', 'Contribution',x.method,x.amt,x.status || (x.ok ? 'Confirmed' : 'Pending Confirmation'),x.txn || '']));
