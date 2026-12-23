@@ -27,7 +27,7 @@ small,.pill,.chip,.eyebrow,summary,th,td{font-size:13.5px}
  <div class="brand"><div class="mark">🎲</div><div><h1>The Random Hangout</h1><small>Your people. Your plans. Your memories.</small></div></div>
  <div class="top-actions"><span class="user" id="userLabel">Group workspace</span><button class="btn primary small" data-action="refresh">↻ Refresh</button><button class="btn light small" data-action="signout">Sign out</button></div>
 </header>
-<main><p class="status" id="msg" role="status" aria-live="polite"></p><div id="app"></div><div class="footer">THE RANDOM HANGOUT · EVENT-CENTRIC GROUP WORKSPACE</div></main>
+<main><p class="status" id="msg" role="status" aria-live="polite"></p><div id="app"></div><div class="footer" id="groupQuoteFooter" hidden></div></main>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=n=>'GH₵ '+Number(n||0).toFixed(2);
@@ -93,7 +93,7 @@ case'media':return mediaPage(e);
 case'food':return foodTab(e);
 case'games':return gamesTab(e);
 case'review':return reviewPage(e);
-case'settings':return `<section class="panel"><h3 style="margin-bottom:12px">Event settings & lifecycle</h3><p class="sub">Move the event through its planning lifecycle.</p>${host?form('lifecycle',e.id,`<div class="field"><label>Event status</label><select name="status">${['draft','planning','confirmed','in progress','completed','archived','cancelled'].map(x=>`<option ${eventStatus(e)===x?'selected':''}>${x}</option>`).join('')}</select></div>`,'Update status'):''}${host?editForm(e):''}<h3>Reuse this event</h3><p class="sub">Create a reusable planning template from this event, or clone its structure for a new gathering. A clone should not copy messages, RSVPs, payments or expenses.</p>${btn('template',e.id,'Save as template') } ${btn('clone',e.id,'Clone event structure')}<div style="margin-top:18px">${btn('remove',e.id,'Delete event','style="color:var(--red)"')}</div></section>`;
+case'settings':return `<section class="panel"><h3 style="margin-bottom:12px">Event settings & lifecycle</h3><p class="sub">Move the event through its planning lifecycle.</p>${host?form('lifecycle',e.id,`<div class="field"><label>Event status</label><select name="status">${['draft','planning','confirmed','in progress','completed','archived','cancelled'].map(x=>`<option ${eventStatus(e)===x?'selected':''}>${x}</option>`).join('')}</select></div>`,'Update status'):''}${host?editForm(e):''}${host?`<h3>Reuse this event</h3><p class="sub">Create a reusable planning template or clone this event's planning structure.</p>${btn('template',e.id,'Save as template')} ${btn('clone',e.id,'Clone event structure')}<div style="margin-top:18px">${btn('remove',e.id,'Delete event','style="color:var(--red)"')}</div>`:'<p class="muted">Event lifecycle and reuse actions are managed by the host.</p>'}</section>`;
 default:return''}}
 const groupName=()=>data.group||'The Random Hangout';
 const getEvent=id=>data.events.find(e=>e.id===id);
