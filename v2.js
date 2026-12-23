@@ -38,6 +38,7 @@ document.addEventListener('click', async ev => {
     if (kind === 'switch') { auth = null; data = null; try { localStorage.removeItem('rh2'); } catch {} return login(); }
     if (kind === 'drive') return void (location.href = '/api/auth-v2?go=drive&g=' + encodeURIComponent(auth.gid));
     if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/index-v2.html#join=' + data.invite).then(() => b.textContent = 'Copied');
+    if (kind === 'transfer' && !confirm('Transfer group ownership to ' + b.dataset.ref + '? They will become the group owner.')) return;
     if (kind === 'leave') {
       if (!confirm('Leave this group? You will lose access to its events and shared content.')) return;
       const out = await post({ type: 'leave', gid: auth.gid });
