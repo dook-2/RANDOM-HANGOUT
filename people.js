@@ -42,13 +42,22 @@ function tasksTab(e) {
   ${form('task', e.id, input('label', 'Task description') + who('') + input('due', 'Due date', 'date'), 'Add task')}</section>`;
 }
 
-function chatTab(e) {
-  return `<section class="panel"><h3>Event chat</h3>${(e.posts || []).map(p => {
+function chatPage() {
+  return `<section class="panel"><h3>Group chat</h3><p class="muted">Tap Refresh to see new messages.</p>${(data.chat || []).map(p => {
     const mine = p.n === data.me, until = (p.at || 0) + 900000;
     return `<div class="msg${mine ? ' mine' : ''}"><strong>${esc(p.n)}</strong><div>${esc(p.text)}${p.edited ? ' <small>(edited)</small>' : ''}</div>
-    <div style="display:flex;gap:6px;justify-content:flex-end">${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('post_save', e.id, `<input type="hidden" name="ref" value="${p.id}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}${mine || data.host ? btn('post_del', e.id, '🗑', `data-ref="${p.id}" data-sure="1" aria-label="Delete message"`) : ''}</div></div>`;
+    <div style="display:flex;gap:6px;justify-content:flex-end">${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${p.id}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}${mine || data.host ? btn('chat_del', '', '🗑', `data-ref="${p.id}" data-sure="1" aria-label="Delete message"`) : ''}</div></div>`;
   }).join('') || '<div class="empty">No messages yet.</div>'}
-  ${form('message', e.id, input('text', 'Write a message'), 'Send')}</section>`;
+  ${form('chat_send', '', input('text', 'Write a message'), 'Send')}</section>`;
+}
+
+function helpPage() {
+  const topic = (title, text) => `<section class="panel"><h3>${title}</h3><p>${text}</p></section>`;
+  return `<div class="head"><div><div class="eyebrow">ABOUT</div><h2>Help &amp; about</h2><p class="sub">The Random Hangout helps friends plan events together.</p></div></div>`
+    + topic('Events', 'Each event has its own guests, budget, payments, food, games and tasks. Open an event and use the tabs.')
+    + topic('Payments', 'Record what you paid with a transaction reference or a receipt image. It stays pending until a host confirms it.')
+    + topic('Editing', 'Use the pencil to change something. Chat messages can be edited for 15 minutes.')
+    + topic('Who can do what', 'Hosts manage events, budgets and payment approvals. Members RSVP, claim items, record payments and chat.');
 }
 
 function editForm(e) {
