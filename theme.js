@@ -124,6 +124,49 @@ html[data-theme=dark] .chat-send-form textarea{background:#171426;border-color:#
  .chat-send-form textarea{min-height:42px}
  .chat-send-btn{width:42px;height:42px;flex-basis:42px}
 }
+
+/* Refined conversation bubbles: clearer hierarchy, softer surfaces and compact tails. */
+.chat-scroll{padding:20px clamp(13px,3.2vw,30px);row-gap:0}
+.chat-row{gap:8px;margin:3px 0;align-items:flex-end}
+.chat-row.group-start{margin-top:12px}
+.chat-avatar{width:30px;height:30px;flex-basis:30px;margin-bottom:2px;border:1px solid #ddd5ed;background:#f0ebf8;box-shadow:0 1px 2px #211c3d0c}
+.msg{max-width:min(76%,540px);padding:9px 13px 7px;border:1px solid #e9e4ef;border-radius:17px 17px 17px 6px;background:linear-gradient(145deg,#fff 0%,#fcfbff 100%);box-shadow:0 2px 5px #211c3d0c,0 1px 1px #211c3d08;line-height:1.45}
+.msg.mine{border-color:#d9cef5;border-radius:17px 17px 6px 17px;background:linear-gradient(145deg,#f0eaff 0%,#e8e0fa 100%);box-shadow:0 2px 6px #51409a12}
+.msg.grouped{border-radius:7px 16px 16px 7px}
+.msg.mine.grouped{border-radius:16px 7px 7px 16px}
+.msg:not(.grouped):not(.mine)::after,.msg.mine:not(.grouped)::after{content:"";position:absolute;bottom:1px;width:8px;height:9px;background:inherit}
+.msg:not(.grouped):not(.mine)::after{left:-4px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.msg.mine:not(.grouped)::after{right:-4px;clip-path:polygon(0 0,100% 100%,0 100%)}
+.msg-sender{font-size:11.5px;letter-spacing:.01em;margin:0 0 4px;color:#7258ad}
+.msg-text{font-size:14px;line-height:1.48;letter-spacing:.002em}
+.msg-actions{gap:8px;min-height:15px;margin-top:5px}
+.msg-actions small{font-variant-numeric:tabular-nums;letter-spacing:.015em;color:#817a90}
+.edited-label{font-size:10px}
+.reply-preview{padding:7px 10px;margin:1px 0 8px;border-left-width:3px;border-radius:7px;background:#f3effa;color:#625b78;transition:background .15s ease}
+.reply-preview:hover{background:#eae3f7}
+.msg.swipe-active{transform:translateX(3px);border-color:#9b83d3;box-shadow:0 4px 13px #51409a20}
+.chat-day{margin:12px 0 17px}
+.chat-day span{padding:5px 13px;border:1px solid #e4deed;background:#fff;color:#6f687f;font-size:11px;font-weight:750;letter-spacing:.02em}
+.chat-empty{padding:20px}
+.chat-send-form textarea{border-radius:24px;padding:12px 16px;background:#f8f6fc}
+.chat-send-btn{background:linear-gradient(145deg,var(--purple2),var(--purple));box-shadow:0 3px 8px #51409a30;transition:transform .14s ease,box-shadow .14s ease}
+.chat-send-btn:hover{box-shadow:0 5px 12px #51409a3d;transform:translateY(-1px)}
+.replying-to{background:#f4f0fa}
+.chat-members-btn:focus-visible,.chat-send-btn:focus-visible,.chat-cancel-reply:focus-visible,.reply-preview:focus-visible{outline:3px solid #9b83d3;outline-offset:2px}
+html[data-theme=dark] .chat-avatar{background:#39314f;border-color:#51476d}
+html[data-theme=dark] .msg{background:linear-gradient(145deg,#302a47,#29243e);border-color:#49415f;box-shadow:0 2px 6px #0003;color:#f3efff}
+html[data-theme=dark] .msg.mine{background:linear-gradient(145deg,#4b3c70,#403363);border-color:#62518e;box-shadow:0 2px 7px #0003;color:#fff}
+html[data-theme=dark] .msg-sender{color:#c5b2ff}
+html[data-theme=dark] .msg-actions small{color:#c0b8d3}
+html[data-theme=dark] .reply-preview,html[data-theme=dark] .replying-to{background:#39314f;color:#e0d9ef}
+html[data-theme=dark] .reply-preview:hover{background:#443a60}
+html[data-theme=dark] .chat-day span{border-color:#4a4263;background:#29243e;color:#e4def4}
+html[data-theme=dark] .chat-send-form textarea{background:#211c35}
+@media(max-width:760px){.msg{max-width:82%;padding:9px 11px 7px}.chat-scroll{padding:15px 11px}}
+@media(max-width:430px){.msg{max-width:85%;font-size:14px}.chat-row{gap:6px}.chat-avatar,.chat-avatar-spacer{width:25px;height:25px;flex-basis:25px}}
+@media(hover:hover){.msg{transition:box-shadow .16s ease,transform .16s ease,border-color .16s ease}.msg:hover{box-shadow:0 3px 9px #211c3d12}}
+@media(prefers-reduced-motion:reduce){.msg,.chat-send-btn,.reply-preview{transition:none}}
+
 </style>`);
 
   let saved;

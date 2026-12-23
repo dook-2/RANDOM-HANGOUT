@@ -45,6 +45,11 @@ test('messenger styling supports mobile layouts and dark mode', () => {
   assert.match(theme, /@media\(max-width:760px\)/);
   assert.match(theme, /html\[data-theme=dark\] \.chat-scroll/);
   assert.match(theme, /\.chat-send-btn/);
+  assert.match(theme, /Refined conversation bubbles/);
+  assert.match(theme, /\.msg\.mine:not\(\.grouped\)::after/);
+  assert.match(theme, /linear-gradient\(145deg,#f0eaff/);
+  assert.match(theme, /prefers-reduced-motion:reduce/);
+  assert.match(theme, /\.msg:focus-visible|\.reply-preview:focus-visible/);
 });
 
 test('chat API omits internal sender and group identifiers from client responses', () => {
