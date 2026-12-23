@@ -60,6 +60,11 @@ html[data-theme=dark] .invite-code-display,html[data-theme=dark] .invite-prefill
 html[data-theme=dark] .invite-code-display strong{color:#eee8ff}
 html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
 
+
+.chat-header-tools{display:flex;align-items:center;gap:8px;min-width:0}.chat-header-tools input{width:min(220px,35vw);min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);color:var(--ink)}
+.chat-pinned-banner{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px 12px;background:var(--hangout-peach);border-radius:12px;margin:8px 12px;font-size:13px}.chat-pinned-banner button{border:0;background:transparent;color:var(--purple);font-weight:800;text-align:left}
+.chat-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chat-reaction,.chat-pin-action,.chat-attachment-link{border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);padding:3px 8px;font-size:12px}.chat-reaction.selected{background:var(--hangout-lilac);border-color:#9b83d3}.chat-pin-action{padding:2px 7px}.chat-attachment-link{display:block;margin-top:7px;border-radius:9px}.chat-attach-btn{display:grid;place-items:center;min-width:38px;min-height:38px;border:1px solid var(--line);border-radius:50%;cursor:pointer;font-size:22px}.chat-attach-btn input{display:none}.chat-attachment-preview{padding:0 14px}.chat-unread-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#e44869;color:white;font-size:11px;font-weight:900;margin-left:6px}
+@media(max-width:760px){.chat-header-tools input{width:min(150px,32vw)}.chat-pinned-banner{margin:7px 8px}.chat-unread-badge{position:absolute;transform:translate(9px,-18px);margin:0}}
 </style>`);
   const brand = document.querySelector('.topbar .brand');
   if (brand && brand.tagName !== 'A') {
@@ -144,7 +149,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
       const mobileNav = `<nav class="mobile-bottom-nav" aria-label="Primary navigation">
         <button class="mobile-nav-item ${active('dashboard') ? 'active' : ''}" data-action="page" data-page="dashboard"><span>🏠</span><small>Home</small></button>
         <button class="mobile-nav-item ${active('events') || !!activeEvent ? 'active' : ''}" data-action="page" data-page="events"><span>🗓️</span><small>Events</small></button>
-        <button class="mobile-nav-item ${active('chat') ? 'active' : ''}" data-action="page" data-page="chat"><span>💬</span><small>Chat</small></button>
+        <button class="mobile-nav-item ${active('chat') ? 'active' : ''}" data-action="page" data-page="chat"><span>💬</span><small>Chat</small>${data.chatUnread ? `<b class="chat-unread-badge">${data.chatUnread > 99 ? "99+" : data.chatUnread}</b>` : ""}</button>
         <button class="mobile-nav-item" type="button" data-open-menu aria-label="Open more navigation options"><span>☰</span><small>More</small></button>
       </nav>`;
       $('#app .layout')?.insertAdjacentHTML('afterend', mobileNav);
