@@ -75,3 +75,19 @@ details.pen>summary{list-style:none;cursor:pointer;width:34px;height:34px;displa
   new MutationObserver(decorate).observe(document.querySelector('#app'), { childList: true });
   decorate();
 })();
+
+// Logo in the header, browser tab and home-screen icon.
+(() => {
+  const mark = document.querySelector('.brand .mark');
+  if (mark) {
+    mark.innerHTML = '<img src="/logo.png" alt="" style="width:100%;height:100%;border-radius:inherit">';
+    mark.style.cssText = 'background:none;padding:0;box-shadow:none';
+  }
+  document.head.insertAdjacentHTML('beforeend', '<link rel="icon" type="image/png" href="/logo.png"><link rel="apple-touch-icon" href="/logo.png">');
+  const addLogo = () => {
+    const login = document.querySelector('#app .login');
+    if (login && !login.querySelector('.logo')) login.insertAdjacentHTML('afterbegin', '<img class="logo" src="/logo.png" alt="The Random Hangout logo" style="display:block;width:96px;height:96px;margin:0 auto 14px">');
+  };
+  new MutationObserver(addLogo).observe(document.querySelector('#app'), { childList: true });
+  addLogo();
+})();
