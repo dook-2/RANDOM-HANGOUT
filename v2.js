@@ -76,6 +76,10 @@ membersPage = () => {
   return oldMembers().replace(/<button[^>]*data-type="pin_reset"[^>]*>[^<]*<\/button>/g, '') + manage + settings + `<section class="panel">${act('switch', 'Switch group')}</section>`;
 };
 
+if (sessionStorage.getItem('rh2-join')) {
+  auth = null; data = null;
+  try { localStorage.removeItem('rh2'); } catch {}
+}
 if (auth) request({ type: 'load' }); else login();
 
 document.addEventListener('input', ev => {
