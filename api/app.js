@@ -61,21 +61,19 @@ function apply(d, b, me, host) {
     const member = d.members['u:' + String(b.ref).toLowerCase()] || fail('Member not found.');
     member.secret = ''; return;
   }
-  if (['chat_send', 'chat_save', 'chat_del'].includes(b.type)) {
+  if (['chat_send', 'chat_save'].includes(b.type)) {
     const chat = chatOf(d), text = str(b.text, 300);
     if (b.type === 'chat_send') {
       chat.push({ id: randomUUID(), n: me, text: text || fail('Type a message.'), at: Date.now() });
       d.chat = chat.slice(-500); return;
     }
     const p = chat.find(x => x.id === b.ref) || fail('That message no longer exists.');
-    if (b.type === 'chat_del') {
-      if (!host && p.n !== me) fail('You can only delete your own messages.');
-      d.chat = chat.filter(x => x !== p);
-    } else {
-      if (p.n !== me || !(Date.now() - p.at < 900000)) fail('Messages can only be edited by their author within 15 minutes.');
+    if (p.n !== me || !(Date.now() - p.at < 900000)) fail('Messages can only be edited by their author within 15 minutes.');
       p.text = text || fail('Type a message.'); p.edited = true;
-    }
     return;
+  }
+  if (b.type === 'profile') {
+    (d.profiles ??= {})[me] = { avatar: str(b.avatar, 4), diet: str(b.diet, 120) }; return;
   }
   if (b.type === 'seen') { delete d.alerts?.['u:' + me.toLowerCase()]; return; }
   const needHost = () => host || fail('Only hosts can do that.');
@@ -210,7 +208,7 @@ export default async function handler(req, res) {
           await drive({ action: 'folders', event: e.id, title: e.title }).catch(err => console.error(err));
         }
       }
-      return res.json({ me: name, host, group: d.name, chat: chatOf(d), announcements: d.announcements || [], games: gameList(d), events: view(d, name, host), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], members: Object.values(d.members).map(m => m.name), invite: host ? GROUP_CODE : undefined });
+      return res.json({ me: name, host, group: d.name, chat: chatOf(d), profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), events: view(d, name, host), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], members: Object.values(d.members).map(m => m.name), invite: host ? GROUP_CODE : undefined });
     }
     res.status(409).json({ error: 'Busy. Try again.' });
   } catch (err) {
