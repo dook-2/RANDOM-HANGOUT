@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
 import { session, drive, seal, unseal } from './_google-v2.js';
@@ -80,7 +80,7 @@ export default async function handler(req, res) {
       const legacyOrCode = supplied.split('#join=').pop();
       const normalized = normalizeInvite(supplied);
       const [g] = await sql`select id from hg2_groups where (invite = ${legacyOrCode} or invite = ${normalized}) and expires > now()`;
-      if (!g) return no(404, 'That invite link is invalid or has expired.');
+      if (!g) return no(404, 'That invitation code or link is invalid or has expired.');
       if (!await free(g.id, username)) return no(400, 'Choose a different username (2 or more characters).');
       await addMember(g.id, 'member');
       return res.json({ gid: g.id });
