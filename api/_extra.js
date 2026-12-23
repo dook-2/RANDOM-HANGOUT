@@ -9,7 +9,7 @@ export function extra(d, e, b, me, host) {
   const mine = () => e.rsvp.find(r => r.n === me) || fail('RSVP first.');
   e.polls ??= []; e.posts ??= []; e.games ??= [];
   e.tasks ??= [];
-  const copy = (title, status) => d.events.push({ ...structuredClone(e), id: randomUUID(), title, status, when: '', rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [],
+  const copy = (title, status) => d.events.push({ ...structuredClone(e), id: randomUUID(), title, status, when: '', rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [], files: [], reviews: {},
     tasks: e.tasks.map(t => ({ ...t, done: false })), items: e.items.map(i => ({ ...i, by: '', claims: [] })), menu: e.menu.map(m => ({ ...m, orders: [] })) });
   switch (b.type) {
     case 'invite': {
@@ -21,7 +21,7 @@ export function extra(d, e, b, me, host) {
     case 'done': { const t = e.tasks.find(t => t.id === b.ref) || fail('Task not found.'); t.done = !t.done; break; }
     case 'message': e.posts.push({ n: me, text: str(b.text, 300), at: Date.now() }); break;
     case 'lifecycle': needHost(); e.status = str(b.status, 20); break;
-    case 'review': (e.reviews ??= {})[me] = Object.fromEntries(['well', 'better', 'lessons', 'ideas'].map(k => [k, str(b[k], 500)])); break;
+    case 'review': (e.reviews ??= {})[me] = Object.fromEntries(['well', 'better', 'lessons', 'ideas'].map(k => [k, str(b[k], 500)])); e.reviews[me].stars = Math.min(5, Math.max(0, Math.round(Number(b.stars) || 0))); break;
     case 'template': needHost(); copy('Template: ' + e.title, 'draft'); break;
     case 'clone': needHost(); copy(e.title + ' (copy)', 'planning'); break;
     case 'edit':

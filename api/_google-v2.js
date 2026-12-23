@@ -25,14 +25,15 @@ export async function drive(config) {
   const folder = async (key, name, parent) => config.folders[key] ||= (await (await call(access, 'https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: parent ? [parent] : undefined }) })).json()).id;
   return {
-    async upload(groupName, event, kind, base64) {
-      const top = kind === 'Receipt' ? 'Receipts' : 'Gallery';
+    async upload(groupName, event, kind, base64, fileName, mime = 'image/jpeg') {
+      const top = { Receipt: 'Receipts', File: 'Files' }[kind] || 'Gallery';
       const root = await folder('root', `The Random Hangout - ${groupName}`);
       const master = await folder(top, top, root);
       const target = await folder(`${top}:${event.id}`, `${event.title} [${event.id.slice(0, 8)}]`, master);
-      const body = `--x\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ name: `${kind}-${Date.now()}.jpg`, parents: [target] })}\r\n--x\r\nContent-Type: image/jpeg\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64}\r\n--x--`;
+      const body = `--x\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ name: fileName || `${kind}-${Date.now()}.jpg`, parents: [target] })}\r\n--x\r\nContent-Type: ${mime}\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64}\r\n--x--`;
       return (await (await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=x' }, body })).json()).id;
     },
+    async raw(id) { return Buffer.from(await (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`)).arrayBuffer()).toString('base64'); },
     async get(id) {
       const r = await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`);
       return 'data:image/jpeg;base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');

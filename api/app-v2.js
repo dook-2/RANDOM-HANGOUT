@@ -19,17 +19,14 @@ export default async function handler(req, res) {
     await sql`create table if not exists hg2_members (gid text not null, sub text not null, name text not null, role text not null, primary key (gid, sub), unique (gid, name))`;
     await sql`create table if not exists hg2_img (gid text not null, id text not null, data text not null, primary key (gid, id))`;
 
-    const addMember = async (gid, role) => {
-      const taken = (await sql`select name from hg2_members where gid = ${gid}`).map(r => r.name.toLowerCase());
-      const base = str(me.name, 26) || 'Member';
-      let name = base, n = 2;
-      while (taken.includes(name.toLowerCase())) name = `${base} ${n++}`;
-      await sql`insert into hg2_members values (${gid}, ${me.sub}, ${name}, ${role}) on conflict (gid, sub) do nothing`;
-    };
-    if (b.type === 'me') return res.json({ name: me.name, groups: await sql`select g.id, g.name, m.role from hg2_members m join hg2_groups g on g.id = m.gid where m.sub = ${me.sub} order by g.name` });
+    const username = str(b.username, 24);
+    const free = async (gid, n) => n.length >= 2 && !(await sql`select 1 from hg2_members where gid = ${gid} and lower(name) = ${n.toLowerCase()} and sub <> ${me.sub}`).length;
+    const addMember = async (gid, role) => { await sql`insert into hg2_members values (${gid}, ${me.sub}, ${username}, ${role}) on conflict (gid, sub) do nothing`; };
+    if (b.type === 'me') return res.json({ groups: await sql`select g.id, g.name, m.role from hg2_members m join hg2_groups g on g.id = m.gid where m.sub = ${me.sub} order by g.name` });
     if (b.type === 'create') {
       const name = str(b.label, 40);
       const [{ n }] = await sql`select count(*)::int as n from hg2_groups where owner = ${me.sub}`;
+      if (username.length < 2) return no(400, 'Choose a username of 2 or more characters.');
       if (!name || n >= 3) return no(400, name ? 'You can create up to 3 groups.' : 'Enter a group name.');
       const id = randomUUID();
       await sql`insert into hg2_groups (id, name, owner, data, invite, expires) values (${id}, ${name}, ${me.sub}, ${JSON.stringify({ name, members: {}, events: [] })}::jsonb, ${invite()}, now() + interval '14 days')`;
@@ -39,6 +36,7 @@ export default async function handler(req, res) {
     if (b.type === 'join') {
       const [g] = await sql`select id from hg2_groups where invite = ${str(b.label, 300).split('#join=').pop()} and expires > now()`;
       if (!g) return no(404, 'That invite link is invalid or has expired.');
+      if (!await free(g.id, username)) return no(400, 'Choose a different username (2 or more characters).');
       await addMember(g.id, 'member');
       return res.json({ gid: g.id });
     }
@@ -73,6 +71,31 @@ export default async function handler(req, res) {
       }
       if (b.type === 'drivelinks') return res.json({ links: {} });
 
+      if (b.type === 'file_get') {
+        const f = d.events.flatMap(e => e.files || []).find(f => f.id === b.ref);
+        if (!f) return no(404, 'File not found.');
+        if (f.drive) return res.json({ content: await (await useDrive()).raw(f.id) });
+        const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${f.id}`;
+        return res.json({ content: row?.data });
+      }
+      if (b.type === 'username') {
+        const next = str(b.label, 24);
+        if (!await free(gid, next)) return no(400, 'That username is taken or too short.');
+        const keys = ['n', 'by', 'owner', 'winner', 'assignee', 'reviewedBy', 'orders', 'votes'];
+        const walk = (x, key) => {
+          if (typeof x === 'string') return x === name && keys.includes(key) ? next : x;
+          if (Array.isArray(x)) return x.map(y => walk(y, key));
+          if (!x || typeof x !== 'object') return x;
+          return Object.fromEntries(Object.entries(x).map(([k, y]) => [['reviews', 'profiles'].includes(key) && k === name ? next : k, walk(y, k)]));
+        };
+        const moved = walk(d, ''), oldKey = 'u:' + name.toLowerCase();
+        if (moved.alerts?.[oldKey]) { moved.alerts['u:' + next.toLowerCase()] = moved.alerts[oldKey]; delete moved.alerts[oldKey]; }
+        delete moved.members;
+        const saved = await sql`update hg2_groups set data = ${JSON.stringify({ ...moved, members: {} })}::jsonb, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
+        if (!saved.length) continue;
+        await sql`update hg2_members set name = ${next} where gid = ${gid} and sub = ${me.sub}`;
+        return res.json({ done: true });
+      }
       const before = snapshot(d);
       const keep = async (e, img, kind) => {
         if (!img.startsWith('data:image/jpeg;base64,') || img.length > 900000) throw new Error('That image is too large or not supported.');
@@ -88,7 +111,20 @@ export default async function handler(req, res) {
         if (!e) throw new Error('That event no longer exists.');
         const saved = await keep(e, String(b.img || ''), 'Photo');
         (e.photos ??= []).push({ ...saved, n: name, kind: 'Photo' });
+      } else if (b.type === 'file_add') {
+        const content = String(b.content || ''), fileName = str(b.name, 100) || 'file';
+        const mime = /^[\w.+-]+\/[\w.+-]+$/.test(b.mime) ? b.mime : 'application/octet-stream';
+        if (!e || !/^[A-Za-z0-9+\/=]+$/.test(content) || content.length > 4100000) throw new Error('That file cannot be uploaded.');
+        let id = createHash('sha256').update(content).digest('hex').slice(0, 24);
+        if (config) id = await (await useDrive()).upload(g.name, e, 'File', content, fileName, mime);
+        else {
+          const [{ n }] = await sql`select count(*)::int as n from hg2_img where gid = ${gid}`;
+          if (n >= 100) throw new Error('Storage is full. A host can connect Google Drive.');
+          await sql`insert into hg2_img values (${gid}, ${id}, ${content}) on conflict do nothing`;
+        }
+        (e.files ??= []).push({ id, name: fileName, n: name, drive: !!config });
       } else if (b.type !== 'load') {
+        if (b.type === 'review' && !e?.rsvp.some(r => r.n === name && r.here)) throw new Error('Only checked-in members can leave a review.');
         if (b.type === 'pin_reset') throw new Error('PINs are not used here.');
         if (b.type === 'pay_add') {
           b.receipt = ''; b.drive = false;
