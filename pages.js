@@ -43,16 +43,50 @@ function chatPage() {
       return `<article class="msg${mine ? ' mine' : ''}" id="chat-${esc(p.id)}"><strong>${esc(p.n)}</strong>${quote(p)}
         <div class="msg-text">${esc(p.text)}${p.edited ? ' <small>(edited)</small>' : ''}</div>
         <div class="msg-actions"><small>${p.at ? new Date(p.at).toLocaleString() : ''}</small>
-          <button type="button" class="btn light small" data-chat-reply="${esc(p.id)}">Reply</button>
+          <span class="swipe-reply-label" aria-hidden="true">Swipe → to reply</span>
           ${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${esc(p.id)}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}
         </div></article>`;
     }).join('') || '<div class="empty">No messages yet. Start the conversation.</div>'}</div>
     <div class="chat-compose">${replying ? `<div class="replying-to"><span>Replying to <strong>${esc(replying.n)}</strong>: ${esc(replying.text.slice(0, 100))}${replying.text.length > 100 ? '…' : ''}</span><button type="button" class="btn light small" data-chat-cancel>Cancel</button></div>` : ''}
       ${form('chat_send', '', `<input type="hidden" name="replyTo" value="${esc(chatReplyTo)}">${input('text', 'Write a message')}`, 'Send')}</div></section>`;
 }
+const beginChatReply = id => {
+  if (!id) return;
+  chatReplyTo = id;
+  render();
+  $('#app input[name="text"]')?.focus();
+};
+let chatSwipe = null;
+document.addEventListener('pointerdown', ev => {
+  const message = ev.target.closest('.chat-scroll .msg');
+  if (!message || !ev.isPrimary || ev.button !== 0 || ev.target.closest('button,input,textarea,select,summary,a,[contenteditable="true"]')) return;
+  chatSwipe = { id: message.id.slice(5), x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId, message };
+});
+document.addEventListener('pointermove', ev => {
+  if (!chatSwipe || ev.pointerId !== chatSwipe.pointerId) return;
+  const dx = ev.clientX - chatSwipe.x, dy = ev.clientY - chatSwipe.y;
+  if (dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+    chatSwipe.message.style.transform = `translateX(${Math.min(dx, 76)}px)`;
+    chatSwipe.message.classList.add('swipe-active');
+  }
+});
+const finishChatSwipe = ev => {
+  if (!chatSwipe || ev.pointerId !== chatSwipe.pointerId) return;
+  const dx = ev.clientX - chatSwipe.x, dy = ev.clientY - chatSwipe.y;
+  const id = chatSwipe.id, message = chatSwipe.message;
+  message.style.transform = '';
+  message.classList.remove('swipe-active');
+  chatSwipe = null;
+  if (dx >= 64 && dx > Math.abs(dy) * 1.2) beginChatReply(id);
+};
+document.addEventListener('pointerup', finishChatSwipe);
+document.addEventListener('pointercancel', () => {
+  if (!chatSwipe) return;
+  chatSwipe.message.style.transform = '';
+  chatSwipe.message.classList.remove('swipe-active');
+  chatSwipe = null;
+});
 document.addEventListener('click', ev => {
-  const reply = ev.target.closest('[data-chat-reply]');
-  if (reply) { chatReplyTo = reply.dataset.chatReply; render(); $('#app input[name="text"]')?.focus(); return; }
   if (ev.target.closest('[data-chat-cancel]')) { chatReplyTo = ''; render(); return; }
   const jump = ev.target.closest('[data-chat-jump]');
   if (jump) { document.getElementById('chat-' + jump.dataset.chatJump)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
