@@ -43,7 +43,7 @@ document.addEventListener('click', async ev => {
     if (kind === 'transfer' && !confirm('Transfer group ownership to ' + b.dataset.ref + '? They will become the group owner.')) return;
     if (kind === 'leave') {
       if (!confirm('Leave this group? You will lose access to its events and shared content.')) return;
-      const out = await post({ type: 'leave', gid: auth.gid });
+      const out = await post({ type: 'leave', gid: auth.gid, confirm: 'LEAVE' });
       if (out.error) { $('#msg').textContent = out.error; return; }
       auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
       return login();
@@ -51,7 +51,7 @@ document.addEventListener('click', async ev => {
     if (kind === 'delete_account') {
       if (!confirm('Delete your Random Hangout account? Your group access will be removed. Shared event and financial history will be retained with your identity anonymised where possible.')) return;
       if (prompt('Type DELETE to confirm account deletion.') !== 'DELETE') return;
-      const out = await post({ type: 'delete_account' });
+      const out = await post({ type: 'delete_account', confirm: 'DELETE' });
       if (out.error) { $('#msg').textContent = out.error; return; }
       auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
       location.href = '/homepage'; return;
