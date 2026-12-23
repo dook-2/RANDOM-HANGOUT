@@ -174,3 +174,12 @@ test('group members and group settings are separate navigation destinations', ()
   assert.match(index, /data-leave-group/);
   assert.doesNotMatch(index, /Members &amp; settings/);
 });
+
+
+test('content pages do not show group workspace or group tools eyebrow headings', () => {
+  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(index, /class="eyebrow">GROUP WORKSPACE/);
+  assert.doesNotMatch(index, /class="eyebrow">GROUP TOOLS/);
+  assert.match(index, /class="navlabel">GROUP WORKSPACE/);
+  assert.match(index, /class="navlabel">GROUP TOOLS/);
+});
