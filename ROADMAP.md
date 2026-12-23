@@ -15,9 +15,9 @@ Last reviewed: 2026-12-23
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Invitation and design foundation | Hybrid invite links/codes, playful styling, hybrid mobile navigation | Complete — PR #10 |
-| 2. Dashboard and event workspace | Next-event panel, cross-event action centre, source-derived RSVP/check-in/task metrics, preserve completed-event editing | In progress — dashboard implementation |
-| 3. Financial integrity | Immutable payment audit trail; preserve receipt evidence; record actor/timestamp for submit, confirm, reject and edits; expense categories; export; source-derived balances | In progress — audit, categories, soft-delete and CSV implemented; awaiting validation |
-| 4. Group messaging | WhatsApp/Instagram-style conversation; swipe-to-reply; message edit window; reactions, attachments, unread state, pinned messages and search | Partially implemented — core chat and swipe-to-reply exist; enhancements planned |
+| 2. Dashboard and event workspace | Next-event panel, cross-event action centre, source-derived RSVP/check-in/task metrics, preserve completed-event editing | Complete — PR #11 |
+| 3. Financial integrity | Immutable payment audit trail; preserve receipt evidence; record actor/timestamp for submit, confirm, reject and edits; expense categories; export; source-derived balances | Complete — PR #12; CI tests passed |
+| 4. Group messaging | WhatsApp/Instagram-style conversation; swipe-to-reply; message edit window; reactions, attachments, unread state, pinned messages and search | In progress — reactions, image attachments, unread state, pins and search implemented; awaiting validation |
 | 5. Reliability and performance | Reduce duplicate polling, robust sync/conflict handling, accessibility, integration and authenticated multi-user tests, data migration validation | Planned |
 
 ## Phase 2 acceptance criteria
