@@ -206,6 +206,7 @@ setInterval(async () => {
     if (!response.ok) return;
     const next = await response.json();
     if (JSON.stringify(next.chat || []) === JSON.stringify(data.chat || [])) return;
+    if (groupPage === 'chat' && !activeEvent && next.chatUnread) { await api({ type: 'chat_seen' }); next.chatUnread = 0; }
     const field = $('#chat-compose-input');
     const draft = field?.value || '';
     const focused = document.activeElement === field;
