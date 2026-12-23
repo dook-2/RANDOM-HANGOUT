@@ -1,1 +1,7 @@
-{"redirects":[{"source":"/","destination":"/index-v2.html","permanent":false}]}
+{
+  "rewrites": [{ "source": "/homepage", "destination": "/index-v2.html" }],
+  "redirects": [
+    { "source": "/", "destination": "/homepage", "permanent": false },
+    { "source": "/index-v2.html", "destination": "/homepage", "permanent": false }
+  ]
+}
