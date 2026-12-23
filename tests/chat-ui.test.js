@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const pages = readFileSync(new URL('../pages.js', import.meta.url), 'utf8');
 const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
+const ui = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
 
 test('group chat renders a messenger-style conversation header and member count', () => {
   assert.match(pages, /chat-header/);
@@ -97,4 +98,18 @@ test('chat API persists attachment metadata and calculates unread messages', () 
   assert.match(api, /chatUnread/);
   assert.match(api, /chatPinned: d\.chatPinned/);
   assert.match(api, /chatAttachment/);
+});
+
+
+test('chat unread badges are rendered in desktop and mobile navigation', () => {
+  assert.match(pages, /chatUnread/);
+  assert.match(ui, /chat-unread-badge/);
+  assert.match(ui, /data-page="chat"/);
+});
+
+test('chat search and attachment retrieval are wired to group-scoped API actions', () => {
+  assert.match(pages, /api\(\{ type: 'img', ref: attachment\.dataset\.chatAttachment \}\)/);
+  assert.match(pages, /api\(\{ type: 'chat_seen' \}\)/);
+  assert.match(pages, /request\(\{ type: 'chat_react'/);
+  assert.match(pages, /request\(\{ type: 'chat_pin'/);
 });
