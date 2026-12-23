@@ -24,6 +24,7 @@ export default async function handler(req, res) {
     await sql`alter table hg2_groups add column if not exists invite_code_hash text`;
     await sql`alter table hg2_groups add column if not exists invite_code_secret text`;
     await sql`create unique index if not exists hg2_groups_invite_code_hash_unique on hg2_groups (invite_code_hash) where invite_code_hash is not null`;
+    await sql`create table if not exists hg2_invite_attempts (sub text primary key, attempts int not null default 0, window_start timestamptz not null default now())`;
 
     const username = str(b.username, 24);
     const free = async (gid, n) => n.length >= 2 && !(await sql`select 1 from hg2_members where gid = ${gid} and lower(name) = ${n.toLowerCase()} and sub <> ${me.sub}`).length;
@@ -81,6 +82,10 @@ export default async function handler(req, res) {
       return res.json({ gid: id });
     }
     if (b.type === 'join') {
+      const [rate] = await sql`insert into hg2_invite_attempts (sub, attempts, window_start) values (${me.sub}, 1, now())
+        on conflict (sub) do update set attempts = case when hg2_invite_attempts.window_start < now() - interval '15 minutes' then 1 else hg2_invite_attempts.attempts + 1 end,
+        window_start = case when hg2_invite_attempts.window_start < now() - interval '15 minutes' then now() else hg2_invite_attempts.window_start end returning attempts`;
+      if (rate.attempts > 20) return no(429, 'Too many invitation attempts. Wait 15 minutes and try again.');
       const supplied = str(b.label, 300).trim();
       const legacyOrCode = supplied.split('#join=').pop();
       const normalized = normalizeInvite(supplied);
