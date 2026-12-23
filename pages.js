@@ -30,25 +30,70 @@ function profilePage() {
 
 let chatReplyTo = '';
 let chatWasOpen = false;
+const chatTime = p => {
+  const n = Number(p.at);
+  return Number.isFinite(n) && n > 0 ? n : (Date.parse(p.at) || 0);
+};
+const chatDay = p => {
+  const t = chatTime(p);
+  if (!t) return 'Earlier';
+  const d = new Date(t), today = new Date(), yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+};
 function chatPage() {
   const messages = data.chat || [];
+  const members = data.members || [];
   const quote = p => {
     const original = messages.find(x => x.id === p.replyTo);
-    return original ? `<button type="button" class="reply-preview" data-chat-jump="${esc(original.id)}">↪ ${esc(original.n)}: ${esc(original.text.slice(0, 90))}${original.text.length > 90 ? '…' : ''}</button>` : '';
+    return original ? `<button type="button" class="reply-preview" data-chat-jump="${esc(original.id)}"><strong>${esc(original.n)}</strong><span>${esc(original.text.slice(0, 110))}${original.text.length > 110 ? '…' : ''}</span></button>` : '';
   };
   const replying = messages.find(p => p.id === chatReplyTo);
-  return `<section class="panel chat-panel"><div class="panelhead"><h3>Group chat</h3><span class="muted">${messages.length} messages</span></div>
-    <div id="chat-scroll" class="chat-scroll" aria-label="Chat messages" aria-live="polite">${messages.map(p => {
-      const mine = p.n === data.me, until = (p.at || 0) + 900000;
-      return `<article class="msg${mine ? ' mine' : ''}" id="chat-${esc(p.id)}"><strong>${esc(p.n)}</strong>${quote(p)}
-        <div class="msg-text">${esc(p.text)}${p.edited ? ' <small>(edited)</small>' : ''}</div>
-        <div class="msg-actions"><small>${p.at ? new Date(p.at).toLocaleString() : ''}</small>
-          <span class="swipe-reply-label" aria-hidden="true">Swipe → to reply</span>
-          ${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${esc(p.id)}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}
-        </div></article>`;
-    }).join('') || '<div class="empty">No messages yet. Start the conversation.</div>'}</div>
-    <div class="chat-compose">${replying ? `<div class="replying-to"><span>Replying to <strong>${esc(replying.n)}</strong>: ${esc(replying.text.slice(0, 100))}${replying.text.length > 100 ? '…' : ''}</span><button type="button" class="btn light small" data-chat-cancel>Cancel</button></div>` : ''}
-      ${form('chat_send', '', `<input type="hidden" name="replyTo" value="${esc(chatReplyTo)}">${input('text', 'Write a message')}`, 'Send')}</div></section>`;
+  let previousDay = '', previousSender = '', previousTime = 0;
+  const rows = messages.map((p, i) => {
+    const mine = p.n === data.me, time = chatTime(p), day = chatDay(p);
+    const sameGroup = p.n === previousSender && day === previousDay && time && previousTime && time - previousTime < 300000;
+    const next = messages[i + 1], nextTime = next ? chatTime(next) : 0;
+    const continues = !!next && next.n === p.n && chatDay(next) === day && time && nextTime && nextTime - time < 300000;
+    const until = time + 900000;
+    const dateLabel = day !== previousDay ? `<div class="chat-day"><span>${esc(day)}</span></div>` : '';
+    const face = sameGroup ? '<span class="chat-avatar-spacer" aria-hidden="true"></span>' : `<span class="chat-avatar" aria-label="${esc(p.n)}">${esc(avatar(p.n))}</span>`;
+    const sender = !mine && !sameGroup ? `<div class="msg-sender">${esc(p.n)}</div>` : '';
+    const stamp = time ? new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    previousDay = day; previousSender = p.n; previousTime = time;
+    return dateLabel + `<div class="chat-row ${mine ? 'outgoing' : 'incoming'} ${sameGroup ? 'grouped' : 'group-start'} ${continues ? 'group-continues' : 'group-end'}">
+      ${mine ? '' : face}
+      <article class="msg${mine ? ' mine' : ''}" id="chat-${esc(p.id)}" data-chat-message>
+        ${sender}${quote(p)}
+        <div class="msg-text">${esc(p.text)}${p.edited ? ' <small class="edited-label">edited</small>' : ''}</div>
+        <div class="msg-actions"><small>${stamp}</small><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span>
+          ${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${esc(p.id)}"><input name="text" aria-label="Edit message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}
+        </div>
+      </article>
+      ${mine ? '<span class="chat-avatar-spacer" aria-hidden="true"></span>' : ''}
+    </div>`;
+  }).join('');
+  return `<section class="chat-shell">
+    <header class="chat-header">
+      <div class="chat-group-avatar" aria-hidden="true">👥</div>
+      <div class="chat-header-copy"><strong>${esc(groupName())}</strong><span>${members.length} ${members.length === 1 ? 'member' : 'members'} · Group conversation</span></div>
+      <button type="button" class="chat-members-btn" data-action="page" data-page="members" aria-label="View group members" title="Group members">ⓘ</button>
+    </header>
+    <div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">
+      ${rows || '<div class="chat-empty"><span>👋</span><strong>Start the conversation</strong><small>Messages sent here are visible to everyone in this group.</small></div>'}
+    </div>
+    <div class="chat-compose">
+      ${replying ? `<div class="replying-to"><div><strong>Replying to ${esc(replying.n)}</strong><span>${esc(replying.text.slice(0, 110))}${replying.text.length > 110 ? '…' : ''}</span></div><button type="button" class="chat-cancel-reply" data-chat-cancel aria-label="Cancel reply">×</button></div>` : ''}
+      <form data-type="chat_send" data-id="" class="chat-send-form">
+        <input type="hidden" name="replyTo" value="${esc(chatReplyTo)}">
+        <textarea id="chat-compose-input" name="text" rows="1" maxlength="300" placeholder="Message the group…" aria-label="Message the group" required></textarea>
+        <button class="chat-send-btn" type="submit" aria-label="Send message" title="Send message">➤</button>
+      </form>
+      <div class="chat-compose-hint">Enter to send · Shift + Enter for a new line</div>
+    </div>
+  </section>`;
 }
 const beginChatReply = id => {
   if (!id) return;
@@ -108,6 +153,33 @@ render = () => {
     chatWasOpen = true;
   } else chatWasOpen = false;
 };
+
+// Keep the open group conversation fresh without interrupting a draft.
+setInterval(async () => {
+  if (!auth?.gid || !data || groupPage !== 'chat' || activeEvent || document.hidden) return;
+  try {
+    const response = await fetch('/api/app-v2', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'load', ...auth }) });
+    if (!response.ok) return;
+    const next = await response.json();
+    if (JSON.stringify(next.chat || []) === JSON.stringify(data.chat || [])) return;
+    const field = $('#chat-compose-input');
+    const draft = field?.value || '';
+    const focused = document.activeElement === field;
+    data = next;
+    render();
+    const restored = $('#chat-compose-input');
+    if (restored) {
+      restored.value = draft;
+      if (focused) restored.focus();
+    }
+  } catch {}
+}, 6000);
+
+document.addEventListener('keydown', ev => {
+  if (ev.target?.id !== 'chat-compose-input' || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
+  ev.preventDefault();
+  ev.target.form?.requestSubmit();
+});
 
 document.addEventListener('change', ev => {
   if (ev.target.id === 'board-game') boardGame = ev.target.value;
