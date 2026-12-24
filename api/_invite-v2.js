@@ -1,10 +1,27 @@
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// Game and activity vocabulary. Keep this list at 100+ unique, URL-safe words.
+export const GAME_WORDS = [
+  'arcade','badminton','bingo','bocce','bowling','bridge','checkers','chess','clue','cornhole',
+  'cricket','croquet',' darts','darts','domino','foosball','football','frisbee','golf','handball',
+  'hockey','jenga','jigsaw','kabaddi','keno','kickball','lacrosse','ludo','mahjong','marbles',
+  'monopoly','netball','paddle','pictionary','pingpong','poker','pool','puzzles','racing','racket',
+  'riddles','rugby','scrabble','skating','skiing','snooker','soccer','solitaire','squash','tag',
+  'tennis','tetris','trivia','volleyball','wrestling','yoga','zumba','archery','backgammon','baseball',
+  'basketball','battleship','billiards','boomerang','carrom','catapult','charades','checkmate','chessbox',
+  'dodgeball','doubles','escape','fencing','fishing','fourinarow','gymnastics','hideandseek','hopscotch','horseshoes',
+  'icehockey','javelin','jump rope','karting','kite','knockout','marathon','minigolf','orienteering','paintball',
+  'parachute','pickleball','playground','quidditch','reversi','ring toss','rowing','sailing','shuffleboard','skipping',
+  'softball','speedway','spelling','sprint','stickball','tabletennis','tugofwar','ultimate','unicycle','waterpolo',
+  'wordsearch','wordplay','wiffleball','wingspan','yahtzee','dartsboard','foosballtable','goalball','laser tag','paddleball'
+].map(word => word.trim().replace(/\s+/g, ''));
+
+if (new Set(GAME_WORDS).size < 100) throw new Error('Invite vocabulary must contain at least 100 unique words.');
 
 export function generateInviteCode() {
-  const chars = [...randomBytes(10)].map(byte => ALPHABET[byte & 31]).join('');
-  return `HANG-${chars.slice(0, 5)}-${chars.slice(5)}`;
+  const chosen = new Set();
+  while (chosen.size < 3) chosen.add(GAME_WORDS[randomInt(GAME_WORDS.length)]);
+  return [...chosen, String(randomInt(100)).padStart(2, '0')].join('-');
 }
 
 export function normalizeInvite(value) {
@@ -13,10 +30,15 @@ export function normalizeInvite(value) {
   if (linked) {
     try { raw = decodeURIComponent(linked[1]); } catch { raw = linked[1]; }
   }
+  const readable = raw.toLowerCase().replace(/[_\s]+/g, '-').replace(/-+/g, '-');
+  if (/^[a-z]+-[a-z]+-[a-z]+-\d{2}$/.test(readable)) return readable;
+
   const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (compact.startsWith('HANG') && compact.length === 14) {
     return `HANG-${compact.slice(4, 9)}-${compact.slice(9)}`;
   }
-  // Preserve legacy high-entropy link tokens during the transition.
+  // Preserve legacy high-entropy invitation-link tokens during the transition.
   return raw;
 }
+
+export const inviteAttemptLimitReached = attempts => Number(attempts) > 20;
