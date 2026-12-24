@@ -104,7 +104,7 @@ function chatPage() {
       ${mine ? '<span class="chat-avatar-spacer" aria-hidden="true"></span>' : ''}
     </div>`;
   }).join('');
-  const attachmentControl = data.hasDrive ? '<label class="chat-attach-btn" title="Attach an image">＋<input type="file" id="chat-attachment" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" aria-label="Attach an image"></label>' : '<button type="button" class="chat-attach-btn" disabled aria-label="Attachments unavailable">＋</button>';
+  const attachmentControl = data.hasDrive ? '<label class="chat-attach-btn" title="Attach an image">＋<input type="file" id="chat-attachment" accept="image/*" aria-label="Attach an image"></label>' : '<button type="button" class="chat-attach-btn" disabled aria-label="Attachments unavailable">＋</button>';
   const driveNotice = !data.hasDrive ? `<p class="chat-drive-notice">Attachments are disabled until the group host connects Google Drive.${data.host ? ' <button type="button" class="btn light small" data-manage="drive">Connect Google Drive</button>' : ' Ask the host to connect it in Group settings.'}</p>` : '';
   return `<section class="chat-shell">
     <header class="chat-header">
@@ -237,9 +237,9 @@ document.addEventListener('submit', async ev => {
   if (!/^image\/(jpeg|png|gif|webp|avif)$/i.test(file.type)) { $('#msg').textContent = 'Choose a supported image (JPEG, PNG, GIF, WebP or AVIF).'; return; }
   try {
     const payload = Object.fromEntries(new FormData(formEl)); delete payload['chat-attachment'];
-    const session = await api({ type: 'chat_media_start', name: file.name, mime: file.type, size: file.size });
+    const session = await api({ type: 'chat_media_start', name: file.name, mime, size: file.size });
     if (!session.uploadUrl) throw new Error(session.error || 'Could not start the Google Drive upload.');
-    const uploaded = await fetch(session.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+    const uploaded = await fetch(session.uploadUrl, { method: 'PUT', headers: { 'Content-Type': mime }, body: file });
     if (!uploaded.ok) throw new Error('Google Drive could not receive the attachment. Reconnect Drive and try again.');
     const result = await uploaded.json();
     if (!result.id) throw new Error('Google Drive did not confirm the uploaded file.');
