@@ -185,12 +185,6 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
       side.append(theme);
       side.insertAdjacentHTML('beforeend', '<button class="btn light out" data-action="signout">Sign out</button>');
     }
-    const brand = document.querySelector('.topbar .brand');
-    const quote = String(data?.quote || '').trim();
-    const home = !activeEvent && groupPage === 'dashboard';
-    if (brand?.querySelector('small')) brand.querySelector('small').textContent = home ? quote : '';
-    const footer = document.querySelector('.footer');
-    if (footer) { footer.textContent = home ? '' : quote; footer.hidden = home || !quote; }
     // Spending is shown only on the Budget tab.
     document.querySelectorAll('#app .stat').forEach(x => /expenses|spent/i.test(x.textContent) && x.remove());
     document.querySelectorAll('#app .chip, #app .event-card span').forEach(x => !x.children.length && /spent$/i.test(x.textContent.trim()) && x.remove());
