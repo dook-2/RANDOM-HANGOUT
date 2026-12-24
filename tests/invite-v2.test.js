@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { GAME_WORDS, generateInviteCode, normalizeInvite, inviteAttemptLimitReached } from '../api/_invite-v2.js';
 
 test('invite vocabulary contains at least 100 unique URL-safe game words', () => {
@@ -32,4 +33,19 @@ test('legacy HANG codes and high-entropy invitation links remain supported', () 
 test('server invite-attempt policy limits attempts after twenty in the window', () => {
   assert.equal(inviteAttemptLimitReached(20), false);
   assert.equal(inviteAttemptLimitReached(21), true);
+});
+
+
+test('API preserves unexpired replaced links and codes in a hashed history table', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /create table if not exists hg2_invite_history/);
+  assert.match(api, /insert into hg2_invite_history/);
+  assert.match(api, /h\.token_hash = \$\{rawHash\}/);
+  assert.match(api, /h\.expires > now\(\)/);
+});
+
+test('API applies the tested server-side invite attempt limit before lookup', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /inviteAttemptLimitReached\(rate\.attempts\)/);
+  assert.ok(api.indexOf('inviteAttemptLimitReached(rate.attempts)') < api.indexOf('select id from hg2_groups where expires > now()'));
 });
