@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   requireHost, requireOwner, requireTransferConfirmation,
   requireNonOwnerTarget, requireOwnerMembership
@@ -30,4 +31,14 @@ test('the owner cannot be demoted or removed and the actor cannot target themsel
 test('owner membership invariant rejects a group without its owner', () => {
   assert.doesNotThrow(() => requireOwnerMembership('owner-1', [{ sub: 'owner-1' }, { sub: 'member-2' }]));
   assert.throws(() => requireOwnerMembership('owner-1', [{ sub: 'member-2' }]), /without its owner/);
+});
+
+
+test('group API wires permission checks into each host-only management action', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /requireHost\(m\.role\)/);
+  assert.match(api, /requireOwner\(group\?\.owner, me\.sub\)/);
+  assert.match(api, /requireTransferConfirmation\(b\.confirm\)/);
+  assert.match(api, /requireOwnerMembership\(group\?\.owner, remaining\)/);
+  assert.match(api, /'cohost_add', 'cohost_remove'/);
 });
