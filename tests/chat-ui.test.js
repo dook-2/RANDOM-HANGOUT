@@ -167,7 +167,7 @@ test('Drive attachments are group-scoped, capped at 10 MB and migrated only afte
   assert.match(api, /meta\.parents\?\.includes\(config\.folders\.chatMedia\)/);
   assert.match(api, /if \(!m\) return no\(403/);
   assert.match(api, /verifyChatUpload/);
-  assert.match(api, /delete from hg2_img where gid = \\${gid} and id = \\${oldId}/);
+  assert.ok(api.includes('delete from hg2_img where gid = ${gid} and id = ${oldId}'));
   assert.match(auth, /drive\.file/);
 });
 
@@ -178,7 +178,9 @@ test('group settings contain invitations and Drive while membership controls sta
   assert.doesNotMatch(memberPage, /invite-management|data-manage="drive"|data-manage="switch"/);
   assert.match(groupSettings, /invite-management/);
   assert.match(groupSettings, /data-manage="drive"/);
-  assert.match(groupSettings, /Group membership/);
+  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.match(index, /Group membership/);
+  assert.match(index, /data-switch-groups[\\s\\S]*data-leave-group/);
 });
 
 test('invite links use /homepage and spending is rendered only in Budget', () => {

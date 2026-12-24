@@ -194,7 +194,7 @@ export default async function handler(req, res) {
       if (b.type === 'chat_media_finish') {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
         const fileId = str(b.fileId, 200), mime = str(b.mime, 80), size = Number(b.size);
-        if (!fileId || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024 || !/^image\\/(jpeg|png|gif|webp|avif)$/i.test(mime)) return no(400, 'Invalid chat attachment metadata.');
+        if (!fileId || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024 || !/^image\/(jpeg|png|gif|webp|avif)$/i.test(mime)) return no(400, 'Invalid chat attachment metadata.');
         const meta = await (await useDrive()).verifyChatUpload(fileId);
         if (!meta || !meta.parents?.includes(config.folders.chatMedia) || Number(meta.size) !== size || meta.mimeType !== mime) return no(400, 'The uploaded file could not be verified in this group’s Chat Media folder.');
         verifiedChatUpload = true;
