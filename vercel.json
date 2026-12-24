@@ -1,4 +1,10 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "feat/**": false,
+      "fix/**": false
+    }
+  },
   "rewrites": [{ "source": "/homepage", "destination": "/index-v2.html" }],
   "redirects": [
     { "source": "/", "destination": "/homepage", "permanent": false },
