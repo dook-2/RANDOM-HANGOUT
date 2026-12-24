@@ -148,7 +148,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   });
 
   let filterEvent = '', open = false;
-  const displayMemberName = value => String(value).replace(/(^|[\\s'-])([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
+  const displayMemberName = value => String(value).replace(/(^|[\s'-])([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
   window.boardPage = () => {
     const events = data.events.filter(e => (!filterEvent || e.id === filterEvent) && (!boardYear || (e.when || '').startsWith(boardYear)));
     const count = n => events.flatMap(e => e.scores).filter(s => s.winner === n && (!boardGame || s.game === boardGame)).length;

@@ -1,7 +1,7 @@
 let boardGame = '', boardYear = '';
 const AVATARS = ['🎲', '🎉', '🍕', '🦊', '🐼', '🦁', '🎧', '⚽', '🌴', '🃏'];
 const avatar = n => data.profiles?.[n]?.avatar || '🙂';
-const displayMemberName = value => String(value).replace(/(^|[\\s'-])([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
+const displayMemberName = value => String(value).replace(/(^|[\s'-])([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
 const options = (list, now, all) => (all ? `<option value="">${all}</option>` : '') + list.map(x => `<option ${String(x) === now ? 'selected' : ''}>${esc(x)}</option>`).join('');
 const heading = (title, sub) => `<div class="head"><div><h2>${title}</h2><p class="sub">${sub}</p></div></div>`;
 
@@ -199,9 +199,27 @@ document.addEventListener('click', async ev => {
   if (pin) { request({ type: 'chat_pin', ref: pin.dataset.chatPin }); return; }
   const attachment = ev.target.closest('[data-chat-attachment]');
   if (attachment) {
-    const out = await api({ type: 'img', ref: attachment.dataset.chatAttachment });
     const box = document.getElementById('chat-attachment-preview');
-    if (box) box.innerHTML = out.img ? `<img src="${esc(out.img)}" alt="Group chat attachment" style="max-width:100%;max-height:260px;border-radius:12px">` : esc(out.error || 'Image unavailable.');
+    if (!box) return;
+    try {
+      const item = data.chat?.find(message => message.attachment?.id === attachment.dataset.chatAttachment)?.attachment;
+      let imageData = '';
+      if (item?.drive) {
+        const chunks = [], size = Number(item.size), chunkSize = 3 * 1024 * 1024;
+        for (let offset = 0; offset < size; offset += chunkSize) {
+          const length = Math.min(chunkSize, size - offset);
+          const result = await api({ type: 'chat_media_chunk', ref: item.id, offset, length });
+          if (!result.chunk) throw new Error(result.error || 'Image unavailable.');
+          chunks.push(result.chunk);
+        }
+        imageData = `data:${item.mimeType};base64,${chunks.join('')}`;
+      } else {
+        const result = await api({ type: 'img', ref: attachment.dataset.chatAttachment });
+        imageData = result.img || '';
+        if (!imageData) throw new Error(result.error || 'Image unavailable.');
+      }
+      box.innerHTML = `<img src="${esc(imageData)}" alt="Group chat attachment" style="max-width:100%;max-height:260px;border-radius:12px">`;
+    } catch (error) { box.textContent = error.message || 'Image unavailable.'; }
   }
 });
 document.addEventListener('input', ev => {
@@ -216,7 +234,7 @@ document.addEventListener('submit', async ev => {
   ev.preventDefault(); ev.stopImmediatePropagation();
   if (file.size > 10 * 1024 * 1024) { $('#msg').textContent = 'Choose an image that is 10 MB or smaller.'; return; }
   if (!data.hasDrive) { $('#msg').textContent = 'The group host must connect Google Drive before attachments can be uploaded.'; return; }
-  if (!/^image\\/(jpeg|png|gif|webp|avif)$/i.test(file.type)) { $('#msg').textContent = 'Choose a supported image (JPEG, PNG, GIF, WebP or AVIF).'; return; }
+  if (!/^image\/(jpeg|png|gif|webp|avif)$/i.test(file.type)) { $('#msg').textContent = 'Choose a supported image (JPEG, PNG, GIF, WebP or AVIF).'; return; }
   try {
     const payload = Object.fromEntries(new FormData(formEl)); delete payload['chat-attachment'];
     const session = await api({ type: 'chat_media_start', name: file.name, mime: file.type, size: file.size });

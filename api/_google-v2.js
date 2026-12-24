@@ -37,7 +37,7 @@ export async function drive(config) {
     async uploadChat(groupName, base64, fileName, mime = 'image/jpeg') {
       const root = await folder('root', `The Random Hangout - ${groupName}`);
       const target = await folder('chatMedia', 'Chat Media', root);
-      const body = `--x\\r\\nContent-Type: application/json\\r\\n\\r\\n${JSON.stringify({ name: fileName, parents: [target] })}\\r\\n--x\\r\\nContent-Type: ${mime}\\r\\nContent-Transfer-Encoding: base64\\r\\n\\r\\n${base64}\\r\\n--x--`;
+      const body = `--x\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ name: fileName, parents: [target] })}\r\n--x\r\nContent-Type: ${mime}\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64}\r\n--x--`;
       return (await (await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,parents', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=x' }, body })).json());
     },
     async verifyChatUpload(id) { return (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=id,name,mimeType,size,parents`)).json(); },
@@ -56,6 +56,7 @@ export async function drive(config) {
       return `https://drive.google.com/drive/folders/${encodeURIComponent(target)}`;
     },
     async raw(id) { return Buffer.from(await (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`)).arrayBuffer()).toString('base64'); },
+    async rawRange(id, start, end) { return Buffer.from(await (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { headers: { Range: `bytes=${start}-${end}` } })).arrayBuffer()).toString('base64'); },
     async get(id, mime = 'image/jpeg') {
       const r = await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`);
       return `data:${mime};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64');

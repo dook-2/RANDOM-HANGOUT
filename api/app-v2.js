@@ -174,11 +174,19 @@ export default async function handler(req, res) {
       const pay = d.events.flatMap(e => e.pays || []).find(p => p.receipt === b.ref);
       const chatAttachment = chatOf(d).find(p => p.attachment?.id === b.ref);
       let verifiedChatUpload = false;
+      if (b.type === 'chat_media_chunk') {
+        const attachment = chatAttachment?.attachment;
+        if (!attachment?.drive) return no(404, 'Chat attachment not found.');
+        const offset = Number(b.offset), length = Number(b.length), total = Number(attachment.size);
+        if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || offset % 3 !== 0 || length < 1 || length > 3 * 1024 * 1024 || offset + length > total) return no(400, 'Invalid attachment range.');
+        const chunk = await (await useDrive()).rawRange(b.ref, offset, offset + length - 1);
+        return res.json({ chunk, mimeType: attachment.mimeType, size: total });
+      }
       if (b.type === 'chat_media_start') {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
         const size = Number(b.size), mime = str(b.mime, 80), fileName = str(b.name, 100) || 'Chat image';
         if (!Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) return no(413, 'Chat attachments must be 10 MB or smaller.');
-        if (!/^image\\/(jpeg|png|gif|webp|avif)$/i.test(mime)) return no(415, 'Choose a supported image (JPEG, PNG, GIF, WebP or AVIF).');
+        if (!/^image\/(jpeg|png|gif|webp|avif)$/i.test(mime)) return no(415, 'Choose a supported image (JPEG, PNG, GIF, WebP or AVIF).');
         const upload = await (await useDrive()).startChatUpload(g.name, fileName, mime, size);
         if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
         return res.json({ uploadUrl: upload.uploadUrl });
@@ -253,7 +261,7 @@ export default async function handler(req, res) {
           const attachment = message.attachment;
           if (!attachment?.id || attachment.drive) continue;
           const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${attachment.id}`;
-          const match = row?.data && /^data:(image\\/[\\w.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(row.data);
+          const match = row?.data && /^data:(image\/[\w.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(row.data);
           if (!match) continue;
           try {
             const uploaded = await helper.uploadChat(g.name, match[2], `chat-${attachment.id}-${str(attachment.name, 60) || 'image'}`, match[1]);

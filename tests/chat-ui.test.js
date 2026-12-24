@@ -91,15 +91,19 @@ test('group chat exposes reactions, host pin controls, search and image attachme
   assert.match(pages, /data-chat-attachment=/);
 });
 
-test('group chat image uploads are resized before being sent to the API', () => {
-  assert.match(pages, /createImageBitmap\(file\)/);
-  assert.match(pages, /toDataURL\('image\/jpeg', \.68\)/);
-  assert.match(pages, /attachmentName = file\.name/);
+test('chat attachments use resumable Drive uploads with a 10 MB client limit', () => {
+  assert.match(pages, /file\.size > 10 \* 1024 \* 1024/);
+  assert.match(pages, /chat_media_start/);
+  assert.match(pages, /chat_media_finish/);
+  assert.match(pages, /method: 'PUT'.*body: file/s);
+  assert.match(pages, /chat_media_chunk/);
+  assert.doesNotMatch(pages, /toDataURL\('image\/jpeg'/);
 });
 
 test('chat API persists attachment metadata and calculates unread messages', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
-  assert.match(api, /b\.type === 'chat_send' && b\.img/);
+  assert.match(api, /b\.type === 'chat_media_finish'/);
+  assert.match(api, /verifiedChatUpload/);
   assert.match(api, /chatUnread/);
   assert.match(api, /chatPinned: d\.chatPinned/);
   assert.match(api, /chatAttachment/);
@@ -113,7 +117,8 @@ test('chat unread badges are rendered in desktop and mobile navigation', () => {
 });
 
 test('chat search and attachment retrieval are wired to group-scoped API actions', () => {
-  assert.match(pages, /api\(\{ type: 'img', ref: attachment\.dataset\.chatAttachment \}\)/);
+  assert.match(pages, /type: 'chat_media_chunk'/);
+  assert.match(pages, /type: 'img', ref: attachment\.dataset\.chatAttachment/);
   assert.match(pages, /api\(\{ type: 'chat_seen' \}\)/);
   assert.match(pages, /request\(\{ type: 'chat_react'/);
   assert.match(pages, /request\(\{ type: 'chat_pin'/);
@@ -123,8 +128,10 @@ test('chat search and attachment retrieval are wired to group-scoped API actions
 test('chat refresh uses conditional revision polling and pauses duplicate full-data polling', () => {
   assert.match(pages, /type: 'chat_poll', since: data\.chatRevision/);
   assert.match(pages, /\}, 12000\)/);
-  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
-  assert.match(index, /groupPage==='chat'\)return/);
+  const uiSource = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
+  assert.match(uiSource, /type: 'change_check'/);
+  assert.match(uiSource, /document\.hidden/);
+  assert.doesNotMatch(uiSource, /api\(\{ type: 'load' \}\)/);
 });
 
 test('chat poll API returns a compact unchanged response when the revision matches', () => {
@@ -151,6 +158,38 @@ test('chat search is inside expandable chat settings rather than the header', ()
   assert.match(pages, /<summary aria-label="Chat settings"/);
   assert.match(pages, /chat-settings-panel[^]*id="chat-search"/);
   assert.doesNotMatch(pages, /chat-header-tools"><input type="search" id="chat-search"/);
+});
+
+test('Drive attachments are group-scoped, capped at 10 MB and migrated only after verification', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const auth = readFileSync(new URL('../api/auth-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /size > 10 \* 1024 \* 1024/);
+  assert.match(api, /meta\.parents\?\.includes\(config\.folders\.chatMedia\)/);
+  assert.match(api, /if \(!m\) return no\(403/);
+  assert.match(api, /verifyChatUpload/);
+  assert.match(api, /delete from hg2_img where gid = \\${gid} and id = \\${oldId}/);
+  assert.match(auth, /drive\.file/);
+});
+
+test('group settings contain invitations and Drive while membership controls stay on settings', () => {
+  const memberPage = v2.slice(v2.indexOf('membersPage ='), v2.indexOf('const oldGroupSettings'));
+  const groupSettings = v2.slice(v2.indexOf('groupSettingsPage ='));
+  assert.match(memberPage, /Host-only member management/);
+  assert.doesNotMatch(memberPage, /invite-management|data-manage="drive"|data-manage="switch"/);
+  assert.match(groupSettings, /invite-management/);
+  assert.match(groupSettings, /data-manage="drive"/);
+  assert.match(groupSettings, /Group membership/);
+});
+
+test('invite links use /homepage and spending is rendered only in Budget', () => {
+  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  const uiSource = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
+  assert.match(v2, /\\/homepage#join=/);
+  assert.match(index, /\\/homepage#join=/);
+  assert.doesNotMatch(index, /money\\(s\\.spent\\)|money\\(spent\\)|Recorded expenses/);
+  assert.doesNotMatch(uiSource, /querySelectorAll\('#app \\.stat'\).*remove/);
+  assert.doesNotMatch(index, /data-action="refresh"/);
+  assert.doesNotMatch(index, /A future home for random activity ideas/);
 });
 
 test('dashboard planning pulse no longer shows the source-record tag', () => {
