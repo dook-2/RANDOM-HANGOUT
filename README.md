@@ -5,9 +5,9 @@ A group event-planning web app for coordinating hangouts, guests, contributions,
 ## Sign-in and invitations
 1. Open the deployed app and sign in with Google.
 2. Create a group, or join an existing group using its invitation code.
-3. Hosts can copy either the readable invitation code or a link that pre-fills the code on the sign-in screen.
-4. Invitation codes expire after 14 days. Hosts can regenerate a code to invalidate the previous invitation.
-5. Existing high-entropy invitation links remain supported during the transition.
+3. Hosts can copy a readable game-themed code (three distinct words and two digits) or a link that pre-fills the code on the sign-in screen.
+4. Invitation codes expire after 14 days. Hosts can replace a code; previously issued codes and links continue working until their original expiry.
+5. Existing HANG-format codes and high-entropy invitation links remain supported until they expire. Join attempts are rate-limited server-side to 20 attempts per account in a 15-minute window.
 
 ## Deploy
 1. Import this repository into Vercel with the framework preset set to **Other**.
