@@ -192,6 +192,8 @@ test('content pages do not show group workspace or group tools eyebrow headings'
 test('members appear once, with host-only role controls in a separate section', () => {
   const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
   assert.match(index, /foodNotesFor\(n\)/);
+  assert.match(index, /foodNotesFor\(r\.n\)/);
+  assert.match(index, /Event-specific food note/);
   assert.match(v2, /Host-only member management/);
   assert.match(v2, /cohost_add/);
   assert.match(v2, /cohost_remove/);
