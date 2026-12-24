@@ -155,7 +155,14 @@ export default async function handler(req, res) {
 
     for (let attempt = 0; attempt < 5; attempt++) {
       const [g] = await sql`select name, data, v, invite, expires, invite_code_secret, drive, owner from hg2_groups where id = ${gid}`;
-      const d = g.data, members = await sql`select name, role from hg2_members where gid = ${gid} order by name`;
+      const d = g.data;
+      if (Object.prototype.hasOwnProperty.call(d, 'quote')) {
+        delete d.quote;
+        const [migrated] = await sql`update hg2_groups set data = ${JSON.stringify({ ...d, members: {} })}::jsonb, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
+        if (!migrated) continue;
+        g.v = migrated.v;
+      }
+      const members = await sql`select name, role from hg2_members where gid = ${gid} order by name`;
       d.members = Object.fromEntries(members.map(x => ['u:' + x.name.toLowerCase(), { name: x.name }]));
       let config = g.drive ? unseal(g.drive) : null, store;
       const useDrive = async () => store ||= await drive(config);
@@ -268,7 +275,6 @@ export default async function handler(req, res) {
           ...(unchanged ? {} : { chat: messages.map(({ senderId, groupId, ...message }) => message) }),
           alerts: d.alerts?.['u:' + name.toLowerCase()] || [] });
       }
-      delete d.quote;
       return res.json({ me: name, host, isOwner: g.owner === me.sub, group: d.name || g.name, events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
         chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
