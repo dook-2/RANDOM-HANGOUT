@@ -61,7 +61,6 @@ document.addEventListener('click', async ev => {
       auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
       location.href = '/homepage'; return;
     }
-    if (kind === 'remove' && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to remove'; return; }
     const out = await post({ type: kind, gid: auth.gid, ref: target, ...(kind === 'transfer' ? { confirm: 'TRANSFER' } : {}) });
     if (out.error) $('#msg').textContent = out.error; else request({ type: 'load' });
   }
@@ -74,7 +73,7 @@ membersPage = () => {
   const targets = (data.members || []).filter(n => n !== data.me);
   const memberManagement = data.host ? `<section class="panel"><h3>Host-only member management</h3><p class="sub">Choose a member before changing their role or group access.</p>${targets.length ? `<div class="field"><label for="member-management-target">Group member</label><select id="member-management-target">${targets.map(n => `<option value="${esc(n)}">${esc(n)}${data.roles?.[n] === 'host' ? ' · Co-host' : ''}</option>`).join('')}</select></div><div class="formactions">${act('cohost_add', 'Make co-host')} ${act('cohost_remove', 'Remove co-host')} ${data.isOwner ? act('transfer', 'Transfer ownership') : ''} ${act('remove', 'Remove member')}</div>` : '<p class="muted">There are no other members to manage yet.</p>'}</section>` : '';
   const settings = `<section class="panel"><h3>Group settings</h3><div style="margin-top:12px"><button class="btn danger small" data-manage="leave">Leave group</button></div></section>`;
-  return oldMembers().replace(/<button[^>]*data-type="pin_reset"[^>]*>[^<]*<\\/button>/g, '') + invitePanel + memberManagement + settings + `<section class="panel">${act('switch', 'Switch group')}</section>`;
+  return oldMembers() + invitePanel + memberManagement + settings + `<section class="panel">${act('switch', 'Switch group')}</section>`;
 };
 
 if (sessionStorage.getItem('rh2-join')) {
