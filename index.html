@@ -24,10 +24,10 @@ small,.pill,.chip,.eyebrow,summary,th,td{font-size:13.5px}
 </style><style>body:has(.login) .topbar :is([data-action],.user){display:none}</style></head>
 <body>
 <header class="topbar">
- <div class="brand"><div class="mark">🎲</div><div><h1>The Random Hangout</h1><small>Your people. Your plans. Your memories.</small></div></div>
+ <div class="brand"><div class="mark">🎲</div><div><h1>The Random Hangout</h1></div></div>
  <div class="top-actions"><span class="user" id="userLabel">Group workspace</span><button class="btn primary small" data-action="refresh">↻ Refresh</button><button class="btn light small" data-action="signout">Sign out</button></div>
 </header>
-<main><p class="status" id="msg" role="status" aria-live="polite"></p><div id="app"></div><div class="footer">THE RANDOM HANGOUT · EVENT-CENTRIC GROUP WORKSPACE</div></main>
+<main><p class="status" id="msg" role="status" aria-live="polite"></p><div id="app"></div></main>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=n=>'GH₵ '+Number(n||0).toFixed(2);
