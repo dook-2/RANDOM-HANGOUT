@@ -206,4 +206,7 @@ test('group quote and tagline are removed from the interface', () => {
   assert.doesNotMatch(index, /groupQuoteFooter|Your people\. Your plans\. Your memories\./);
   assert.doesNotMatch(v2, /group_quote|Homepage quote/);
   assert.doesNotMatch(ui, /data\?\.quote|groupQuoteFooter/);
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /hasOwnProperty\.call\(d, 'quote'\)/);
+  assert.match(api, /delete d\.quote/);
 });
