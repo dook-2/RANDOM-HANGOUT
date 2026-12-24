@@ -66,7 +66,7 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
     if (b.type === 'chat_send') {
       const replyTo = str(b.replyTo, 80);
       if (replyTo && !chat.some(p => p.id === replyTo)) fail('The message you are replying to no longer exists.');
-      const attachment = b.attachment?.id ? { id: str(b.attachment.id, 80), name: str(b.attachment.name, 100) || 'Image', kind: 'image' } : null;
+      const attachment = b.attachment?.id ? { id: str(b.attachment.id, 200), name: str(b.attachment.name, 100) || 'Image', kind: 'image', ...(b.attachment.drive ? { drive: true, mimeType: str(b.attachment.mimeType, 80) || 'image/jpeg', size: Number(b.attachment.size) || 0 } : {}) } : null;
       if (!text && !attachment) fail('Type a message or attach an image.');
       chat.push({ id: randomUUID(), n: me, senderId, groupId, text, at: Date.now(), ...(replyTo ? { replyTo } : {}), ...(attachment ? { attachment } : {}) });
       d.chat = chat.slice(-500); d.chatRevision = (Number(d.chatRevision) || 0) + 1;

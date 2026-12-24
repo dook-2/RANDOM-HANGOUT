@@ -11,6 +11,12 @@ test('group writes use bounded optimistic concurrency retries', () => {
   assert.match(api, /The group changed while you were saving\. Refresh and retry\./);
 });
 
+test('group revision checks return compact metadata without loading the group JSON', () => {
+  assert.match(api, /b\.type === 'change_check'/);
+  assert.match(api, /data->'alerts' as alerts/);
+  assert.match(api, /unchanged: Number\(b\.since\) === Number\(revision\.v\)/);
+});
+
 test('chat polling does not persist a write for unchanged revision requests', () => {
   const start = api.indexOf("if (b.type === 'chat_poll')");
   const end = api.indexOf("return res.json({ me:", start);

@@ -148,6 +148,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   });
 
   let filterEvent = '', open = false;
+  const displayMemberName = value => String(value).toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
   window.boardPage = () => {
     const events = data.events.filter(e => (!filterEvent || e.id === filterEvent) && (!boardYear || (e.when || '').startsWith(boardYear)));
     const count = n => events.flatMap(e => e.scores).filter(s => s.winner === n && (!boardGame || s.game === boardGame)).length;
@@ -156,7 +157,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     const years = [...new Set(data.events.map(e => (e.when || '').slice(0, 4)).filter(Boolean))];
     return heading('Leaderboard', 'Game wins and events attended.') + `<section class="panel"><details class="add" ${open ? 'open' : ''}><summary aria-label="Filter" title="Filter"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg></summary>
       ${select('board-event', data.events.map(e => [e.id, e.title]), filterEvent, 'All events')}${select('board-game', (data.games || []).map(g => [g, g]), boardGame, 'All games')}${select('board-year', years.map(y => [y, y]), boardYear, 'All time')}</details>
-      ${(data.members || []).map(n => [n, count(n), went(n)]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).map(([n, w, a], i) => line(`<strong>${i + 1}. ${avatar(n)} ${esc(n)}</strong>`, `<span><span class="pill">${w} wins</span> <span class="pill">${a} attended</span></span>`)).join('')}</section>`;
+      ${(data.members || []).map(n => [n, count(n), went(n)]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).map(([n, w, a], i) => line(`<strong>${i + 1}. ${avatar(n)} ${esc(displayMemberName(n))}</strong>`, `<span><span class="pill">${w} wins</span> <span class="pill">${a} attended</span></span>`)).join('')}</section>`;
   };
   document.addEventListener('change', ev => { if (ev.target.id === 'board-event') { filterEvent = ev.target.value; render(); } }, true);
 
@@ -185,9 +186,6 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
       side.append(theme);
       side.insertAdjacentHTML('beforeend', '<button class="btn light out" data-action="signout">Sign out</button>');
     }
-    // Spending is shown only on the Budget tab.
-    document.querySelectorAll('#app .stat').forEach(x => /expenses|spent/i.test(x.textContent) && x.remove());
-    document.querySelectorAll('#app .chip, #app .event-card span').forEach(x => !x.children.length && /spent$/i.test(x.textContent.trim()) && x.remove());
     if (!activeEvent && groupPage === 'dashboard') document.querySelectorAll('#app .event-card').forEach(c => {
       const e = data.events.find(e => c.textContent.includes(e.title)), score = e && rating(e);
       if (score) c.insertAdjacentHTML('beforeend', `<div>${star(score)} ${score.toFixed(1)}</div>`);
@@ -200,14 +198,16 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     await oldRequest(payload);
     if (payload.type === 'event' && data?.events.length > count) { activeEvent = null; groupPage = 'dashboard'; render(); }
   };
-  // Picks up other people's changes without a Refresh button.
-  let last = '';
+  // Lightweight revision checks; fetch full data only when the group changes.
   setInterval(async () => {
-    if (!auth || !data || document.hidden || document.querySelector('#app details[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll('#app input,#app textarea')].some(x => x.value !== x.defaultValue)) return;
-    const d = await api({ type: 'load' }).catch(() => null);
-    if (!d?.events) return;
-    const next = JSON.stringify(d);
-    if (last && next !== last) { data = d; render(); }
-    last = next;
+    if (!auth || !data || document.hidden || groupPage === 'chat' || document.querySelector('#app details[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll('#app input,#app textarea')].some(x => x.value !== x.defaultValue)) return;
+    try {
+      const previousAlerts = data.alerts || [];
+      const check = await api({ type: 'change_check', since: data.groupRevision || 0 });
+      if (!check || check.error || check.unchanged) return;
+      await oldRequest({ type: 'load' });
+      const fresh = (data.alerts || []).slice(previousAlerts.length);
+      if (fresh.length && window.Notification?.permission === 'granted') { const sw = await navigator.serviceWorker.ready; fresh.forEach(body => sw.showNotification('The Random Hangout', { body })); }
+    } catch {}
   }, 8000);
 })();

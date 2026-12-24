@@ -81,6 +81,12 @@ test('chat messages can include an image attachment without losing reply referen
 });
 
 
+test('Drive attachment metadata is retained on chat messages', () => {
+  const d = group();
+  apply(d, { type: 'chat_send', text: 'Image', attachment: { id: 'drive-file-1', name: 'photo.png', drive: true, mimeType: 'image/png', size: 2048 } }, 'Alex', false);
+  assert.deepEqual(d.chat[0].attachment, { id: 'drive-file-1', name: 'photo.png', kind: 'image', drive: true, mimeType: 'image/png', size: 2048 });
+});
+
 test('chat mutations increment the chat revision but read acknowledgements do not', () => {
   const d = group();
   apply(d, { type: 'chat_send', text: 'Hello' }, 'Alex', false);

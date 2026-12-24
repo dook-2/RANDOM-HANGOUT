@@ -29,9 +29,9 @@ function foodTab(e) {
 
 function gamesTab(e) {
   return `<section class="panel"><h3>Record a winner</h3>${form('win_add', e.id, drop('game', 'Choose the game', data.games) + drop('winner', 'Choose the winner', data.members), 'Save winner')}
-  ${e.scores.map((s, i) => line(`${esc(s.game)}: ${esc(s.winner)}`, data.host || s.by === data.me ? del('win_del', e.id, i) : '')).join('') || '<p class="muted">No games recorded.</p>'}</section>
+  ${e.scores.map((s, i) => line(`${esc(s.game)}: ${esc(displayMemberName(s.winner))}`, data.host || s.by === data.me ? del('win_del', e.id, i) : '')).join('') || '<p class="muted">No games recorded.</p>'}</section>
   <section class="panel"><h3>Add a new game</h3>${form('game_add', e.id, input('label', 'Game name'), 'Add game')}</section>
-  <section class="panel"><h3>All-time leaderboard</h3>${Object.entries(wins()).sort((a, b) => b[1] - a[1]).map(([n, c]) => line(esc(n), c + ' wins')).join('') || '<p class="muted">No wins yet.</p>'}</section>`;
+  <section class="panel"><h3>All-time leaderboard</h3>${Object.entries(wins()).sort((a, b) => b[1] - a[1]).map(([n, c]) => line(esc(displayMemberName(n)), c + ' wins')).join('') || '<p class="muted">No wins yet.</p>'}</section>`;
 }
 
 function tasksTab(e) {
@@ -43,7 +43,7 @@ function tasksTab(e) {
 }
 
 function chatPage() {
-  return `<section class="panel"><h3>Group chat</h3><p class="muted">Tap Refresh to see new messages.</p>${(data.chat || []).map(p => {
+  return `<section class="panel"><h3>Group chat</h3><p class="muted">Messages update automatically while this conversation is open.</p>${(data.chat || []).map(p => {
     const mine = p.n === data.me, until = (p.at || 0) + 900000;
     return `<div class="msg${mine ? ' mine' : ''}"><strong>${esc(p.n)}</strong><div>${esc(p.text)}${p.edited ? ' <small>(edited)</small>' : ''}</div>
     <div style="display:flex;gap:6px;justify-content:flex-end">${mine && Date.now() < until ? `<details class="pen" data-until="${until}"><summary aria-label="Edit message" title="Edit message">✏️</summary>${form('chat_save', '', `<input type="hidden" name="ref" value="${p.id}"><input name="text" aria-label="Message" value="${esc(p.text)}" required>`, 'Save')}</details>` : ''}</div></div>`;

@@ -40,7 +40,7 @@ document.addEventListener('click', async ev => {
     const kind = b.dataset.manage;
     if (kind === 'switch') { auth = null; data = null; try { localStorage.removeItem('rh2'); } catch {} return login(); }
     if (kind === 'drive') return void (location.href = '/api/auth-v2?go=drive&g=' + encodeURIComponent(auth.gid));
-    if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/index-v2.html#join=' + encodeURIComponent(data.invite)).then(() => b.textContent = 'Copied');
+    if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/homepage#join=' + encodeURIComponent(data.invite)).then(() => b.textContent = 'Copied');
     if (kind === 'copycode') return navigator.clipboard.writeText(data.invite || '').then(() => b.textContent = 'Copied');
     const target = document.querySelector('#member-management-target')?.value || b.dataset.ref || '';
     if (['cohost_add', 'cohost_remove', 'transfer', 'remove'].includes(kind) && !target) { $('#msg').textContent = 'Choose a group member first.'; return; }
@@ -69,11 +69,18 @@ document.addEventListener('click', async ev => {
 const oldMembers = membersPage;
 membersPage = () => {
   const act = (kind, label) => `<button class="btn light small" data-manage="${kind}">${label}</button>`;
-  const invitePanel = data.host ? `<section class="panel invite-management"><h3>Invite people to ${esc(groupName())}</h3><p class="sub">Share the code or a link. Both open the same invitation.</p><div class="invite-code-display"><span>GROUP INVITATION CODE</span><strong>${esc(data.invite || 'Unavailable')}</strong><small>${data.inviteExpires ? 'Expires ' + new Date(data.inviteExpires).toLocaleDateString() : 'Invite expiry applies'}</small></div>${act('copycode', 'Copy code')} ${act('copy', 'Copy invite link')} ${act('newlink', 'Replace code')} ${act('drive', data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive')}</section>` : '';
   const targets = (data.members || []).filter(n => n !== data.me);
   const memberManagement = data.host ? `<section class="panel"><h3>Host-only member management</h3><p class="sub">Choose a member before changing their role or group access.</p>${targets.length ? `<div class="field"><label for="member-management-target">Group member</label><select id="member-management-target">${targets.map(n => `<option value="${esc(n)}">${esc(n)}${data.roles?.[n] === 'host' ? ' · Co-host' : ''}</option>`).join('')}</select></div><div class="formactions">${act('cohost_add', 'Make co-host')} ${act('cohost_remove', 'Remove co-host')} ${data.isOwner ? act('transfer', 'Transfer ownership') : ''} ${act('remove', 'Remove member')}</div>` : '<p class="muted">There are no other members to manage yet.</p>'}</section>` : '';
-  const settings = `<section class="panel"><h3>Group settings</h3><div style="margin-top:12px"><button class="btn danger small" data-manage="leave">Leave group</button></div></section>`;
-  return oldMembers() + invitePanel + memberManagement + settings + `<section class="panel">${act('switch', 'Switch group')}</section>`;
+  return oldMembers() + memberManagement;
+};
+
+const oldGroupSettings = groupSettingsPage;
+groupSettingsPage = () => {
+  const invitePanel = data.host ? `<section class="panel invite-management"><h3>Invitations</h3><p class="sub">Share a code or link. Previous invitations continue working until they expire.</p><div class="invite-code-display"><span>GROUP INVITATION CODE</span><strong>${esc(data.invite || 'Unavailable')}</strong><small>${data.inviteExpires ? 'Expires ' + new Date(data.inviteExpires).toLocaleDateString() : 'Invite expiry applies'}</small></div><div class="formactions"><button class="btn light small" data-manage="copycode">Copy code</button><button class="btn light small" data-manage="copy">Copy invite link</button><button class="btn light small" data-manage="newlink">Regenerate code</button></div></section><section class="panel"><h3>Google Drive</h3><p class="sub">Chat attachments are stored in this group’s Chat Media folder in the connected Drive.</p><button class="btn light small" data-manage="drive">${data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive'}</button></section>` : '';
+  const page = oldGroupSettings();
+  const marker = '<section class="panel"><h3>Group membership</h3>';
+  const at = page.indexOf(marker);
+  return at < 0 ? page + invitePanel : page.slice(0, at) + invitePanel + page.slice(at);
 };
 
 if (sessionStorage.getItem('rh2-join')) {
