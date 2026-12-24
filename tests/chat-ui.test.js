@@ -167,6 +167,7 @@ test('Drive attachments are group-scoped, capped at 10 MB and migrated only afte
   assert.match(api, /meta\.parents\?\.includes\(config\.folders\.chatMedia\)/);
   assert.match(api, /if \(!m\) return no\(403/);
   assert.match(api, /verifyChatUpload/);
+  assert.match(api, /verified\.mimeType !== match\[1\]/);
   assert.ok(api.includes('delete from hg2_img where gid = ${gid} and id = ${oldId}'));
   assert.match(auth, /drive\.file/);
 });

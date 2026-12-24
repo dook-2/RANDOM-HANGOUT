@@ -268,7 +268,7 @@ export default async function handler(req, res) {
             const uploaded = await helper.uploadChat(g.name, match[2], `chat-${attachment.id}-${str(attachment.name, 60) || 'image'}`, match[1]);
             const verified = await helper.verifyChatUpload(uploaded.id);
             const decodedSize = Math.floor(match[2].length * 3 / 4) - (match[2].endsWith('==') ? 2 : match[2].endsWith('=') ? 1 : 0);
-            if (!verified?.id || !verified.parents?.includes(config.folders.chatMedia) || Number(verified.size) !== decodedSize) continue;
+            if (!verified?.id || !verified.parents?.includes(config.folders.chatMedia) || Number(verified.size) !== decodedSize || verified.mimeType !== match[1]) continue;
             message.attachment = { id: verified.id, name: attachment.name || verified.name, kind: 'image', drive: true, mimeType: verified.mimeType, size: Number(verified.size) };
             migratedChatCount++;
             const usedElsewhere = d.events.some(event => [...(event.photos || []), ...(event.files || [])].some(item => item.id === attachment.id) || (event.pays || []).some(item => item.receipt === attachment.id));
