@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const pages = readFileSync(new URL('../pages.js', import.meta.url), 'utf8');
 const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
 const ui = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
+const v2 = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
 
 test('group chat renders a messenger-style conversation header and member count', () => {
   assert.match(pages, /chat-header/);
@@ -162,7 +163,10 @@ test('profile editor consolidates username, allergies and avatar behind Edit pro
   assert.match(pages, /data-profile-edit/);
   assert.match(pages, /profile-edit-form/);
   assert.match(pages, /data-type="profile_update"/);
-  assert.match(pages, /Allergies and food preferences/);
+  assert.match(pages, /line\('Allergies'/);
+  assert.match(pages, /line\('Food preferences'/);
+  assert.match(pages, /Unsorted previous food note/);
+  assert.match(pages, /legacyFoodNoteReviewed/);
 });
 
 test('group members and group settings are separate navigation destinations', () => {
@@ -180,6 +184,29 @@ test('content pages do not show group workspace or group tools eyebrow headings'
   const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
   assert.doesNotMatch(index, /class="eyebrow">GROUP WORKSPACE/);
   assert.doesNotMatch(index, /class="eyebrow">GROUP TOOLS/);
-  assert.match(index, /class="navlabel">GROUP WORKSPACE/);
-  assert.match(index, /class="navlabel">GROUP TOOLS/);
+  assert.doesNotMatch(index, /class="navlabel">GROUP WORKSPACE/);
+  assert.doesNotMatch(index, /class="navlabel">GROUP TOOLS/);
+});
+
+
+test('members appear once, with host-only role controls in a separate section', () => {
+  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.match(index, /foodNotesFor\(n\)/);
+  assert.match(index, /foodNotesFor\(r\.n\)/);
+  assert.match(index, /Event-specific food note/);
+  assert.match(v2, /Host-only member management/);
+  assert.match(v2, /cohost_add/);
+  assert.match(v2, /cohost_remove/);
+  assert.match(v2, /Transfer ownership/);
+  assert.doesNotMatch(v2, /data\.members\.map\(n => line/);
+});
+
+test('group quote and tagline are removed from the interface', () => {
+  const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(index, /groupQuoteFooter|Your people\. Your plans\. Your memories\./);
+  assert.doesNotMatch(v2, /group_quote|Homepage quote/);
+  assert.doesNotMatch(ui, /data\?\.quote|groupQuoteFooter/);
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /hasOwnProperty\.call\(d, 'quote'\)/);
+  assert.match(api, /delete d\.quote/);
 });

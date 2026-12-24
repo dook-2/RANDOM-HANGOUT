@@ -9,10 +9,10 @@ login = async () => {
   const box = html => $('#app').innerHTML = `<div class="login">${html}</div>`;
   let code = '';
   try { code = sessionStorage.getItem('rh2-join') || ''; } catch {}
-  if (me.status === 401) return void ($('#app').innerHTML = `<div class="login welcome-login" style="max-width:820px"><div class="welcome-hero"><span class="welcome-kicker">🎲 YOUR GROUP, YOUR KIND OF FUN</span><h2>Plan hangouts without the group-chat chaos</h2><p>Bring everyone together to plan, contribute and make memories.</p></div><div class="field invite-prefill-field"><label for="rh-invite-before-signin">Invitation code <span class="muted">(optional)</span></label><input id="rh-invite-before-signin" type="text" maxlength="24" autocomplete="off" placeholder="HANG-ABCDE-FGHIJ" value="${esc(code)}"><small>Got a code? Enter it here, or open your invitation link and we’ll fill it in.</small></div><p><a class="btn primary google-signin" href="/api/auth-v2?go=login" data-google-login>Continue with Google</a></p><div class="welcome-features"><div class="panel"><h3>🗓️ Plan</h3><p>RSVPs, tasks and who brings what.</p></div><div class="panel"><h3>💸 Split</h3><p>Contributions, receipts and expenses.</p></div><div class="panel"><h3>🎉 Play</h3><p>Record winners and climb the leaderboard.</p></div></div><p class="muted">Create a group or join friends after signing in.</p><p><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div>`);
+  if (me.status === 401) return void ($('#app').innerHTML = `<div class="login welcome-login" style="max-width:820px"><div class="welcome-hero"><span class="welcome-kicker">🎲 YOUR GROUP, YOUR KIND OF FUN</span><h2>Plan hangouts without the group-chat chaos</h2><p>Bring everyone together to plan, contribute and make memories.</p></div><div class="field invite-prefill-field"><label for="rh-invite-before-signin">Invitation code <span class="muted">(optional)</span></label><input id="rh-invite-before-signin" type="text" maxlength="64" autocomplete="off" placeholder="bowling-chess-darts-47" value="${esc(code)}"><small>Got a code? Enter it here, or open your invitation link and we’ll fill it in.</small></div><p><a class="btn primary google-signin" href="/api/auth-v2?go=login" data-google-login>Continue with Google</a></p><div class="welcome-features"><div class="panel"><h3>🗓️ Plan</h3><p>RSVPs, tasks and who brings what.</p></div><div class="panel"><h3>💸 Split</h3><p>Contributions, receipts and expenses.</p></div><div class="panel"><h3>🎉 Play</h3><p>Record winners and climb the leaderboard.</p></div></div><p class="muted">Create a group or join friends after signing in.</p><p><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div>`);
   if (me.error) return box(`<p>${esc(me.error)}</p>`);
   box(`<h2>Welcome back</h2><h3>My groups</h3>${me.groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
-  <form data-group-form="join"><div class="field"><label for="join-invite-code">Invitation code or link</label><input id="join-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="HANG-ABCDE-FGHIJ" value="${esc(code)}" required></div>${input('username', 'Your username in this group')}<button class="btn primary">Join group</button></form>
+  <form data-group-form="join"><div class="field"><label for="join-invite-code">Invitation code or link</label><input id="join-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="bowling-chess-darts-47" value="${esc(code)}" required></div>${input('username', 'Your username in this group')}<button class="btn primary">Join group</button></form>
   <form data-group-form="create">${input('label', 'New group name')}${input('username', 'Your username in this group')}<button class="btn light">Create group</button></form>
   <p><a href="/api/auth-v2?go=logout">Sign out of Google</a></p>`);
   if (code) $('[data-group-form=join] input').value = code;
@@ -42,7 +42,10 @@ document.addEventListener('click', async ev => {
     if (kind === 'drive') return void (location.href = '/api/auth-v2?go=drive&g=' + encodeURIComponent(auth.gid));
     if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/index-v2.html#join=' + encodeURIComponent(data.invite)).then(() => b.textContent = 'Copied');
     if (kind === 'copycode') return navigator.clipboard.writeText(data.invite || '').then(() => b.textContent = 'Copied');
-    if (kind === 'transfer' && !confirm('Transfer group ownership to ' + b.dataset.ref + '? They will become the group owner.')) return;
+    const target = document.querySelector('#member-management-target')?.value || b.dataset.ref || '';
+    if (['cohost_add', 'cohost_remove', 'transfer', 'remove'].includes(kind) && !target) { $('#msg').textContent = 'Choose a group member first.'; return; }
+    if (kind === 'transfer' && !confirm('Transfer group ownership to ' + target + '? They will become the group owner. This cannot be undone.')) return;
+    if (kind === 'remove' && !confirm('Remove ' + target + ' from this group?')) return;
     if (kind === 'leave') {
       if (!confirm('Leave this group? You will lose access to its events and shared content.')) return;
       const out = await post({ type: 'leave', gid: auth.gid, confirm: 'LEAVE' });
@@ -58,22 +61,19 @@ document.addEventListener('click', async ev => {
       auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
       location.href = '/homepage'; return;
     }
-    if (kind === 'remove' && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to remove'; return; }
-    const out = await post({ type: kind, gid: auth.gid, ref: b.dataset.ref });
+    const out = await post({ type: kind, gid: auth.gid, ref: target, ...(kind === 'transfer' ? { confirm: 'TRANSFER' } : {}) });
     if (out.error) $('#msg').textContent = out.error; else request({ type: 'load' });
   }
 }, true);
 
 const oldMembers = membersPage;
 membersPage = () => {
-  const act = (kind, label, ref = '') => `<button class="btn light small" data-manage="${kind}" data-ref="${esc(ref)}">${label}</button>`;
-  const manage = data.host ? `<section class="panel invite-management"><h3>Invite people to ${esc(groupName())}</h3><p class="sub">Share the code or a link. Both take invitees to the same group.</p><div class="invite-code-display"><span>GROUP INVITATION CODE</span><strong>${esc(data.invite || 'Unavailable')}</strong><small>${data.inviteExpires ? 'Expires ' + new Date(data.inviteExpires).toLocaleDateString() : 'Invite expiry applies'}</small></div>${act('copycode', 'Copy code')} ${act('copy', 'Copy invite link')} ${act('newlink', 'Regenerate code')} ${act('drive', data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive')}
-  ${data.members.map(n => line(`<strong>${esc(n)}</strong>`, `<span>${data.isOwner && n !== data.me ? act('transfer', 'Transfer ownership', n) + ' ' : ''}${n !== data.me ? act('role', data.roles[n] === 'host' ? 'Make member' : 'Make co-host', n) + ' ' + act('remove', 'Remove', n) : ''}</span>`)).join('')}</section>` : '';
-  const settings = `<section class="panel"><h3>Group settings</h3>${data.host
-    ? form('group_quote', '', `<div class="field"><label>Homepage quote (shown on other screens in the footer)</label><textarea name="quote" maxlength="240" placeholder="A short line that captures your group…">${esc(data.quote || '')}</textarea></div>`, 'Save quote')
-    : (data.quote ? `<p class="muted">${esc(data.quote)}</p>` : '<p class="muted">No group quote has been set.</p>')}
-    <div style="margin-top:12px"><button class="btn danger small" data-manage="leave">Leave group</button></div></section>`;
-  return oldMembers().replace(/<button[^>]*data-type="pin_reset"[^>]*>[^<]*<\/button>/g, '') + manage + settings + `<section class="panel">${act('switch', 'Switch group')}</section>`;
+  const act = (kind, label) => `<button class="btn light small" data-manage="${kind}">${label}</button>`;
+  const invitePanel = data.host ? `<section class="panel invite-management"><h3>Invite people to ${esc(groupName())}</h3><p class="sub">Share the code or a link. Both open the same invitation.</p><div class="invite-code-display"><span>GROUP INVITATION CODE</span><strong>${esc(data.invite || 'Unavailable')}</strong><small>${data.inviteExpires ? 'Expires ' + new Date(data.inviteExpires).toLocaleDateString() : 'Invite expiry applies'}</small></div>${act('copycode', 'Copy code')} ${act('copy', 'Copy invite link')} ${act('newlink', 'Replace code')} ${act('drive', data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive')}</section>` : '';
+  const targets = (data.members || []).filter(n => n !== data.me);
+  const memberManagement = data.host ? `<section class="panel"><h3>Host-only member management</h3><p class="sub">Choose a member before changing their role or group access.</p>${targets.length ? `<div class="field"><label for="member-management-target">Group member</label><select id="member-management-target">${targets.map(n => `<option value="${esc(n)}">${esc(n)}${data.roles?.[n] === 'host' ? ' · Co-host' : ''}</option>`).join('')}</select></div><div class="formactions">${act('cohost_add', 'Make co-host')} ${act('cohost_remove', 'Remove co-host')} ${data.isOwner ? act('transfer', 'Transfer ownership') : ''} ${act('remove', 'Remove member')}</div>` : '<p class="muted">There are no other members to manage yet.</p>'}</section>` : '';
+  const settings = `<section class="panel"><h3>Group settings</h3><div style="margin-top:12px"><button class="btn danger small" data-manage="leave">Leave group</button></div></section>`;
+  return oldMembers() + invitePanel + memberManagement + settings + `<section class="panel">${act('switch', 'Switch group')}</section>`;
 };
 
 if (sessionStorage.getItem('rh2-join')) {

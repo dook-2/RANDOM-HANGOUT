@@ -61,11 +61,6 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
     const member = d.members['u:' + String(b.ref).toLowerCase()] || fail('Member not found.');
     member.secret = ''; return;
   }
-  if (b.type === 'group_quote') {
-    if (!host) fail('Only hosts can update the group quote.');
-    d.quote = str(b.quote, 240);
-    return;
-  }
   if (['chat_send', 'chat_save'].includes(b.type)) {
     const chat = chatOf(d), text = str(b.text, 300);
     if (b.type === 'chat_send') {
@@ -116,7 +111,9 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
     return;
   }
   if (b.type === 'profile') {
-    (d.profiles ??= {})[me] = { avatar: str(b.avatar, 4), diet: str(b.diet, 120) }; return;
+    const profile = { ...(d.profiles?.[me] || {}), avatar: str(b.avatar, 4), allergies: str(b.allergies, 200), foodPreferences: str(b.foodPreferences, 200) };
+    if (b.legacyFoodNoteReviewed === 'yes') delete profile.diet;
+    (d.profiles ??= {})[me] = profile; return;
   }
   if (b.type === 'seen') { delete d.alerts?.['u:' + me.toLowerCase()]; return; }
   const needHost = () => host || fail('Only hosts can do that.');

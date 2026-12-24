@@ -20,13 +20,27 @@ function boardPage() {
     + rows.map((r, i) => line(`<strong>${r.wins ? ['🥇', '🥈', '🥉'][i] || i + 1 + '.' : ''} ${avatar(r.n)} ${esc(r.n)}</strong>`, `<span><span class="pill">${r.wins} wins</span> <span class="pill">${r.attended} attended</span></span>`)).join('') + '</section>';
 }
 
+const foodNotesFor = n => {
+  const p = data.profiles?.[n] || {};
+  return [
+    'Allergies: ' + (p.allergies || 'Not provided'),
+    'Food preferences: ' + (p.foodPreferences || 'Not provided'),
+    ...(p.diet ? ['Unsorted previous food note: ' + p.diet] : [])
+  ].map(esc).join(' · ');
+};
+
 function profilePage() {
   const mine = data.profiles?.[data.me] || {}, s = statsFor(data.me, '');
+  const legacy = mine.diet ? '<div class="legacy-food-note"><strong>Unsorted previous food note</strong><p>' + esc(mine.diet) + '</p><small>This older combined note has not been classified. Review it and move each detail into the correct field; nothing has been assumed to be an allergy.</small></div>' : '';
   return '<div class="head"><div><h2>My profile</h2><p class="sub">Your personal details shared with this group.</p></div><button type="button" class="btn primary small" data-profile-edit>✎ Edit profile</button></div>'
     + '<section class="panel"><strong>' + avatar(data.me) + ' ' + esc(data.me) + '</strong>' + line('Username', '<strong>' + esc(data.me) + '</strong>')
-    + line('Allergies and food preferences', '<strong>' + esc(mine.diet || 'Not provided') + '</strong>') + line('Events attended', s.attended) + line('Game wins', s.wins)
+    + line('Allergies', '<strong>' + esc(mine.allergies || 'Not provided') + '</strong>')
+    + line('Food preferences', '<strong>' + esc(mine.foodPreferences || 'Not provided') + '</strong>') + legacy
+    + line('Events attended', s.attended) + line('Game wins', s.wins)
     + '<form data-type="profile_update" data-id="" id="profile-edit-form" hidden><div class="field"><label for="profile-username">Username</label><input id="profile-username" name="label" value="' + esc(data.me) + '" minlength="2" maxlength="24" required></div>'
-    + '<div class="field"><label for="profile-diet">Allergies and food preferences</label><input id="profile-diet" name="diet" value="' + esc(mine.diet || '') + '" maxlength="120"></div>'
+    + '<div class="field"><label for="profile-allergies">Allergies</label><textarea id="profile-allergies" name="allergies" maxlength="200" placeholder="List food allergies, or leave blank">' + esc(mine.allergies || '') + '</textarea></div>'
+    + '<div class="field"><label for="profile-food-preferences">Food preferences</label><textarea id="profile-food-preferences" name="foodPreferences" maxlength="200" placeholder="Dietary preferences, foods you avoid, or preferences">' + esc(mine.foodPreferences || '') + '</textarea></div>'
+    + (mine.diet ? '<div class="field legacy-food-note"><label><input type="checkbox" name="legacyFoodNoteReviewed" value="yes"> I have reviewed and sorted the old combined note above. Clear the unsorted note after saving.</label></div>' : '')
     + '<div class="field"><label for="profile-avatar">Avatar</label><select id="profile-avatar" name="avatar">' + options(AVATARS, mine.avatar) + '</select></div>'
     + '<div class="formactions"><button class="btn primary" type="submit">Save profile</button><button class="btn light" type="button" data-profile-cancel>Cancel</button></div></form></section>';
 }
