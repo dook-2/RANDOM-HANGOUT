@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 // Game and activity vocabulary. Keep this list at 100+ unique, URL-safe words.
 export const GAME_WORDS = [
   'arcade','badminton','bingo','bocce','bowling','bridge','checkers','chess','clue','cornhole',
-  'cricket','croquet',' darts','darts','domino','foosball','football','frisbee','golf','handball',
+  'cricket','croquet','darts','domino','foosball','football','frisbee','golf','handball',
   'hockey','jenga','jigsaw','kabaddi','keno','kickball','lacrosse','ludo','mahjong','marbles',
   'monopoly','netball','paddle','pictionary','pingpong','poker','pool','puzzles','racing','racket',
   'riddles','rugby','scrabble','skating','skiing','snooker','soccer','solitaire','squash','tag',
