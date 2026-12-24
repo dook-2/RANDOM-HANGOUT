@@ -125,9 +125,9 @@ export default async function handler(req, res) {
       try { requireHost(m.role); } catch (err) { return no(403, err.message); }
       if (b.type === 'newlink') {
         const [current] = await sql`select invite, invite_code_hash, expires from hg2_groups where id = ${gid}`;
-        if (current?.invite && current.expires > new Date()) {
-          await sql`insert into hg2_invite_history (gid, token_hash, expires) values (${gid}, ${inviteHash(current.invite)}, ${current.expires}) on conflict do nothing`;
-          if (current.invite_code_hash) await sql`insert into hg2_invite_history (gid, token_hash, expires) values (${gid}, ${current.invite_code_hash}, ${current.expires}) on conflict do nothing`;
+        if (current?.invite) {
+          await sql`insert into hg2_invite_history (gid, token_hash, expires) select ${gid}, ${inviteHash(current.invite)}, expires from hg2_groups where id = ${gid} and expires > now() on conflict do nothing`;
+          if (current.invite_code_hash) await sql`insert into hg2_invite_history (gid, token_hash, expires) select ${gid}, ${current.invite_code_hash}, expires from hg2_groups where id = ${gid} and expires > now() on conflict do nothing`;
         }
         const code = invite(), linkToken = legacyInvite();
         await sql`update hg2_groups set invite = ${linkToken}, invite_code_hash = ${inviteHash(code)}, invite_code_secret = ${seal({ code })}, expires = now() + interval '14 days' where id = ${gid}`;
