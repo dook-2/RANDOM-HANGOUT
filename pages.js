@@ -1,7 +1,7 @@
 let boardGame = '', boardYear = '';
 const AVATARS = ['🎲', '🎉', '🍕', '🦊', '🐼', '🦁', '🎧', '⚽', '🌴', '🃏'];
 const avatar = n => data.profiles?.[n]?.avatar || '🙂';
-const displayMemberName = value => String(value).replace(/(^|[\s'-])([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
+const displayMemberName = value => String(value).toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
 const options = (list, now, all) => (all ? `<option value="">${all}</option>` : '') + list.map(x => `<option ${String(x) === now ? 'selected' : ''}>${esc(x)}</option>`).join('');
 const heading = (title, sub) => `<div class="head"><div><h2>${title}</h2><p class="sub">${sub}</p></div></div>`;
 

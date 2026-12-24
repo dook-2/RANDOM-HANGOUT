@@ -29,7 +29,7 @@ export async function drive(config) {
     async startChatUpload(groupName, fileName, mime, size) {
       const root = await folder('root', `The Random Hangout - ${groupName}`);
       const target = await folder('chatMedia', 'Chat Media', root);
-      const r = await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) }, body: JSON.stringify({ name: fileName, parents: [target] }) });
+      const r = await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size), Origin: new URL(String(process.env.APP_URL).trim()).origin }, body: JSON.stringify({ name: fileName, parents: [target] }) });
       const uploadUrl = r.headers.get('Location');
       if (!uploadUrl) throw new Error('Google Drive did not create an upload session. Reconnect Drive and try again.');
       return { uploadUrl, folderId: target };

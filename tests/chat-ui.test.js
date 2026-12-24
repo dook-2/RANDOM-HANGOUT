@@ -178,20 +178,25 @@ test('group settings contain invitations and Drive while membership controls sta
   assert.doesNotMatch(memberPage, /invite-management|data-manage="drive"|data-manage="switch"/);
   assert.match(groupSettings, /invite-management/);
   assert.match(groupSettings, /data-manage="drive"/);
+  assert.doesNotMatch(groupSettings.slice(0, groupSettings.indexOf('const oldGroupSettings')), /invite-management/);
   const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
   assert.match(index, /Group membership/);
-  assert.match(index, /data-switch-groups[\\s\\S]*data-leave-group/);
+  assert.ok(index.indexOf('data-switch-groups') >= 0 && index.indexOf('data-leave-group') > index.indexOf('data-switch-groups'));
 });
 
 test('invite links use /homepage and spending is rendered only in Budget', () => {
   const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
   const uiSource = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
-  assert.match(v2, /\\/homepage#join=/);
-  assert.match(index, /\\/homepage#join=/);
-  assert.doesNotMatch(index, /money\\(s\\.spent\\)|money\\(spent\\)|Recorded expenses/);
-  assert.doesNotMatch(uiSource, /querySelectorAll\('#app \\.stat'\).*remove/);
+  assert.ok(v2.includes("'/homepage#join='"));
+  assert.ok(index.includes("'/homepage#join='"));
+  assert.doesNotMatch(index, /money\(s\.spent\)|money\(spent\)|Recorded expenses/);
+  assert.doesNotMatch(uiSource, /querySelectorAll\('#app \.stat'\).*remove/);
   assert.doesNotMatch(index, /data-action="refresh"/);
   assert.doesNotMatch(index, /A future home for random activity ideas/);
+  const games = readFileSync(new URL('../people.js', import.meta.url), 'utf8');
+  assert.match(games, /displayMemberName\(s\.winner\)/);
+  assert.match(games, /displayMemberName\(n\)/);
+  assert.doesNotMatch(games, /Tap Refresh/);
 });
 
 test('dashboard planning pulse no longer shows the source-record tag', () => {

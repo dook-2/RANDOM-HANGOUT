@@ -209,7 +209,7 @@ export default async function handler(req, res) {
       if (b.type === 'img') {
         if (!photo && !pay && !chatAttachment) return no(404, 'Image not found.');
         if (pay && !host && pay.n !== name) return no(403, 'Only the host can view that receipt.');
-        if (chatAttachment?.attachment?.drive) return res.json({ img: await (await useDrive()).get(b.ref, chatAttachment.attachment.mimeType) });
+        if (chatAttachment?.attachment?.drive) return no(413, 'Use the chunked chat attachment endpoint.');
         if ((pay || photo)?.drive) return res.json({ img: await (await useDrive()).get(b.ref) });
         const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${b.ref}`;
         return res.json({ img: row?.data });
