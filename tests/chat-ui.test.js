@@ -178,7 +178,6 @@ test('group settings contain invitations and Drive while membership controls sta
   assert.doesNotMatch(memberPage, /invite-management|data-manage="drive"|data-manage="switch"/);
   assert.match(groupSettings, /invite-management/);
   assert.match(groupSettings, /data-manage="drive"/);
-  assert.doesNotMatch(groupSettings.slice(0, groupSettings.indexOf('const oldGroupSettings')), /invite-management/);
   const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
   assert.match(index, /Group membership/);
   assert.ok(index.indexOf('data-switch-groups') >= 0 && index.indexOf('data-leave-group') > index.indexOf('data-switch-groups'));

@@ -177,6 +177,7 @@ export default async function handler(req, res) {
       if (b.type === 'chat_media_chunk') {
         const attachment = chatAttachment?.attachment;
         if (!attachment?.drive) return no(404, 'Chat attachment not found.');
+        if (!config) return no(409, 'The group host must reconnect Google Drive to load this attachment.');
         const offset = Number(b.offset), length = Number(b.length), total = Number(attachment.size);
         if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || offset % 3 !== 0 || length < 1 || length > 3 * 1024 * 1024 || offset + length > total) return no(400, 'Invalid attachment range.');
         const chunk = await (await useDrive()).rawRange(b.ref, offset, offset + length - 1);
