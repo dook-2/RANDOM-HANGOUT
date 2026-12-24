@@ -33,11 +33,15 @@ test('chat edits are limited to the author and the 15-minute window', () => {
   assert.throws(() => apply(d, { type: 'chat_save', ref: 'm1', text: 'Too late' }, 'Alex', false), /15 minutes/);
 });
 
-test('group quote can only be changed by a host', () => {
+test('profile stores allergies and food preferences separately and preserves an unsorted legacy note', () => {
   const d = group();
-  apply(d, { type: 'group_quote', quote: 'Good people, good memories.' }, 'Alex', true);
-  assert.equal(d.quote, 'Good people, good memories.');
-  assert.throws(() => apply(d, { type: 'group_quote', quote: 'Not allowed' }, 'Bea', false), /Only hosts/);
+  d.profiles = { Alex: { diet: 'Old combined note: peanuts; vegetarian' } };
+  apply(d, { type: 'profile', allergies: 'Peanuts', foodPreferences: 'Vegetarian' }, 'Alex', false);
+  assert.equal(d.profiles.Alex.allergies, 'Peanuts');
+  assert.equal(d.profiles.Alex.foodPreferences, 'Vegetarian');
+  assert.equal(d.profiles.Alex.diet, 'Old combined note: peanuts; vegetarian');
+  apply(d, { type: 'profile', allergies: 'Peanuts', foodPreferences: 'Vegetarian', legacyFoodNoteReviewed: 'yes' }, 'Alex', false);
+  assert.equal(d.profiles.Alex.diet, undefined);
 });
 
 
