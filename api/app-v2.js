@@ -187,7 +187,7 @@ export default async function handler(req, res) {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
         const size = Number(b.size), mime = str(b.mime, 80), fileName = str(b.name, 100) || 'Chat image';
         if (!Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) return no(413, 'Chat attachments must be 10 MB or smaller.');
-        if (!/^image\/(jpeg|png|gif|webp|avif)$/i.test(mime)) return no(415, 'Choose a supported image: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC or HEIF.');
+        if (!/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) return no(415, 'Choose a supported image: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC or HEIF.');
         const upload = await (await useDrive()).startChatUpload(g.name, fileName, mime, size);
         if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
         return res.json({ uploadUrl: upload.uploadUrl });
@@ -195,7 +195,7 @@ export default async function handler(req, res) {
       if (b.type === 'chat_media_finish') {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
         const fileId = str(b.fileId, 200), mime = str(b.mime, 80), size = Number(b.size);
-        if (!fileId || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024 || !/^image\/(jpeg|png|gif|webp|avif)$/i.test(mime)) return no(400, 'Invalid chat attachment metadata or unsupported image format.');
+        if (!fileId || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024 || !/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) return no(400, 'Invalid chat attachment metadata or unsupported image format.');
         const meta = await (await useDrive()).verifyChatUpload(fileId);
         if (!meta || !meta.parents?.includes(config.folders.chatMedia) || Number(meta.size) !== size || meta.mimeType !== mime) return no(400, 'The uploaded file could not be verified in this group’s Chat Media folder.');
         verifiedChatUpload = true;
