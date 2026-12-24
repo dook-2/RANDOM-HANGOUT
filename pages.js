@@ -104,7 +104,7 @@ function chatPage() {
       ${mine ? '<span class="chat-avatar-spacer" aria-hidden="true"></span>' : ''}
     </div>`;
   }).join('');
-  const attachmentControl = data.hasDrive ? '<label class="chat-attach-btn" title="Attach an image">＋<input type="file" id="chat-attachment" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" aria-label="Attach an image"></label>' : '<button type="button" class="chat-attach-btn" disabled aria-label="Attachments unavailable">＋</button>';
+  const attachmentControl = data.hasDrive ? '<label class="chat-attach-btn" title="Attach an image">＋<input type="file" id="chat-attachment" accept="image/*" aria-label="Attach an image"></label>' : '<button type="button" class="chat-attach-btn" disabled aria-label="Attachments unavailable">＋</button>';
   const driveNotice = !data.hasDrive ? `<p class="chat-drive-notice">Attachments are disabled until the group host connects Google Drive.${data.host ? ' <button type="button" class="btn light small" data-manage="drive">Connect Google Drive</button>' : ' Ask the host to connect it in Group settings.'}</p>` : '';
   return `<section class="chat-shell">
     <header class="chat-header">
@@ -234,16 +234,19 @@ document.addEventListener('submit', async ev => {
   ev.preventDefault(); ev.stopImmediatePropagation();
   if (file.size > 10 * 1024 * 1024) { $('#msg').textContent = 'Choose an image that is 10 MB or smaller.'; return; }
   if (!data.hasDrive) { $('#msg').textContent = 'The group host must connect Google Drive before attachments can be uploaded.'; return; }
-  if (!/^image\/(jpeg|png|gif|webp|avif)$/i.test(file.type)) { $('#msg').textContent = 'Choose a supported image (JPEG, PNG, GIF, WebP or AVIF).'; return; }
+  const extension = file.name.split('.').pop().toLowerCase();
+  const mimeByExtension = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif' };
+  const mime = file.type || mimeByExtension[extension];
+  if (!mime || !/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) { $('#msg').textContent = 'Supported formats: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC and HEIF.'; return; }
   try {
     const payload = Object.fromEntries(new FormData(formEl)); delete payload['chat-attachment'];
-    const session = await api({ type: 'chat_media_start', name: file.name, mime: file.type, size: file.size });
+    const session = await api({ type: 'chat_media_start', name: file.name, mime, size: file.size });
     if (!session.uploadUrl) throw new Error(session.error || 'Could not start the Google Drive upload.');
-    const uploaded = await fetch(session.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+    const uploaded = await fetch(session.uploadUrl, { method: 'PUT', headers: { 'Content-Type': mime }, body: file });
     if (!uploaded.ok) throw new Error('Google Drive could not receive the attachment. Reconnect Drive and try again.');
     const result = await uploaded.json();
     if (!result.id) throw new Error('Google Drive did not confirm the uploaded file.');
-    chatReplyTo = ''; await request({ ...payload, type: 'chat_media_finish', fileId: result.id, name: file.name, mime: file.type, size: file.size });
+    chatReplyTo = ''; await request({ ...payload, type: 'chat_media_finish', fileId: result.id, name: file.name, mime, size: file.size });
   } catch (error) { $('#msg').textContent = error.message || 'That image could not be uploaded. Try again.'; }
 }, true);
 document.addEventListener('submit', ev => {
