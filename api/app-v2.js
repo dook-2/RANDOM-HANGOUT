@@ -154,6 +154,10 @@ export default async function handler(req, res) {
     }
 
     for (let attempt = 0; attempt < 5; attempt++) {
+      if (b.type === 'change_check') {
+        const [revision] = await sql`select v, data->'alerts' as alerts from hg2_groups where id = ${gid}`;
+        return res.json({ unchanged: Number(b.since) === Number(revision.v), groupRevision: Number(revision.v), alerts: revision.alerts?.['u:' + name.toLowerCase()] || [] });
+      }
       const [g] = await sql`select name, data, v, invite, expires, invite_code_secret, drive, owner from hg2_groups where id = ${gid}`;
       const d = g.data;
       if (Object.prototype.hasOwnProperty.call(d, 'quote')) {
@@ -169,9 +173,35 @@ export default async function handler(req, res) {
       const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
       const pay = d.events.flatMap(e => e.pays || []).find(p => p.receipt === b.ref);
       const chatAttachment = chatOf(d).find(p => p.attachment?.id === b.ref);
+      let verifiedChatUpload = false;
+      if (b.type === 'chat_media_start') {
+        if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
+        const size = Number(b.size), mime = str(b.mime, 80), fileName = str(b.name, 100) || 'Chat image';
+        if (!Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) return no(413, 'Chat attachments must be 10 MB or smaller.');
+        if (!/^image\\/(jpeg|png|gif|webp|avif)$/i.test(mime)) return no(415, 'Choose a supported image (JPEG, PNG, GIF, WebP or AVIF).');
+        const upload = await (await useDrive()).startChatUpload(g.name, fileName, mime, size);
+        if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
+        return res.json({ uploadUrl: upload.uploadUrl });
+      }
+      if (b.type === 'chat_media_finish') {
+        if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
+        const fileId = str(b.fileId, 200), mime = str(b.mime, 80), size = Number(b.size);
+        if (!fileId || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024 || !/^image\\/(jpeg|png|gif|webp|avif)$/i.test(mime)) return no(400, 'Invalid chat attachment metadata.');
+        const meta = await (await useDrive()).verifyChatUpload(fileId);
+        if (!meta || !meta.parents?.includes(config.folders.chatMedia) || Number(meta.size) !== size || meta.mimeType !== mime) return no(400, 'The uploaded file could not be verified in this group’s Chat Media folder.');
+        verifiedChatUpload = true;
+        b.type = 'chat_send';
+        b.attachment = { id: fileId, name: str(b.name, 100) || meta.name || 'Chat image', mimeType: mime, size, drive: true };
+      }
+      if (b.type === 'chat_send' && b.attachment?.id && !verifiedChatUpload) return no(403, 'Chat attachments must be verified in the group’s Chat Media folder.');
+      if (b.type === 'chat_media_migrate') {
+        if (!host) return no(403, 'Only a host can migrate existing chat attachments.');
+        if (!config) return no(409, 'Connect Google Drive before migrating existing chat attachments.');
+      }
       if (b.type === 'img') {
         if (!photo && !pay && !chatAttachment) return no(404, 'Image not found.');
         if (pay && !host && pay.n !== name) return no(403, 'Only the host can view that receipt.');
+        if (chatAttachment?.attachment?.drive) return res.json({ img: await (await useDrive()).get(b.ref, chatAttachment.attachment.mimeType) });
         if ((pay || photo)?.drive) return res.json({ img: await (await useDrive()).get(b.ref) });
         const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${b.ref}`;
         return res.json({ img: row?.data });
@@ -215,6 +245,29 @@ export default async function handler(req, res) {
         await sql`update hg2_members set name = ${next} where gid = ${gid} and sub = ${me.sub}`;
         return res.json({ done: true });
       }
+      const migratedChatRows = [];
+      let migratedChatCount = 0;
+      if (b.type === 'chat_media_migrate') {
+        const helper = await useDrive();
+        for (const message of chatOf(d)) {
+          const attachment = message.attachment;
+          if (!attachment?.id || attachment.drive) continue;
+          const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${attachment.id}`;
+          const match = row?.data && /^data:(image\\/[\\w.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(row.data);
+          if (!match) continue;
+          try {
+            const uploaded = await helper.uploadChat(g.name, match[2], `chat-${attachment.id}-${str(attachment.name, 60) || 'image'}`, match[1]);
+            const verified = await helper.verifyChatUpload(uploaded.id);
+            const decodedSize = Math.floor(match[2].length * 3 / 4) - (match[2].endsWith('==') ? 2 : match[2].endsWith('=') ? 1 : 0);
+            if (!verified?.id || !verified.parents?.includes(config.folders.chatMedia) || Number(verified.size) !== decodedSize) continue;
+            message.attachment = { id: verified.id, name: attachment.name || verified.name, kind: 'image', drive: true, mimeType: verified.mimeType, size: Number(verified.size) };
+            migratedChatCount++;
+            const usedElsewhere = d.events.some(event => [...(event.photos || []), ...(event.files || [])].some(item => item.id === attachment.id) || (event.pays || []).some(item => item.receipt === attachment.id));
+            if (!usedElsewhere) migratedChatRows.push(attachment.id);
+          } catch { /* Keep the database copy if an upload or verification fails. */ }
+        }
+        if (migratedChatCount) d.chatRevision = (Number(d.chatRevision) || 0) + 1;
+      }
       const before = snapshot(d);
       const keep = async (e, img, kind) => {
         if (!img.startsWith('data:image/jpeg;base64,') || img.length > 900000) throw new Error('That image is too large or not supported.');
@@ -226,15 +279,7 @@ export default async function handler(req, res) {
         return { id, drive: false };
       };
       const e = d.events.find(x => x.id === b.id);
-      if (b.type === 'chat_send' && b.img) {
-        const img = String(b.img || '');
-        if (!img.startsWith('data:image/jpeg;base64,') || img.length > 900000) throw new Error('That chat image is too large or not supported.');
-        const [{ n }] = await sql`select count(*)::int as n from hg2_img where gid = ${gid}`;
-        if (n >= 100) throw new Error('Group image storage is full. A host can connect Google Drive.');
-        const attachmentId = createHash('sha256').update(img).digest('hex').slice(0, 24);
-        await sql`insert into hg2_img values (${gid}, ${attachmentId}, ${img}) on conflict do nothing`;
-        b.attachment = { id: attachmentId, name: str(b.attachmentName, 100) || 'Image' };
-      }
+      if (b.type === 'chat_send' && b.img) throw new Error('Chat attachments must be uploaded directly to the group’s connected Google Drive.');
       if (b.type === 'upload') {
         if (!e) throw new Error('That event no longer exists.');
         const saved = await keep(e, String(b.img || ''), 'Photo');
@@ -261,11 +306,13 @@ export default async function handler(req, res) {
         apply(d, b, name, host, me.sub, gid);
       }
       alertChanges(d, before);
-      if (b.type !== 'load' && b.type !== 'chat_poll') {
+      if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start') {
         const saved = await sql`update hg2_groups set data = ${JSON.stringify(d)}::jsonb, name = ${d.name || g.name}, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
         if (!saved.length) continue;
       }
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
+      if (migratedChatRows.length) for (const oldId of migratedChatRows) await sql`delete from hg2_img where gid = ${gid} and id = ${oldId}`;
+      if (b.type === 'chat_media_migrate') return res.json({ done: true, migrated: migratedChatCount });
       const messages = chatOf(d), readAt = Number(d.chatReads?.['u:' + name.toLowerCase()] || 0);
       const chatUnread = messages.filter(p => p.n !== name && (Number(p.at) || Date.parse(p.at) || 0) > readAt).length;
       const chatRevision = Number(d.chatRevision) || 0;
@@ -275,7 +322,7 @@ export default async function handler(req, res) {
           ...(unchanged ? {} : { chat: messages.map(({ senderId, groupId, ...message }) => message) }),
           alerts: d.alerts?.['u:' + name.toLowerCase()] || [] });
       }
-      return res.json({ me: name, host, isOwner: g.owner === me.sub, group: d.name || g.name, events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
+      return res.json({ me: name, host, isOwner: g.owner === me.sub, groupRevision: Number(g.v) + (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' ? 1 : 0), group: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
         chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
     no(409, 'The group changed while you were saving. Refresh and retry.');

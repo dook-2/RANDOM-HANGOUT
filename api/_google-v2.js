@@ -22,9 +22,25 @@ async function call(access, address, options = {}) {
 }
 export async function drive(config) {
   const { access_token: access } = await token({ grant_type: 'refresh_token', refresh_token: config.refresh });
+  config.folders ||= {};
   const folder = async (key, name, parent) => config.folders[key] ||= (await (await call(access, 'https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: parent ? [parent] : undefined }) })).json()).id;
   return {
+    async startChatUpload(groupName, fileName, mime, size) {
+      const root = await folder('root', `The Random Hangout - ${groupName}`);
+      const target = await folder('chatMedia', 'Chat Media', root);
+      const r = await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) }, body: JSON.stringify({ name: fileName, parents: [target] }) });
+      const uploadUrl = r.headers.get('Location');
+      if (!uploadUrl) throw new Error('Google Drive did not create an upload session. Reconnect Drive and try again.');
+      return { uploadUrl, folderId: target };
+    },
+    async uploadChat(groupName, base64, fileName, mime = 'image/jpeg') {
+      const root = await folder('root', `The Random Hangout - ${groupName}`);
+      const target = await folder('chatMedia', 'Chat Media', root);
+      const body = `--x\\r\\nContent-Type: application/json\\r\\n\\r\\n${JSON.stringify({ name: fileName, parents: [target] })}\\r\\n--x\\r\\nContent-Type: ${mime}\\r\\nContent-Transfer-Encoding: base64\\r\\n\\r\\n${base64}\\r\\n--x--`;
+      return (await (await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,parents', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=x' }, body })).json());
+    },
+    async verifyChatUpload(id) { return (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=id,name,mimeType,size,parents`)).json(); },
     async upload(groupName, event, kind, base64, fileName, mime = 'image/jpeg') {
       const top = { Receipt: 'Receipts', File: 'Files' }[kind] || 'Gallery';
       const root = await folder('root', `The Random Hangout - ${groupName}`);
@@ -40,9 +56,9 @@ export async function drive(config) {
       return `https://drive.google.com/drive/folders/${encodeURIComponent(target)}`;
     },
     async raw(id) { return Buffer.from(await (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`)).arrayBuffer()).toString('base64'); },
-    async get(id) {
+    async get(id, mime = 'image/jpeg') {
       const r = await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`);
-      return 'data:image/jpeg;base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');
+      return `data:${mime};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64');
     }
   };
 }
