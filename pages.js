@@ -83,7 +83,7 @@ function chatPage() {
     const sender = !mine && !sameGroup ? `<div class="msg-sender">${esc(p.n)}</div>` : '';
     const stamp = time ? new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const pinned = (data.chatPinned || []).includes(p.id);
-    const attachment = p.attachment?.id ? `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(p.attachment.id)}">🖼 ${esc(p.attachment.name || 'View image')}</button>` : '';
+    const attachment = p.attachment?.id ? `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(p.attachment.id)}" aria-label="Open image ${esc(p.attachment.name || 'attachment')}"><img data-chat-thumb="${esc(p.attachment.id)}" alt="${esc(p.attachment.name || 'Chat image')}" loading="lazy" style="display:block;max-width:min(240px,100%);max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:5px"><span>${esc(p.attachment.name || 'View image')}</span></button>` : '';
     const reactionBar = !p.deleted ? reactions.map(emoji => { const users = p.reactions?.[emoji] || []; return `<button type="button" class="chat-reaction ${users.includes(data.me) ? 'selected' : ''}" data-chat-react="${esc(p.id)}" data-emoji="${emoji}" aria-label="React ${emoji}">${emoji}${users.length ? ' ' + users.length : ''}</button>`; }).join('') : '';
     const pinButton = data.host && !p.deleted ? `<button type="button" class="chat-pin-action" data-chat-pin="${esc(p.id)}">${pinned ? '📌 Unpin' : '📌 Pin'}</button>` : '';
     const editButton = mine && !p.deleted && Date.now() < until ? `<button type="button" data-chat-edit="${esc(p.id)}">Edit</button>` : '';
