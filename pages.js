@@ -240,13 +240,22 @@ document.addEventListener('submit', async ev => {
   if (!mime || !/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) { $('#msg').textContent = 'Supported formats: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC and HEIF.'; return; }
   try {
     const payload = Object.fromEntries(new FormData(formEl)); delete payload['chat-attachment'];
-    const session = await api({ type: 'chat_media_start', name: file.name, mime, size: file.size });
+    let uploadFile = file, uploadName = file.name, uploadMime = mime;
+    if (/\.(heic|heif)$/i.test(file.name) || /image\/hei[cf]/i.test(mime)) {
+      if (typeof window.toUploadJpeg !== 'function') throw new Error('HEIC conversion is unavailable. Refresh the page and try again.');
+      const jpegData = await window.toUploadJpeg(file, 2000, 14000000);
+      uploadFile = await fetch(jpegData).then(response => response.blob());
+      if (uploadFile.size > 10 * 1024 * 1024) throw new Error('The converted image is larger than 10 MB. Choose a smaller image.');
+      uploadName = file.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
+      uploadMime = 'image/jpeg';
+    }
+    const session = await api({ type: 'chat_media_start', name: uploadName, mime: uploadMime, size: uploadFile.size });
     if (!session.uploadUrl) throw new Error(session.error || 'Could not start the Google Drive upload.');
-    const uploaded = await fetch(session.uploadUrl, { method: 'PUT', headers: { 'Content-Type': mime }, body: file });
+    const uploaded = await fetch(session.uploadUrl, { method: 'PUT', headers: { 'Content-Type': uploadMime }, body: uploadFile });
     if (!uploaded.ok) throw new Error('Google Drive could not receive the attachment. Reconnect Drive and try again.');
     const result = await uploaded.json();
     if (!result.id) throw new Error('Google Drive did not confirm the uploaded file.');
-    chatReplyTo = ''; await request({ ...payload, type: 'chat_media_finish', fileId: result.id, name: file.name, mime, size: file.size });
+    chatReplyTo = ''; await request({ ...payload, type: 'chat_media_finish', fileId: result.id, name: uploadName, mime: uploadMime, size: uploadFile.size });
   } catch (error) { $('#msg').textContent = error.message || 'That image could not be uploaded. Try again.'; }
 }, true);
 document.addEventListener('submit', ev => {
