@@ -192,6 +192,50 @@ document.addEventListener('click', ev => {
   if (jump) { document.getElementById('chat-' + jump.dataset.chatJump)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   if (!ev.target.closest('.chat-context-menu,.msg')) document.querySelectorAll('.msg.context-open').forEach(x => x.classList.remove('context-open'));
 });
+const chatImageCache = new Map(), chatImageLoads = new Map();
+async function loadChatImageData(id) {
+  if (chatImageCache.has(id)) return chatImageCache.get(id);
+  if (chatImageLoads.has(id)) return chatImageLoads.get(id);
+  const task = (async () => {
+    const item = data.chat?.find(message => message.attachment?.id === id)?.attachment;
+    if (!item) throw new Error('Image attachment is no longer available.');
+    let imageData = '';
+    if (item.drive) {
+      const chunks = [], size = Number(item.size), chunkSize = 3 * 1024 * 1024;
+      if (!Number.isFinite(size) || size < 1) throw new Error('Image metadata is invalid.');
+      for (let offset = 0; offset < size; offset += chunkSize) {
+        const length = Math.min(chunkSize, size - offset);
+        const result = await api({ type: 'chat_media_chunk', ref: id, offset, length });
+        if (!result.chunk) throw new Error(result.error || 'Image unavailable.');
+        chunks.push(result.chunk);
+      }
+      imageData = `data:${item.mimeType};base64,${chunks.join('')}`;
+    } else {
+      const result = await api({ type: 'img', ref: id });
+      imageData = result.img || '';
+      if (!imageData) throw new Error(result.error || 'Image unavailable.');
+    }
+    chatImageCache.set(id, imageData);
+    return imageData;
+  })();
+  chatImageLoads.set(id, task);
+  try { return await task; }
+  finally { chatImageLoads.delete(id); }
+}
+function hydrateChatThumbnails() {
+  document.querySelectorAll('#chat-scroll img[data-chat-thumb]').forEach(img => {
+    const id = img.dataset.chatThumb;
+    if (img.dataset.loaded === 'true' || img.dataset.loading === 'true') return;
+    img.dataset.loading = 'true';
+    loadChatImageData(id).then(src => {
+      img.src = src;
+      img.dataset.loaded = 'true';
+    }).catch(() => {
+      img.alt = 'Image preview unavailable — select to retry';
+      img.style.minHeight = '36px';
+    }).finally(() => { delete img.dataset.loading; });
+  });
+}
 document.addEventListener('click', async ev => {
   const react = ev.target.closest('[data-chat-react]');
   if (react) { request({ type: 'chat_react', ref: react.dataset.chatReact, emoji: react.dataset.emoji }); return; }
@@ -202,22 +246,7 @@ document.addEventListener('click', async ev => {
     const box = document.getElementById('chat-attachment-preview');
     if (!box) return;
     try {
-      const item = data.chat?.find(message => message.attachment?.id === attachment.dataset.chatAttachment)?.attachment;
-      let imageData = '';
-      if (item?.drive) {
-        const chunks = [], size = Number(item.size), chunkSize = 3 * 1024 * 1024;
-        for (let offset = 0; offset < size; offset += chunkSize) {
-          const length = Math.min(chunkSize, size - offset);
-          const result = await api({ type: 'chat_media_chunk', ref: item.id, offset, length });
-          if (!result.chunk) throw new Error(result.error || 'Image unavailable.');
-          chunks.push(result.chunk);
-        }
-        imageData = `data:${item.mimeType};base64,${chunks.join('')}`;
-      } else {
-        const result = await api({ type: 'img', ref: attachment.dataset.chatAttachment });
-        imageData = result.img || '';
-        if (!imageData) throw new Error(result.error || 'Image unavailable.');
-      }
+      const imageData = await loadChatImageData(attachment.dataset.chatAttachment);
       box.innerHTML = `<img src="${esc(imageData)}" alt="Group chat attachment" style="max-width:100%;max-height:260px;border-radius:12px">`;
     } catch (error) { box.textContent = error.message || 'Image unavailable.'; }
   }
@@ -268,6 +297,7 @@ render = () => {
   const nearBottom = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 90;
   const wasChat = chatWasOpen;
   renderBeforeChat();
+  if (groupPage === 'chat' && !activeEvent) hydrateChatThumbnails();
   if (groupPage === 'chat' && !activeEvent) {
     requestAnimationFrame(() => {
       const next = $('#chat-scroll');
