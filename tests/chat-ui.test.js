@@ -340,6 +340,7 @@ test('chat emoji picker renders its category tabs and initial popular emoji grid
   assert.match(pages, /const chatInitialEmoji = CHAT_EMOJI_CATEGORIES\.Popular\.map/);
   assert.match(pages, /\$\{chatEmojiTabs\}/);
   assert.match(pages, /\$\{chatInitialEmoji\}/);
+  assert.doesNotMatch(pages, /\$\{tabs\}|\$\{initialEmoji\}/);
   assert.match(pages, /data-chat-emoji-category=/);
   assert.match(pages, /data-chat-insert-emoji=/);
 });
