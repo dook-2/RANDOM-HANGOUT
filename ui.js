@@ -7,7 +7,7 @@
 .sidebar #close-menu{display:none}
 @media(max-width:760px){
  #menu{display:block!important;margin-left:auto;font-size:22px;background:none;border:0;color:#fff}
- .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:block!important;border-radius:0}
+ .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;height:100dvh;max-height:100dvh;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:flex!important;flex-direction:column!important;border-radius:0}
  .sidebar .nav{display:flex;width:100%}
  body.open .sidebar{transform:none;box-shadow:0 0 0 100vmax #0008}
  .layout{display:block!important} .tabs{display:none!important} .stats{grid-template-columns:repeat(2,1fr)!important}
