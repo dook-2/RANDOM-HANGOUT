@@ -65,3 +65,14 @@ test('payment audit is visible to the payer and host, not another member', () =>
   assert.equal(payer.audit.length, 1);
   assert.deepEqual(other.audit, []);
 });
+
+test('expense records retain budget variance notes and date in audit history', () => {
+  const e=event();
+  money(e,{type:'spend_save',label:'Catering',category:'Food & drinks',budgeted:'500',amt:'560',spentAt:'2026-12-25',notes:'Final invoice'},'Host',true);
+  const x=e.expenses[0];
+  assert.equal(x.budgeted,500);
+  assert.equal(x.amt,560);
+  assert.equal(x.spentAt,'2026-12-25');
+  assert.equal(x.notes,'Final invoice');
+  assert.equal(x.audit[0].after.budgeted,500);
+});
