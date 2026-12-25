@@ -16,7 +16,7 @@ export function pollView(p, me, eventHost) {
 }
 
 export function extra(d, e, b, me, eventHost, senderId = '') {
-  const needHost = () => eventHost || fail('Only this event’s host or the group host can do that.');
+  const needHost = () => eventHost || fail('Only hosts or this event’s host can do that.');
   const text = (n = 200) => str(b.label, n) || fail('Type something first.');
   const mine = () => e.rsvp.find(r => r.n === me) || fail('RSVP first.');
   e.polls ??= []; e.posts ??= []; e.games ??= [];
