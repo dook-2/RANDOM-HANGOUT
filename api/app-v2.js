@@ -9,12 +9,20 @@ const invite = generateInviteCode;
 const legacyInvite = () => randomBytes(24).toString('base64url');
 const inviteHash = code => createHash('sha256').update(code).digest('hex');
 
+let schemaReady;
+async function ensureSchema(sql) {
+  if (!schemaReady) schemaReady = (async () => {
+    await ensureSchema(sql);
+  })();
+  try { await schemaReady; } catch (error) { schemaReady = null; throw error; }
+}
+
 export default async function handler(req, res) {
   const no = (status, error) => res.status(status).json({ error });
   if (req.method !== 'POST') return no(405, 'Use POST.');
   let expected = '';
   try { expected = new URL(String(process.env.APP_URL).trim()).origin; } catch {}
-  if (req.headers.origin !== expected) return no(403, `APP_URL does not match. Set it to ${req.headers.origin} (it is ${expected ? 'currently ' + expected : 'missing or not a web address'}), then redeploy.`);
+  if (!expected || req.headers.origin !== expected) return no(403, 'Request origin is not allowed.');
   const me = session(req);
   if (!me) return no(401, 'Sign in with Google.');
   try {
@@ -336,7 +344,8 @@ export default async function handler(req, res) {
     }
     no(409, 'The group changed while you were saving. Refresh and retry.');
   } catch (err) {
-    console.error(err);
-    no(400, err.message);
+    console.error('Random Hangout API failure:', err);
+    const known = /^(?:Only |Choose |Enter |That invitation|That event|That record|That entry|The message|Messages can only|You are not|You can |Type |Add |Select |Confirm |Keep |This action|Only checked-in|PINs are|The group changed|Photo space|Storage is full|That image|That file|That payment|Google Drive request failed|Google Drive did not create)/.test(String(err?.message || ''));
+    no(known ? 400 : 500, known ? err.message : 'Something went wrong. Please retry. If the problem continues, contact the group host.');
   }
 }

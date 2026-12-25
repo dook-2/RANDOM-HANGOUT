@@ -1051,3 +1051,36 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
  `;
  document.head.insertAdjacentHTML('beforeend',`<style>${css}</style>`);
 })();
+
+
+/* Accessibility and interaction consistency baseline. */
+(() => {
+  const css = `
+    :where(button,a,[role="button"],input,select,textarea,summary,[tabindex]):focus-visible {
+      outline: 3px solid var(--yellow, #ffd34e) !important;
+      outline-offset: 3px !important;
+      box-shadow: 0 0 0 2px var(--purple, #30216e) !important;
+    }
+    :where(button,a,[role="button"],summary) { -webkit-tap-highlight-color: transparent; }
+    :where(button,a,[role="button"],input,select,textarea) { touch-action: manipulation; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+    @media (forced-colors: active) {
+      :where(button,a,[role="button"],input,select,textarea,summary):focus-visible {
+        outline: 2px solid Highlight !important;
+        outline-offset: 3px !important;
+      }
+      .pill, .chip, .tab.active, .nav.active { border: 1px solid CanvasText; }
+    }
+    @media (hover: none) and (pointer: coarse) {
+      :where(button,a,[role="button"],summary) { min-height: 44px; }
+    }
+  `;
+  document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+})();
