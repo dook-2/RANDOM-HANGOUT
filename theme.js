@@ -336,6 +336,75 @@ html[data-theme=dark] .chat-drive-notice>span{background:#594722}
   .chat-shell .chat-row .msg{max-inline-size:min(86%,520px);padding:6px 8px 4px}
 }
 
+
+/* WhatsApp reference refinement: timestamps flow with the final text line. */
+.chat-shell .msg{
+  box-sizing:border-box;
+  width:fit-content;
+  inline-size:fit-content;
+  min-inline-size:0;
+  max-inline-size:min(76%,560px);
+  padding:7px 10px 7px;
+  overflow-wrap:break-word;
+  word-break:normal;
+}
+.chat-shell .msg-text{
+  display:block;
+  min-inline-size:0;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.42;
+}
+.chat-shell .msg-text .msg-timestamp{
+  float:right;
+  display:inline-block;
+  margin:2px 0 0 9px;
+  padding-left:2px;
+  font-size:9px!important;
+  line-height:1.05;
+  font-weight:500;
+  letter-spacing:0;
+  white-space:nowrap;
+  color:#667781;
+  opacity:.95;
+  vertical-align:baseline;
+}
+.chat-shell .msg-actions{
+  display:block;
+  width:0;
+  height:0;
+  min-height:0;
+  margin:0;
+  padding:0;
+  overflow:visible;
+}
+.chat-shell .msg-actions .msg-timestamp{
+  display:block;
+  width:max-content;
+  margin:4px 0 0 auto;
+  font-size:9px!important;
+  line-height:1.05;
+  white-space:nowrap;
+}
+.chat-shell .swipe-reply-label{
+  position:absolute;
+  left:10px;
+  bottom:-17px;
+  z-index:1;
+  white-space:nowrap;
+}
+.chat-shell .msg-text:after{content:"";display:table;clear:both}
+.chat-shell .chat-reaction-bar{margin-top:3px}
+@media(max-width:760px){
+  .chat-shell .msg{max-inline-size:min(83%,560px);padding:7px 9px 7px}
+  .chat-shell .msg-text{font-size:14px;line-height:1.4}
+}
+@media(max-width:430px){
+  .chat-shell .msg{max-inline-size:min(86%,560px);padding:6px 8px 6px}
+}
+html[data-theme=dark] .chat-shell .msg-text .msg-timestamp{color:#aebac1}
+
 </style>`);
 
   let saved;

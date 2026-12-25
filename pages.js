@@ -95,9 +95,9 @@ function chatPage() {
       ${mine ? '' : face}
       <article class="msg${mine ? ' mine' : ''}${sameGroup ? ' grouped' : ''}" id="chat-${esc(p.id)}" data-chat-message tabindex="0" aria-label="Message from ${esc(p.n)}">
         ${sender}${quote(p)}
-        <div class="msg-text">${p.deleted ? '<em class="deleted-message">This message was deleted</em>' : esc(p.text) + (p.edited ? ' <small class="edited-label">edited</small>' : '')}</div>
+        <div class="msg-text">${p.deleted ? '<em class="deleted-message">This message was deleted</em>' : esc(p.text) + (p.edited ? ' <small class="edited-label">edited</small>' : '')}${!p.attachment?.id && stamp ? ` <small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small>` : ''}</div>
         ${!p.deleted ? attachment : ''}<div class="chat-reaction-bar">${reactionBar}</div>
-        <div class="msg-actions"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span></div>
+        <div class="msg-actions">${p.attachment?.id && stamp ? `<small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small>` : ''}<span class="swipe-reply-label" aria-hidden="true">↪ Reply</span></div>
         ${editForm}
         <div class="chat-context-menu" role="group" aria-label="Message actions">${editButton}${replyButton}${deleteButton}${pinButton}</div>
       </article>

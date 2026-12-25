@@ -286,3 +286,14 @@ test('chat bubbles size to their content, keep compact metadata and wrap long me
   assert.match(theme, /\.chat-reaction-bar:empty\{display:none!important\}/);
   assert.match(theme, /max-inline-size:min\(84%,520px\)/);
 });
+
+
+test('WhatsApp-style chat timestamps sit inline with message text without adding a separate metadata row', () => {
+  assert.match(pages, /msg-text[^\n]*msg-timestamp/);
+  assert.match(pages, /!p\.attachment\?\.id && stamp/);
+  assert.match(pages, /p\.attachment\?\.id && stamp/);
+  assert.match(theme, /msg-text \.msg-timestamp\{[^}]*float:right/s);
+  assert.match(theme, /\.msg-actions\{[^}]*height:0/s);
+  assert.match(theme, /border-radius:18px 18px 18px 5px/);
+  assert.match(theme, /--bubble-bg:#d9fdd3/);
+});
