@@ -20,7 +20,7 @@ export function people(d, e, b, me, eventHost) {
       e.rsvp = e.rsvp.filter(r => r.n !== b.ref); break;
     }
     case 'dish_save': case 'dish_del': case 'order_del': {
-      if (!eventHost) fail('Only this event’s host or the group host can change the menu.');
+      if (!eventHost) fail('Only hosts or this event’s host can change the menu.');
       const m = find(e.menu);
       if (b.type === 'dish_del') e.menu = e.menu.filter(x => x !== m);
       else if (b.type === 'order_del') m.orders = m.orders.filter(n => n !== b.who);
