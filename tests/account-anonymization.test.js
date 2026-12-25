@@ -17,7 +17,8 @@ test('account deletion anonymizes event ownership, poll actors, chat identities 
     alerts: { 'u:maya': ['An alert'] },
     chatReads: { 'u:maya': 123 },
     menu: [{ orders: ['Maya', 'Noah'] }],
-    pollVotes: [{ votes: ['Maya', 'Noah'] }]
+    pollVotes: [{ votes: ['Maya', 'Noah'] }],
+    rsvp: [{ n: 'Maya', s: 'going', diet: 'Peanut allergy' }, { n: 'Noah', s: 'going', diet: 'Vegetarian' }]
   };
 
   const cleaned = anonymizeMemberData(source, 'subject-maya', 'Maya');
@@ -41,6 +42,8 @@ test('account deletion anonymizes event ownership, poll actors, chat identities 
   assert.equal(cleaned.chatReads['u:maya'], undefined);
   assert.deepEqual(cleaned.menu[0].orders, ['Former member', 'Noah']);
   assert.deepEqual(cleaned.pollVotes[0].votes, ['Former member', 'Noah']);
+  assert.equal(cleaned.rsvp[0].diet, undefined);
+  assert.equal(cleaned.rsvp[1].diet, 'Vegetarian');
 });
 
 test('account anonymization preserves other members and does not mutate the original group data', () => {
