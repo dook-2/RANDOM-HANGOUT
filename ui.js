@@ -1,13 +1,13 @@
 (() => {
   document.head.insertAdjacentHTML('beforeend', `<style>
 .art,.topbar .user,.topbar [data-action="signout"],.topbar [data-action="refresh"],#menu{display:none!important}
-.sidebar #theme,.sidebar .out{display:block;width:100%;margin-top:8px}
+.sidebar .out{display:block;width:100%;margin-top:8px}
 .stars{color:#f5b301;letter-spacing:2px;font-size:20px}
 .review{border:1px solid var(--line);border-left:4px solid var(--purple2);border-radius:14px;padding:16px;margin-bottom:12px}
 .sidebar #close-menu{display:none}
 @media(max-width:760px){
  #menu{display:block!important;margin-left:auto;font-size:22px;background:none;border:0;color:#fff}
- .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:block!important;border-radius:0}
+ .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;height:100dvh;max-height:100dvh;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:flex!important;flex-direction:column!important;border-radius:0}
  .sidebar .nav{display:flex;width:100%}
  body.open .sidebar{transform:none;box-shadow:0 0 0 100vmax #0008}
  .layout{display:block!important} .tabs{display:none!important} .stats{grid-template-columns:repeat(2,1fr)!important}
@@ -103,7 +103,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     else if (!ev.target.closest('.sidebar') || ev.target.closest('.sidebar button')) { document.body.classList.remove('open'); $('#menu')?.setAttribute('aria-expanded', 'false'); }
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { document.body.classList.remove('open'); $('#menu')?.setAttribute('aria-expanded', 'false'); } });
-  const theme = document.querySelector('#theme');
+
 
   const rating = e => {
     const here = e.rsvp.filter(r => r.here).map(r => r.n);
@@ -183,8 +183,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     if (side) {
       side.insertAdjacentHTML('afterbegin', '<button type="button" id="close-menu" class="btn light small" aria-label="Close navigation menu">✕ Close menu</button>');
       if (tabs && matchMedia('(max-width:760px)').matches) side.insertAdjacentHTML('afterbegin', '<div class="eyebrow">This event</div>' + [...tabs.children].map(t => t.outerHTML.replace('class="', 'class="nav ')).join(''));
-      side.append(theme);
-      side.insertAdjacentHTML('beforeend', '<button class="btn light out" data-action="signout">Sign out</button>');
+      side.insertAdjacentHTML('beforeend', '<button class="btn light out" data-action="signout">Sign out</button><div class="sidebar-legal" aria-label="Legal information"><a href="/privacy.html">Privacy Policy</a><span aria-hidden="true">·</span><a href="/terms.html">Terms of Service</a></div>');
     }
     if (!activeEvent && groupPage === 'dashboard') document.querySelectorAll('#app .event-card').forEach(c => {
       const e = data.events.find(e => c.textContent.includes(e.title)), score = e && rating(e);
@@ -200,14 +199,15 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   };
   // Lightweight revision checks; fetch full data only when the group changes.
   setInterval(async () => {
-    if (!auth || !data || document.hidden || groupPage === 'chat' || document.querySelector('#app details[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll('#app input,#app textarea')].some(x => x.value !== x.defaultValue)) return;
+    const backgroundAlertsEnabled = (() => { try { return localStorage.getItem('rh-alerts-enabled') === 'true' && window.Notification?.permission === 'granted'; } catch { return false; } })();
+    if (!auth || !data || (document.hidden && !backgroundAlertsEnabled) || groupPage === 'chat' || document.querySelector('#app details[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll('#app input,#app textarea')].some(x => x.value !== x.defaultValue)) return;
     try {
       const previousAlerts = data.alerts || [];
       const check = await api({ type: 'change_check', since: data.groupRevision || 0 });
       if (!check || check.error || check.unchanged) return;
       await oldRequest({ type: 'load' });
       const fresh = (data.alerts || []).slice(previousAlerts.length);
-      if (fresh.length && window.Notification?.permission === 'granted') { const sw = await navigator.serviceWorker.ready; fresh.forEach(body => sw.showNotification('The Random Hangout', { body })); }
+      if (fresh.length && window.Notification?.permission === 'granted' && (() => { try { return localStorage.getItem('rh-alerts-enabled') === 'true'; } catch { return false; } })()) { const sw = await navigator.serviceWorker.ready; fresh.forEach(body => sw.showNotification('The Random Hangout', { body })); }
     } catch {}
   }, 8000);
 })();

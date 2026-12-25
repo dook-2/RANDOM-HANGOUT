@@ -843,17 +843,49 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
 @media(max-width:420px){.money-footnotes{display:grid}.poll-card{padding:12px}}
 </style>`);
 
-  let saved;
-  try { saved = localStorage.getItem('rh-theme'); } catch {}
-  const button = Object.assign(document.createElement('button'), { id: 'theme', type: 'button' });
-  const apply = t => { document.documentElement.dataset.theme = t; button.textContent = t === 'dark' ? '☀️ Light' : '🌙 Dark'; };
-  apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-  button.onclick = () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    apply(next);
-    try { localStorage.setItem('rh-theme', next); } catch {}
+  // Theme controls live in the dedicated Settings page, not the navigation drawer.
+  const read = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
+  const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+  const palettes = {
+    carnival:{bg:'#fff8f4',surface:'#fff',ink:'#29213d',muted:'#756b83',line:'#f0dfdf',primary:'#49308b',secondary:'#7652c8',accent:'#ffd166'},
+    ocean:{bg:'#f1f9fc',surface:'#fff',ink:'#163247',muted:'#587184',line:'#dcebf0',primary:'#075985',secondary:'#0e9ab5',accent:'#ffc857'},
+    sunset:{bg:'#fff6f0',surface:'#fff',ink:'#3b2531',muted:'#806778',line:'#f1dfd7',primary:'#9a3458',secondary:'#e45d73',accent:'#ffbd59'},
+    garden:{bg:'#f4faf5',surface:'#fff',ink:'#20372d',muted:'#66796e',line:'#dfece2',primary:'#285b4a',secondary:'#548d67',accent:'#f4c95d'},
+    midnight:{bg:'#f4f3fb',surface:'#fff',ink:'#28243e',muted:'#706b88',line:'#e5e1f1',primary:'#29264f',secondary:'#7064c8',accent:'#f4cb67'}
   };
-  (document.querySelector('.topbar .user')?.parentElement || document.body).append(button);
+  const darkPalettes = {
+    carnival:['#171323','#211b31','#f4efff','#bdb4ce','#40364f','#49308b','#a78bfa','#ffd166'],
+    ocean:['#101c27','#172b39','#eaf7ff','#a8c2d2','#2c4557','#075985','#38bdf8','#ffc857'],
+    sunset:['#24151e','#35202c','#fff0f3','#d1afbd','#523342','#9a3458','#fb7185','#ffbd59'],
+    garden:['#142019','#1e3025','#effaf1','#b5c9ba','#344b3b','#285b4a','#6dbb86','#f4c95d'],
+    midnight:['#171525','#24213a','#f4efff','#bdb6d6','#413b60','#29264f','#a78bfa','#f4cb67']
+  };
+  const setVars = values => Object.entries(values).forEach(([key,value]) => document.documentElement.style.setProperty(key,value));
+  const applyPalette = value => {
+    const name = Object.prototype.hasOwnProperty.call(palettes,value) ? value : 'carnival';
+    const p = palettes[name], root = document.documentElement;
+    root.dataset.palette = name;
+    setVars({'--bg':p.bg,'--surface':p.surface,'--ink':p.ink,'--muted':p.muted,'--line':p.line,'--purple':p.primary,'--purple2':p.secondary,'--yellow':p.accent});
+    write('rh-palette',name);
+    if (root.dataset.theme === 'dark') {
+      const v = darkPalettes[name];
+      ['--bg','--surface','--ink','--muted','--line','--purple','--purple2','--yellow'].forEach((key,i)=>root.style.setProperty(key,v[i]));
+    }
+  };
+  const applyTheme = mode => {
+    const chosen = ['light','dark','system'].includes(mode) ? mode : 'system';
+    const effective = chosen === 'system' ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : chosen;
+    document.documentElement.dataset.theme = effective;
+    document.documentElement.style.colorScheme = effective;
+    write('rh-theme-mode',chosen);
+    applyPalette(read('rh-palette','carnival'));
+    return effective;
+  };
+  window.applyHangoutTheme = applyTheme;
+  window.applyHangoutPalette = applyPalette;
+  applyTheme(read('rh-theme-mode',read('rh-theme','system')));
+  const systemPreference = window.matchMedia?.('(prefers-color-scheme: dark)');
+  systemPreference?.addEventListener?.('change',()=>{if(read('rh-theme-mode',read('rh-theme','system'))==='system')applyTheme('system')});
 
   // Drawn in the page itself, so there is nothing to license or fail to load.
   const bits = Array.from({ length: 36 }, (_, i) => `<circle cx="${(i * 97) % 600}" cy="${(i * 53) % 130}" r="${3 + i % 4}" fill="${['#ffd34e', '#ff7aa8', '#6fe0c2', '#ffffff'][i % 4]}" opacity=".7"/>`).join('');
@@ -900,36 +932,50 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
   addLogo();
 })();
 
-/* Selectable colour systems: professional surfaces with playful, high-contrast accents. */
+
+/* Palette-aware components and complete light/dark surface coverage. */
 (() => {
  const css=`
- html[data-palette="carnival"]{--bg:#fff8f4;--surface:#fff;--ink:#29213d;--muted:#756b83;--line:#f0dfdf;--purple:#49308b;--purple2:#7652c8;--yellow:#ffd166;--green:#16866c;--red:#c83e68}
- html[data-palette="ocean"]{--bg:#f1f9fc;--surface:#fff;--ink:#163247;--muted:#587184;--line:#dcebf0;--purple:#075985;--purple2:#0e9ab5;--yellow:#ffc857;--green:#16866c;--red:#c83e68}
- html[data-palette="sunset"]{--bg:#fff6f0;--surface:#fff;--ink:#3b2531;--muted:#806778;--line:#f1dfd7;--purple:#9a3458;--purple2:#e45d73;--yellow:#ffbd59;--green:#247c63;--red:#bd3655}
- html[data-palette="garden"]{--bg:#f4faf5;--surface:#fff;--ink:#20372d;--muted:#66796e;--line:#dfece2;--purple:#285b4a;--purple2:#548d67;--yellow:#f4c95d;--green:#247c63;--red:#bd465b}
- html[data-palette="midnight"]{--bg:#f4f3fb;--surface:#fff;--ink:#28243e;--muted:#706b88;--line:#e5e1f1;--purple:#29264f;--purple2:#7064c8;--yellow:#f4cb67;--green:#16866c;--red:#c83e68}
- html[data-theme="dark"][data-palette="carnival"]{--purple:#49308b;--purple2:#a78bfa;--yellow:#ffd166;--green:#5bd6ae;--red:#ff8aa9}
- html[data-theme="dark"][data-palette="ocean"]{--purple:#075985;--purple2:#38bdf8;--yellow:#ffc857;--green:#5bd6ae;--red:#ff8aa9}
- html[data-theme="dark"][data-palette="sunset"]{--purple:#9a3458;--purple2:#fb7185;--yellow:#ffbd59;--green:#5bd6ae;--red:#ff8aa9}
- html[data-theme="dark"][data-palette="garden"]{--purple:#285b4a;--purple2:#6dbb86;--yellow:#f4c95d;--green:#5bd6ae;--red:#ff8aa9}
- html[data-theme="dark"][data-palette="midnight"]{--purple:#29264f;--purple2:#a78bfa;--yellow:#f4cb67;--green:#5bd6ae;--red:#ff8aa9}
+ html[data-theme="light"]{color-scheme:light}
+ html[data-theme="dark"]{color-scheme:dark}
+ html[data-palette] body{background:var(--bg);color:var(--ink)}
  html[data-palette] .topbar{background:linear-gradient(112deg,var(--purple),var(--purple2))}
- html[data-palette] .btn.primary{background:var(--yellow);color:#28213d}
+ html[data-palette] .topbar .brand h1{color:var(--yellow)}
+ html[data-palette] .btn.primary{background:var(--yellow);border-color:var(--yellow);color:#28213d}
  html[data-palette] .btn.dark,html[data-palette] .tab.active{background:var(--purple);border-color:var(--purple);color:#fff}
- html[data-palette] .nav.active{background:color-mix(in srgb,var(--purple2),transparent 88%);color:var(--purple)}
- html[data-palette] .stat .ico,html[data-palette] .datebox{background:color-mix(in srgb,var(--purple2),white 88%);color:var(--purple)}
+ html[data-palette] .nav.active{background:color-mix(in srgb,var(--purple2),transparent 86%);color:var(--purple)}
  html[data-palette] .eventhero{background:linear-gradient(120deg,var(--purple),var(--purple2))}
+ html[data-palette] .stat .ico,html[data-palette] .datebox{background:color-mix(in srgb,var(--purple2),var(--surface) 88%);color:var(--purple)}
  html[data-palette] .bar i{background:var(--purple2)}
- .palette-picker{display:inline-flex;align-items:center;gap:6px;margin-left:7px;color:var(--muted);font-size:12px;font-weight:800}
- .palette-picker select{max-width:112px;min-height:34px;padding:5px 24px 5px 9px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
- @media(max-width:540px){.palette-picker{gap:4px;margin-left:3px}.palette-picker select{max-width:96px}}
+ html[data-theme="dark"] body{background:var(--bg)!important;color:var(--ink)!important}
+ html[data-theme="dark"] :is(.sidebar,.stat,.panel,.event-card,.tab,.calendaritem,.login,.btn.light,.field input,.field select,.field textarea,input,select,textarea,.chat-shell,.chat-header,.chat-compose,.mobile-bottom-nav){background-color:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
+ html[data-theme="dark"] :is(h1,h2,h3,h4,strong,label,summary,.event-title,.line strong,.settings-help summary){color:var(--ink)}
+ html[data-theme="dark"] :is(.sub,.muted,.field label,.meta,.stat small,.settings-note){color:var(--muted)}
+ html[data-theme="dark"] a{color:#c3b6ff}
+ html[data-theme="dark"] .topbar :is(h1,strong),html[data-theme="dark"] .eventhero h2{color:#fff}
+ html[data-theme="dark"] :is(.nav:hover,.nav.active,.stat .ico,.datebox,.pill,.chip){background:#332a5c;color:#f1eefc}
+ html[data-theme="dark"] .nav{color:var(--muted)}
+ html[data-theme="dark"] .nav.active{color:#fff}
+ html[data-theme="dark"] .side-note{background:#3d3420;color:#ffe29a}
+ html[data-theme="dark"] .pill.yellow{background:#4a3c10;color:#ffe29a}
+ html[data-theme="dark"] .pill.green{background:#123d32;color:#8ff0cf}
+ html[data-theme="dark"] :is(.redpill,.btn.danger){background:#4a1d2b;color:#ffb3c4}
+ html[data-theme="dark"] .btn.primary{background:var(--yellow)!important;color:#241b49!important}
+ html[data-theme="dark"] .tab.active{background:var(--purple2)!important;color:#fff!important}
+ html[data-theme="dark"] .chat-scroll{background-color:#171323;background-image:radial-gradient(#b9afd31a 1px,transparent 1px)}
+ html[data-theme="dark"] .chat-day span{background:#332a4b;color:#e9e2ff}
+ html[data-theme="dark"] .msg{background:#282338;color:#f4efff;border-color:#49405e}
+ html[data-theme="dark"] .msg.mine{background:#3a3155;color:#fff;border-color:#62558b}
+ html[data-theme="dark"] .msg-sender{color:#c5b3ff}
+ html[data-theme="dark"] .chat-pinned-banner,html[data-theme="dark"] .reply-preview,html[data-theme="dark"] .replying-to{background:#302943;color:#ddd4f4}
+ html[data-theme="dark"] .chat-attach-btn,html[data-theme="dark"] .chat-reaction,html[data-theme="dark"] .chat-pin-action,html[data-theme="dark"] .chat-attachment-link{background:#29243b;color:#eee8ff;border-color:#49405e}
+ html[data-theme="dark"] .invite-code-display,html[data-theme="dark"] .invite-prefill-field{background:#2a2444;border-color:#66558f}
+ html[data-theme="dark"] .invite-code-display strong{color:#eee8ff}
+ html[data-theme="dark"] .mobile-nav-item.active{background:#393052;color:#fff}
+ html[data-theme="dark"] .sidebar-legal{background:var(--surface)}
+ html[data-theme="dark"] .settings-alert-status{background:#173c33;color:#d5fff0}
+ html[data-theme="dark"] .settings-icon{background:#332a5c}
+ #theme{display:none!important}
  `;
  document.head.insertAdjacentHTML('beforeend',`<style>${css}</style>`);
- const button=document.querySelector('#theme');if(!button||document.querySelector('#palette-theme'))return;
- const wrap=document.createElement('label');wrap.className='palette-picker';
- wrap.innerHTML='<span>Colour</span><select id="palette-theme" aria-label="Colour theme"><option value="carnival">Carnival</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="garden">Garden</option><option value="midnight">Midnight</option></select>';
- button.insertAdjacentElement('afterend',wrap);const picker=wrap.querySelector('select');
- let saved='carnival';try{saved=localStorage.getItem('rh-palette')||saved}catch{}
- const apply=value=>{const allowed=['carnival','ocean','sunset','garden','midnight'];const next=allowed.includes(value)?value:'carnival';document.documentElement.dataset.palette=next;picker.value=next;try{localStorage.setItem('rh-palette',next)}catch{}};
- picker.addEventListener('change',()=>apply(picker.value));apply(saved);
 })();
