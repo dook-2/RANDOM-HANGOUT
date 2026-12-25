@@ -8,9 +8,9 @@ export function gameList(d) {
   return [...seen.values()];
 }
 
-export function people(d, e, b, me, host) {
+export function people(d, e, b, me, eventHost) {
   const find = (list, ref = b.ref) => list.find(x => x.id === ref) || fail('That record no longer exists.');
-  const own = who => host || who === me || fail('You can only change your own entries.');
+  const own = who => eventHost || who === me || fail('You can only change your own entries.');
   e.items ??= []; e.scores ??= [];
   e.items.forEach(i => i.claims ??= i.by ? [{ id: randomUUID(), n: i.by, qty: '' }] : []);
   switch (b.type) {
@@ -20,7 +20,7 @@ export function people(d, e, b, me, host) {
       e.rsvp = e.rsvp.filter(r => r.n !== b.ref); break;
     }
     case 'dish_save': case 'dish_del': case 'order_del': {
-      if (!host) fail('Only hosts can change the menu.');
+      if (!eventHost) fail('Only this event’s host or the group host can change the menu.');
       const m = find(e.menu);
       if (b.type === 'dish_del') e.menu = e.menu.filter(x => x !== m);
       else if (b.type === 'order_del') m.orders = m.orders.filter(n => n !== b.who);
@@ -53,7 +53,7 @@ export function people(d, e, b, me, host) {
     }
     case 'item_del': {
       const i = find(e.items); own(i.owner);
-      if (!host && i.claims.some(c => c.n !== me)) fail('Other people have claimed this, so only a host can delete it.');
+      if (!eventHost && i.claims.some(c => c.n !== me)) fail('Other people have claimed this, so only a host can delete it.');
       e.items = e.items.filter(x => x !== i); break;
     }
     case 'claim_save': {
