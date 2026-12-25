@@ -292,8 +292,7 @@ test('chat bubbles size to their content, keep compact metadata and wrap long me
 
 
 test('WhatsApp-style chat timestamps sit inline with message text without adding a separate metadata row', () => {
-  assert.match(pages, /msg-text[^
-]*msg-timestamp/);
+  assert.match(pages, /msg-text[^\n]*msg-timestamp/);
   assert.match(pages, /!p\.attachment\?\.id && stamp/);
   assert.match(pages, /p\.attachment\?\.id && stamp/);
   assert.match(theme, /msg-text \.msg-timestamp\{[^}]*float:right/s);
