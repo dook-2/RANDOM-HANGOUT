@@ -98,3 +98,57 @@ test('event host can review contributions but an unrelated member cannot', () =>
   assert.equal(d.events[0].pays[0].status, 'Confirmed');
   assert.equal(d.events[0].pays[0].reviewedBy, 'Maya');
 });
+
+
+test('event host can administer guests, menu, polls and expenses in their own event', () => {
+  const d = createMemberEvent(), id = d.events[0].id;
+  d.events[0].rsvp.push({ n: 'Guest One', s: 'going', here: false });
+  apply(d, { type: 'guest_del', id, ref: 'Guest One' }, 'Maya', false, 'google-sub-maya', 'group-1');
+  assert.equal(d.events[0].rsvp.some(r => r.n === 'Guest One'), false);
+
+  apply(d, { type: 'dish', id, label: 'Jollof', price: '35' }, 'Maya', false, 'google-sub-maya', 'group-1');
+  assert.equal(d.events[0].menu[0].label, 'Jollof');
+
+  apply(d, { type: 'poll', id, question: 'Which day?', options: 'Friday,Saturday' },
+    'Maya', false, 'google-sub-maya', 'group-1');
+  assert.equal(d.events[0].polls.length, 1);
+
+  apply(d, { type: 'spend_save', id, label: 'Venue', category: 'Venue', budgeted: '200', amt: '180' },
+    'Maya', false, 'google-sub-maya', 'group-1');
+  assert.equal(d.events[0].expenses[0].amt, 180);
+});
+
+test('unrelated group member cannot administer another member’s guests, menu, polls or expenses', () => {
+  const d = createMemberEvent(), id = d.events[0].id;
+  d.events[0].rsvp.push({ n: 'Guest One', s: 'going', here: false });
+  assert.throws(() => apply(d, { type: 'guest_del', id, ref: 'Guest One' },
+    'Noah', false, 'google-sub-noah', 'group-1'), /only change your own entries/);
+  assert.throws(() => apply(d, { type: 'dish', id, label: 'Jollof', price: '35' },
+    'Noah', false, 'google-sub-noah', 'group-1'), /hosts or this event’s host/);
+  assert.throws(() => apply(d, { type: 'poll', id, question: 'Which day?', options: 'Friday,Saturday' },
+    'Noah', false, 'google-sub-noah', 'group-1'), /hosts or this event’s host/);
+  assert.throws(() => apply(d, { type: 'spend_save', id, label: 'Venue', category: 'Venue', budgeted: '200', amt: '180' },
+    'Noah', false, 'google-sub-noah', 'group-1'), /hosts or this event’s host/);
+});
+
+test('event host cannot use group-wide announcement, pin or group rename permissions', () => {
+  const d = createMemberEvent(), id = d.events[0].id;
+  d.chat.push({ id: 'message-1', n: 'Noah', text: 'Hello', at: Date.now() });
+  assert.throws(() => apply(d, { type: 'rename', group: 'Renamed' },
+    'Maya', false, 'google-sub-maya', 'group-1'), /Only hosts can rename the group/);
+  assert.throws(() => apply(d, { type: 'announce', label: 'Group announcement' },
+    'Maya', false, 'google-sub-maya', 'group-1'), /Only hosts can post announcements/);
+  assert.throws(() => apply(d, { type: 'chat_pin', ref: 'message-1' },
+    'Maya', false, 'google-sub-maya', 'group-1'), /Only hosts can pin group messages/);
+  assert.equal(d.events[0].id, id);
+});
+
+test('event host sees expense audit details while unrelated members do not', () => {
+  const d = createMemberEvent(), id = d.events[0].id;
+  apply(d, { type: 'spend_save', id, label: 'Food', category: 'Food & drinks', budgeted: '100', amt: '90' },
+    'Maya', false, 'google-sub-maya', 'group-1');
+  const [hostView] = view(d, 'Maya', false, 'google-sub-maya');
+  const [memberView] = view(d, 'Noah', false, 'google-sub-noah');
+  assert.ok(hostView.expenses[0].audit.length);
+  assert.equal(Object.hasOwn(memberView.expenses[0], 'audit'), false);
+});
