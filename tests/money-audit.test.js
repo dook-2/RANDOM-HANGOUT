@@ -76,3 +76,19 @@ test('expense records retain budget variance notes and date in audit history', (
   assert.equal(x.notes,'Final invoice');
   assert.equal(x.audit[0].after.budgeted,500);
 });
+
+test('financial summary derives remaining budget and funding gap from source records', () => {
+  const e = event();
+  money(e, { type: 'budget_save', label: 'Venue', price: '400', qty: '1' }, 'Host', true);
+  money(e, { type: 'target_save', target: '500' }, 'Host', true);
+  money(e, { type: 'spend_save', label: 'Venue deposit', budgeted: '400', amt: '250' }, 'Host', true);
+  money(e, { type: 'pay_add', amt: '200', method: 'Cash' }, 'Mina', false);
+  const totals = summary(e, 'Host', true).totals;
+  assert.equal(totals.budget, 400);
+  assert.equal(totals.spent, 250);
+  assert.equal(totals.confirmed, 0);
+  assert.equal(totals.pending, 200);
+  assert.equal(totals.remaining, 150);
+  assert.equal(totals.fundingGap, 400);
+  assert.equal(totals.contributionTarget, 500);
+});
