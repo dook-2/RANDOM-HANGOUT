@@ -3,6 +3,18 @@ const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const num = v => Math.min(1e6, Math.max(0, Math.round((Number(v) || 0) * 100) / 100));
 const fail = m => { throw new Error(m); };
 
+export function pollView(p, me, host) {
+  const resultsVisible = !!host || (p.resultsVisibility || 'immediate') !== 'after_close' || !!p.closed;
+  const opts = (p.opts || []).map(o => {
+    const voters = o.votes || [];
+    return { ...o, count: resultsVisible ? voters.length : null, votes: resultsVisible && !p.anonymous ? voters : [], myVote: voters.includes(me) };
+  });
+  return { ...p, allowChange: p.allowChange !== false, anonymous: !!p.anonymous,
+    resultsVisibility: p.resultsVisibility || 'immediate', opts,
+    myVotes: (p.opts || []).map((o, i) => (o.votes || []).includes(me) ? i : -1).filter(i => i >= 0),
+    resultsVisible, totalVotes: resultsVisible ? [...new Set((p.opts || []).flatMap(o => o.votes || []))].length : null };
+}
+
 export function extra(d, e, b, me, host) {
   const needHost = () => host || fail('Only hosts can do that.');
   const text = (n = 200) => str(b.label, n) || fail('Type something first.');
