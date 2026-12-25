@@ -29,10 +29,13 @@ test('group chat retains reply previews, swipe reply, and time-limited editing',
   assert.match(pages, /chat_save/);
 });
 
-test('composer supports 300-character messages and Enter-to-send', () => {
+test('chat composer supports multiline input and explicit send shortcuts', () => {
   assert.match(pages, /maxlength="300"/);
-  assert.match(pages, /requestSubmit\(\)/);
-  assert.match(pages, /Shift \+ Enter/);
+  assert.match(pages, /Enter always inserts a newline/);
+  assert.match(pages, /if \(!ev\.ctrlKey && !ev\.metaKey\) return/);
+  assert.match(pages, /ev\.target\.form\?\.requestSubmit\(\)/);
+  assert.match(pages, /Return for a new line · Tap send to send/);
+  assert.match(theme, /white-space:pre-wrap/);
 });
 
 test('open group chat refreshes messages while preserving an unsent draft', () => {
@@ -289,7 +292,8 @@ test('chat bubbles size to their content, keep compact metadata and wrap long me
 
 
 test('WhatsApp-style chat timestamps sit inline with message text without adding a separate metadata row', () => {
-  assert.match(pages, /msg-text[^\n]*msg-timestamp/);
+  assert.match(pages, /msg-text[^
+]*msg-timestamp/);
   assert.match(pages, /!p\.attachment\?\.id && stamp/);
   assert.match(pages, /p\.attachment\?\.id && stamp/);
   assert.match(theme, /msg-text \.msg-timestamp\{[^}]*float:right/s);
@@ -328,4 +332,17 @@ test('chat timestamps remain compact and attachment timestamps do not use an emp
   assert.match(pages, /attachmentStamp/);
   assert.doesNotMatch(pages, /msg-actions">\$\{p\.attachment\?\.id/);
   assert.match(theme, /Final intrinsic sizing overrides[\s\S]*?\.msg-attachment-meta\{[\s\S]*?display:flex/);
+});
+
+
+test('chat composer includes a categorized native emoji picker with cursor-aware insertion', () => {
+  assert.match(pages, /data-chat-emoji-toggle/);
+  assert.match(pages, /data-chat-emoji-picker/);
+  assert.match(pages, /CHAT_EMOJI_CATEGORIES/);
+  assert.match(pages, /data-chat-emoji-category/);
+  assert.match(pages, /data-chat-insert-emoji/);
+  assert.match(pages, /setRangeText\(emoji, start, end, 'end'\)/);
+  assert.match(theme, /Apple Color Emoji/);
+  assert.match(theme, /Noto Color Emoji/);
+  assert.match(theme, /\.chat-emoji-picker\[hidden\]\{display:none!important\}/);
 });
