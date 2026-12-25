@@ -899,3 +899,37 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
   new MutationObserver(addLogo).observe(document.querySelector('#app'), { childList: true });
   addLogo();
 })();
+
+/* Selectable colour systems: professional surfaces with playful, high-contrast accents. */
+(() => {
+ const css=`
+ html[data-palette="carnival"]{--bg:#fff8f4;--surface:#fff;--ink:#29213d;--muted:#756b83;--line:#f0dfdf;--purple:#49308b;--purple2:#7652c8;--yellow:#ffd166;--green:#16866c;--red:#c83e68}
+ html[data-palette="ocean"]{--bg:#f1f9fc;--surface:#fff;--ink:#163247;--muted:#587184;--line:#dcebf0;--purple:#075985;--purple2:#0e9ab5;--yellow:#ffc857;--green:#16866c;--red:#c83e68}
+ html[data-palette="sunset"]{--bg:#fff6f0;--surface:#fff;--ink:#3b2531;--muted:#806778;--line:#f1dfd7;--purple:#9a3458;--purple2:#e45d73;--yellow:#ffbd59;--green:#247c63;--red:#bd3655}
+ html[data-palette="garden"]{--bg:#f4faf5;--surface:#fff;--ink:#20372d;--muted:#66796e;--line:#dfece2;--purple:#285b4a;--purple2:#548d67;--yellow:#f4c95d;--green:#247c63;--red:#bd465b}
+ html[data-palette="midnight"]{--bg:#f4f3fb;--surface:#fff;--ink:#28243e;--muted:#706b88;--line:#e5e1f1;--purple:#29264f;--purple2:#7064c8;--yellow:#f4cb67;--green:#16866c;--red:#c83e68}
+ html[data-theme="dark"][data-palette="carnival"]{--purple:#49308b;--purple2:#a78bfa;--yellow:#ffd166;--green:#5bd6ae;--red:#ff8aa9}
+ html[data-theme="dark"][data-palette="ocean"]{--purple:#075985;--purple2:#38bdf8;--yellow:#ffc857;--green:#5bd6ae;--red:#ff8aa9}
+ html[data-theme="dark"][data-palette="sunset"]{--purple:#9a3458;--purple2:#fb7185;--yellow:#ffbd59;--green:#5bd6ae;--red:#ff8aa9}
+ html[data-theme="dark"][data-palette="garden"]{--purple:#285b4a;--purple2:#6dbb86;--yellow:#f4c95d;--green:#5bd6ae;--red:#ff8aa9}
+ html[data-theme="dark"][data-palette="midnight"]{--purple:#29264f;--purple2:#a78bfa;--yellow:#f4cb67;--green:#5bd6ae;--red:#ff8aa9}
+ html[data-palette] .topbar{background:linear-gradient(112deg,var(--purple),var(--purple2))}
+ html[data-palette] .btn.primary{background:var(--yellow);color:#28213d}
+ html[data-palette] .btn.dark,html[data-palette] .tab.active{background:var(--purple);border-color:var(--purple);color:#fff}
+ html[data-palette] .nav.active{background:color-mix(in srgb,var(--purple2),transparent 88%);color:var(--purple)}
+ html[data-palette] .stat .ico,html[data-palette] .datebox{background:color-mix(in srgb,var(--purple2),white 88%);color:var(--purple)}
+ html[data-palette] .eventhero{background:linear-gradient(120deg,var(--purple),var(--purple2))}
+ html[data-palette] .bar i{background:var(--purple2)}
+ .palette-picker{display:inline-flex;align-items:center;gap:6px;margin-left:7px;color:var(--muted);font-size:12px;font-weight:800}
+ .palette-picker select{max-width:112px;min-height:34px;padding:5px 24px 5px 9px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+ @media(max-width:540px){.palette-picker{gap:4px;margin-left:3px}.palette-picker select{max-width:96px}}
+ `;
+ document.head.insertAdjacentHTML('beforeend',`<style>${css}</style>`);
+ const button=document.querySelector('#theme');if(!button||document.querySelector('#palette-theme'))return;
+ const wrap=document.createElement('label');wrap.className='palette-picker';
+ wrap.innerHTML='<span>Colour</span><select id="palette-theme" aria-label="Colour theme"><option value="carnival">Carnival</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="garden">Garden</option><option value="midnight">Midnight</option></select>';
+ button.insertAdjacentElement('afterend',wrap);const picker=wrap.querySelector('select');
+ let saved='carnival';try{saved=localStorage.getItem('rh-palette')||saved}catch{}
+ const apply=value=>{const allowed=['carnival','ocean','sunset','garden','midnight'];const next=allowed.includes(value)?value:'carnival';document.documentElement.dataset.palette=next;picker.value=next;try{localStorage.setItem('rh-palette',next)}catch{}};
+ picker.addEventListener('change',()=>apply(picker.value));apply(saved);
+})();
