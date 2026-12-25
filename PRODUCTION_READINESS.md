@@ -70,7 +70,7 @@ Review browser CSP violation messages across login, dashboard, event workspaces,
 
 ## Migration runner usage
 
-The migration runner is prepared but has not been executed against any database. Set DATABASE_URL to a disposable or staging Neon database, then run npm run db:migrate. Each migration is idempotent and recorded in hg2_schema_migrations after its statements complete. The runtime schema bootstrap remains in place until the runner has been exercised against a non-production database and a rollback/restore rehearsal has passed.
+The migration runner is prepared but has not been executed against any database. Set DATABASE_URL to a disposable or staging Neon database, then run npm run db:migrate. Each migration is idempotent and recorded in hg2_schema_migrations after its statements complete. The runtime schema bootstrap remains in place until the runner has been exercised against a non-production database and a rollback/restore rehearsal has passed. The current index-v2 frontend calls /api/app-v2; the legacy /api/app handler has separate DDL and is not included in these v2 migrations. Confirm it has no external consumers before disabling or migrating that legacy route.
 
 ## Known constraints
 
