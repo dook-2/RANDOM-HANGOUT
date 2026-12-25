@@ -153,7 +153,7 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
     }
     case 'expense': needEventHost(); e.expenses.push({ id: randomUUID(), label: label(), amt: num(b.amt) }); break;
     case 'score': e.scores.push({ game: str(b.game, 30), winner: label() }); break;
-    default: extra(d, e, b, me, eventHost);
+    default: extra(d, e, b, me, eventHost, senderId);
   }
 }
 
