@@ -116,23 +116,24 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
     (d.profiles ??= {})[me] = profile; return;
   }
   if (b.type === 'seen') { delete d.alerts?.['u:' + me.toLowerCase()]; return; }
-  const needHost = () => host || fail('Only hosts can do that.');
   if (b.type === 'event') {
-    needHost();
-    d.events.push({ id: randomUUID(), title: str(b.title) || 'Game night', when: str(b.when), venue: str(b.venue),
+    const title = str(b.title) || 'Game night';
+    d.events.push({ id: randomUUID(), title, hostSub: senderId, hostName: me, when: str(b.when), venue: str(b.venue),
       fee: num(b.fee), cap: num(b.cap), rsvp: [], notes: str(b.notes, 400), status: 'planning', tasks: (b.template ? ['Confirm venue', 'Send invites', 'Plan food'] : []).map(label => ({ id: randomUUID(), label, assignee: '', due: '', done: false })), items: [], menu: [], pays: [], expenses: [], scores: [] });
     return;
   }
   const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');
-  if (money(e, b, me, host) || people(d, e, b, me, host)) return;
+  const eventHost = host || (!!senderId && e.hostSub === senderId);
+  const needEventHost = () => eventHost || fail('Only this event’s host or the group host can do that.');
+  if (money(e, b, me, eventHost) || people(d, e, b, me, eventHost)) return;
   const find = (list) => list.find(x => x.id === b.ref) || fail('That entry no longer exists.');
   const label = () => str(b.label) || fail('Enter a name first.');
   switch (b.type) {
-    case 'remove': needHost(); d.events = d.events.filter(x => x !== e); break;
+    case 'remove': needEventHost(); d.events = d.events.filter(x => x !== e); break;
     case 'rsvp': {
-      const who = host && b.guest ? str(b.guest, 30) : me;
+      const who = eventHost && b.guest ? str(b.guest, 30) : me;
       const going = b.status === 'going';
-      if (!host && e.deadline && new Date().toISOString().slice(0, 10) > e.deadline) fail('RSVPs have closed.');
+      if (!eventHost && e.deadline && new Date().toISOString().slice(0, 10) > e.deadline) fail('RSVPs have closed.');
       const cur = e.rsvp.find(r => r.n === who);
       if (cur && cur.s === b.status) break;
       e.rsvp = e.rsvp.filter(r => r.n !== who);
@@ -142,30 +143,32 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
     case 'item': e.items.push({ id: randomUUID(), label: label(), by: '' }); break;
     case 'claim': {
       const i = find(e.items);
-      if (i.by && i.by !== me && !host) fail(i.by + ' is already bringing that.');
+      if (i.by && i.by !== me && !eventHost) fail(i.by + ' is already bringing that.');
       i.by = i.by ? '' : me; break;
     }
-    case 'dish': needHost(); e.menu.push({ id: randomUUID(), label: label(), price: num(b.price), orders: [] }); break;
+    case 'dish': needEventHost(); e.menu.push({ id: randomUUID(), label: label(), price: num(b.price), orders: [] }); break;
     case 'order': {
       const m = find(e.menu);
       m.orders = m.orders.includes(me) ? m.orders.filter(n => n !== me) : [...m.orders, me]; break;
     }
-    case 'expense': needHost(); e.expenses.push({ id: randomUUID(), label: label(), amt: num(b.amt) }); break;
+    case 'expense': needEventHost(); e.expenses.push({ id: randomUUID(), label: label(), amt: num(b.amt) }); break;
     case 'score': e.scores.push({ game: str(b.game, 30), winner: label() }); break;
-    default: extra(d, e, b, me, host);
+    default: extra(d, e, b, me, eventHost);
   }
 }
 
-function view(d, me, host) {
+function view(d, me, host, subject = '') {
   return d.events.map(e => {
+    const eventHost = host || (!!subject && e.hostSub === subject);
+    const { hostSub, ...publicEvent } = e;
     const going = e.rsvp.filter(r => r.s === 'going').map(r => r.n);
     const waitlist = waitlistOf(e);
     const due = n => waitlist.includes(n) ? 0 : e.fee * (1 + (e.rsvp.find(r => r.n === n)?.plus || 0)) + e.menu.reduce((t, m) => t + (m.orders.includes(n) ? m.price : 0), 0);
     const paid = n => e.pays.reduce((t, p) => t + (p.n === n && p.ok ? p.amt : 0), 0);
     const people = [...new Set([...going, ...e.pays.filter(p => !p.deleted).map(p => p.n)])];
-    const sums = summary(e, me, host);
-    return { ...e, polls: (e.polls || []).map(p => pollView(p, me, host)), expenses: host ? (e.expenses || []) : (e.expenses || []).map(({ audit, ...x }) => x), waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: host ? e.log : [],
-      pays: e.pays.filter(p => host || p.n === me),
+    const sums = summary(e, me, eventHost);
+    return { ...publicEvent, isEventHost: eventHost, polls: (e.polls || []).map(p => pollView(p, me, eventHost)), expenses: eventHost ? (e.expenses || []) : (e.expenses || []).map(({ audit, ...x }) => x), waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: eventHost ? e.log : [],
+      pays: e.pays.filter(p => eventHost || p.n === me),
       collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
       mine: { due: due(me), paid: paid(me) },
       payStatus: people.map(n => ({ n, settled: paid(n) >= due(n), part: paid(n) > 0 })), ...sums };
