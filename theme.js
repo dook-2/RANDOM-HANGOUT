@@ -652,6 +652,28 @@ html[data-theme=dark] .chat-shell .msg-actions .msg-timestamp{color:#aebac1}
 }
 
 /* Final intrinsic sizing overrides: keep metadata and controls out of bubble flow. */
+.chat-shell .msg-sender{
+  display:inline-block;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.chat-shell .reply-preview{
+  display:inline-flex;
+  flex-direction:column;
+  width:fit-content;
+  inline-size:fit-content;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.chat-shell .reply-preview span{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
 .chat-shell .chat-row .msg,
 .chat-shell .msg{
   width:fit-content;
