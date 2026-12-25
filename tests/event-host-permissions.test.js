@@ -85,3 +85,16 @@ test('event copies created by an event host receive the new creator as owner', (
   assert.throws(() => apply(d, { type: 'lifecycle', id: d.events[1].id, status: 'completed' },
     'Maya', false, 'google-sub-maya', 'group-1'), /event’s host or the group host/);
 });
+
+test('event host can review contributions but an unrelated member cannot', () => {
+  const d = createMemberEvent();
+  const id = d.events[0].id;
+  d.events[0].pays.push({ id: 'payment-1', n: 'Noah', amt: 50, method: 'Cash',
+    ok: false, status: 'Pending Confirmation', history: [], audit: [] });
+  assert.throws(() => apply(d, { type: 'pay_review', id, ref: 'payment-1', status: 'Confirmed' },
+    'Noah', false, 'google-sub-noah', 'group-1'), /event’s host or the group host/);
+  apply(d, { type: 'pay_review', id, ref: 'payment-1', status: 'Confirmed' },
+    'Maya', false, 'google-sub-maya', 'group-1');
+  assert.equal(d.events[0].pays[0].status, 'Confirmed');
+  assert.equal(d.events[0].pays[0].reviewedBy, 'Maya');
+});
