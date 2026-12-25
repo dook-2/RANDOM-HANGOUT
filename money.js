@@ -11,19 +11,48 @@ const paymentEdit = (p, id) => `<details><summary>Correct payment details</summa
 function moneyTab(e) {
   const h = data.host, t = e.totals, id = e.id;
   const edits = (kind, x) => h ? `<button class="btn light small" data-edit="${kind}" data-ref="${x.id}" aria-label="Edit">✏️</button> ${btn(kind + '_del', id, 'Delete', `data-ref="${x.id}" data-sure="1"`)}` : '';
-  const owing = e.payStatus.map(s => { const paid = e.pays.filter(p => p.n === s.n && p.status === 'Confirmed').reduce((a, p) => a + p.amt, 0), wait = e.pays.some(p => p.n === s.n && p.status === 'Pending Confirmation');
-    return [esc(s.n), money(paid), wait ? 'Pending confirmation' : s.settled && e.fee ? 'Paid' : paid ? (e.fee ? 'Part paid' : 'Confirmed') : 'Not paid']; });
-  return `<section class="panel"><div class="panelhead"><h3>Financial summary</h3><button class="btn light small" type="button" data-export="finance">Export CSV</button></div>${line('Confirmed contributions', money(t.confirmed))}${line('Pending contributions', money(t.pending))}${line('Actual expenditure', money(t.spent))}${line('Remaining balance', money(t.confirmed - t.spent))}<p class="muted">Payments are money received; expenses are money spent. Totals exclude deleted records.</p></section>
-  <section class="panel"><h3>Budget (${money(t.budget)})</h3>${table(['Item', 'Unit price', 'Qty', 'Estimate', ''], e.lines.map(l => [esc(l.label), money(l.price), l.qty, money(l.price * l.qty), edits('budget', l)]), 'No budget entries yet.')}
-  ${h ? form('budget_save', id, hidden + input('label', 'Item') + input('price', 'Unit price', 'number') + input('qty', 'Quantity', 'number'), 'Save budget entry') : ''}</section>
-  <section class="panel"><h3>Expenses (${money(t.spent)})</h3>${table(['Item', 'Category', 'Budgeted', 'Actual', ''], e.expenses.filter(x => !x.deleted).map(x => [esc(x.label), esc(x.category || 'Other'), x.budgeted ? money(x.budgeted) : '—', money(x.amt), edits('spend', x)]), 'No expenses yet.')}
-  ${h ? form('spend_save', id, hidden + select('lineId', 'Budget item', '<option value="">Not budgeted</option>' + e.lines.map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')) + input('label', 'Description (blank uses budget item)') + categorySelect() + input('amt', 'Actual amount spent', 'number'), 'Save expense') : ''}${h && e.removedExpenses?.length ? `<details><summary>Deleted expenses (audit retained)</summary>${e.removedExpenses.map(x => `<small>${esc(x.label)}: ${money(x.amt)}, deleted by ${esc(x.deleted.by)} ${day(x.deleted.at)}</small>`).join('<br>')}</details>` : ''}</section>
-  <section class="panel"><h3>Payments</h3>${e.pays.map(p => `<div class="line"><div><strong>${esc(p.n)}: ${money(p.amt)}</strong><small>${esc(p.method)} ${esc(p.txn || '')} ${day(p.at)}</small>
-  <span class="pill ${p.status === 'Confirmed' ? 'green' : 'yellow'}" ${p.status === 'Rejected' ? 'style="color:var(--red)"' : ''}>${p.status}</span>${p.reason ? `<small>Reason: ${esc(p.reason)}</small>` : ''}${p.reviewedBy ? `<small>${esc(p.reviewedBy)}, ${day(p.reviewedAt)}</small>` : ''}
-  ${p.audit?.length ? `<details><summary>Audit trail (${p.audit.length})</summary>${p.audit.map(x => `<small><strong>${esc(x.action)}</strong> · ${esc(x.by)} · ${day(x.at)}${x.reason ? ' · ' + esc(x.reason) : ''}</small>`).join('<br>')}</details>` : ''}${h && p.history?.length > 1 ? `<details><summary>History</summary>${p.history.map(x => `<small>${esc(x.by)}: ${x.to} ${day(x.at)} ${esc(x.reason || '')}</small>`).join('<br>')}</details>` : ''}</div>
-  <div>${p.receipt ? `<button class="btn light small" data-action="receipt" data-ref="${p.receipt}">View receipt</button> ` : ''}${h && p.status === 'Pending Confirmation' ? btn('pay_review', id, 'Confirm', `data-ref="${p.id}" data-status="Confirmed"`) + ' ' + btn('pay_review', id, 'Reject', `data-ref="${p.id}" data-status="Rejected" data-reason="1"`) : ''}${h ? paymentEdit(p, id) : ''}${h && p.status === 'Rejected' ? ' ' + btn('pay_del', id, 'Delete', `data-ref="${p.id}" data-sure="1"`) : ''}</div></div>`).join('') || '<p class="muted">No payments yet.</p>'}<div id="receipt"></div>${h && e.removed.length ? `<details><summary>Deleted rejected payments</summary>${e.removed.map(p => `<small>${esc(p.n)}: ${money(p.amt)}, deleted by ${esc(p.deleted.by)} ${day(p.deleted.at)}</small>`).join('<br>')}</details>` : ''}
-  <form id="payform" data-id="${id}">${input('amt', 'Amount paid', 'number')}${select('method', 'Method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'].map(m => `<option>${m}</option>`).join(''))}${input('txn', 'Transaction reference')}<label>Receipt image <input type="file" id="proof" accept="image/*"></label><button class="btn primary small">Submit payment</button></form></section>
-  <section class="panel"><h3>Who has paid</h3>${table(['Member', 'Confirmed', 'Status'], owing, 'Nobody is marked as going yet.')}</section>`;
+  const owing = e.payStatus.map(s => {
+    const paid = e.pays.filter(p => p.n === s.n && p.status === 'Confirmed').reduce((a, p) => a + p.amt, 0);
+    const wait = e.pays.some(p => p.n === s.n && p.status === 'Pending Confirmation');
+    return [esc(s.n), money(paid), wait ? 'Pending confirmation' : s.settled && e.fee ? 'Paid' : paid ? (e.fee ? 'Part paid' : 'Confirmed') : 'Not paid'];
+  });
+  const pct = (part, whole) => whole > 0 ? Math.min(100, Math.max(0, part / whole * 100)) : 0;
+  const planned = Number(t.budget) || 0, spent = Number(t.spent) || 0, received = Number(t.confirmed) || 0;
+  const categoryTotals = expenseCategories.map(category => ({ category, total: e.expenses.filter(x => !x.deleted && (x.category || 'Other') === category).reduce((sum, x) => sum + Number(x.amt || 0), 0) })).filter(x => x.total > 0);
+  return `
+  <section class="money-overview">
+    <div class="money-metrics">
+      <article class="money-metric"><small>Planned budget</small><strong>${money(planned)}</strong><span>Estimated from budget items</span></article>
+      <article class="money-metric"><small>Confirmed contributions</small><strong>${money(received)}</strong><span>${money(t.pending)} pending confirmation</span></article>
+      <article class="money-metric"><small>Actual expenditure</small><strong>${money(spent)}</strong><span>${planned > 0 ? Math.round(pct(spent, planned)) + '% of plan used' : 'No budget set yet'}</span></article>
+      <article class="money-metric"><small>Remaining budget</small><strong class="${planned - spent < 0 ? 'money-negative' : ''}">${money(planned - spent)}</strong><span>Planned budget minus actual spend</span></article>
+    </div>
+    <div class="money-progress-block">
+      <div class="row"><strong>Budget utilisation</strong><strong>${planned > 0 ? Math.round(pct(spent, planned)) : 0}%</strong></div>
+      <div class="bar"><i style="width:${pct(spent, planned)}%"></i></div>
+      <div class="money-footnotes"><span>Funding gap: <strong>${money(planned - received)}</strong></span><span>Confirmed funds are counted only after host approval.</span></div>
+    </div>
+    ${t.contributionTarget ? `<div class="money-progress-block"><div class="row"><strong>Contribution target</strong><strong>${money(received)} / ${money(t.contributionTarget)}</strong></div><div class="bar"><i style="width:${pct(received, t.contributionTarget)}%"></i></div></div>` : ''}
+  </section>
+  <section class="panel"><div class="panelhead"><h3>Budget plan</h3><span class="pill">${money(planned)} planned</span></div>
+    ${table(['Item', 'Unit price', 'Qty', 'Planned total', ''], e.lines.map(l => [esc(l.label), money(l.price), l.qty, money(l.price * l.qty), edits('budget', l)]), 'No budget items yet.')}
+    ${h ? form('budget_save', id, hidden + input('label', 'Budget item') + input('price', 'Unit price (GH₵)', 'number') + input('qty', 'Quantity', 'number'), '＋ Add budget item') : ''}
+    ${h ? form('target_save', id, input('target', 'Contribution target (GH₵)', 'number'), 'Save contribution target') : ''}
+  </section>
+  <section class="panel"><div class="panelhead"><h3>Expenses</h3><span class="pill">${money(spent)} actual</span></div>
+    ${table(['Expense', 'Category', 'Budgeted', 'Actual', 'Date', ''], e.expenses.filter(x => !x.deleted).map(x => [`<strong>${esc(x.label)}</strong>${x.notes ? `<small>${esc(x.notes)}</small>` : ''}`, esc(x.category || 'Other'), money(x.budgeted || 0), money(x.amt), esc(x.spentAt || day(x.at)), edits('spend', x)]), 'No expenses recorded yet.')}
+    ${h ? form('spend_save', id, hidden + select('lineId', 'Link to budget item', '<option value="">Not linked</option>' + e.lines.map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')) + input('label', 'Expense description') + categorySelect() + input('budgeted', 'Budgeted amount (GH₵)', 'number') + input('amt', 'Actual amount spent (GH₵)', 'number') + input('spentAt', 'Date paid', 'date') + '<div class="field"><label for="expense-notes">Notes</label><textarea id="expense-notes" name="notes" maxlength="300" placeholder="Supplier, context or details"></textarea></div>', '＋ Record expense') : ''}
+    ${h && e.removedExpenses?.length ? `<details><summary>Deleted expenses (audit retained)</summary>${e.removedExpenses.map(x => `<small>${esc(x.label)}: ${money(x.amt)}, deleted by ${esc(x.deleted.by)} ${day(x.deleted.at)}</small>`).join('<br>')}</details>` : ''}
+    ${categoryTotals.length ? `<div class="expense-breakdown"><h4>Spend by category</h4>${categoryTotals.map(x => `<div class="line"><span>${esc(x.category)}</span><strong>${money(x.total)}</strong></div>`).join('')}</div>` : ''}
+  </section>
+  <section class="panel"><div class="panelhead"><h3>Contributions & payments</h3><span class="pill">${e.pays.length} submissions</span></div>
+    ${e.pays.map(p => `<div class="line"><div><strong>${esc(p.n)}: ${money(p.amt)}</strong><small>${esc(p.method)} ${esc(p.txn || '')} · ${day(p.at)}</small>
+      <span class="pill ${p.status === 'Confirmed' ? 'green' : p.status === 'Rejected' ? 'redpill' : 'yellow'}">${p.status}</span>${p.reason ? `<small>Reason: ${esc(p.reason)}</small>` : ''}${p.reviewedBy ? `<small>Reviewed by ${esc(p.reviewedBy)}, ${day(p.reviewedAt)}</small>` : ''}
+      ${p.audit?.length ? `<details><summary>Audit trail (${p.audit.length})</summary>${p.audit.map(x => `<small><strong>${esc(x.action)}</strong> · ${esc(x.by)} · ${day(x.at)}${x.reason ? ' · ' + esc(x.reason) : ''}</small>`).join('<br>')}</details>` : ''}${h && p.history?.length > 1 ? `<details><summary>History</summary>${p.history.map(x => `<small>${esc(x.by)}: ${x.to} ${day(x.at)} ${esc(x.reason || '')}</small>`).join('<br>')}</details>` : ''}</div>
+      <div>${p.receipt ? `<button class="btn light small" data-action="receipt" data-ref="${p.receipt}">View receipt</button> ` : ''}${h && p.status === 'Pending Confirmation' ? btn('pay_review', id, 'Confirm', `data-ref="${p.id}" data-status="Confirmed"`) + ' ' + btn('pay_review', id, 'Reject', `data-ref="${p.id}" data-status="Rejected" data-reason="1"`) : ''}${h ? paymentEdit(p, id) : ''}${h && p.status === 'Rejected' ? ' ' + btn('pay_del', id, 'Delete', `data-ref="${p.id}" data-sure="1"`) : ''}</div></div>`).join('') || '<p class="muted">No payments submitted yet.</p>'}
+    <div id="receipt"></div><form id="payform" data-id="${id}">${input('amt', 'Amount paid (GH₵)', 'number')}${select('method', 'Payment method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'].map(m => `<option>${m}</option>`).join(''))}${input('txn', 'Transaction reference')}<label>Receipt image <input type="file" id="proof" accept="image/*"></label><button class="btn primary small">Submit payment</button></form>
+  </section>
+  <section class="panel"><h3>Contribution status by member</h3>${table(['Member', 'Confirmed', 'Status'], owing, 'No invited members yet.')}</section>`;
 }
 
 // Capture phase, so these run before the page's own handlers.
