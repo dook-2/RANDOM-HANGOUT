@@ -107,9 +107,6 @@ function chatPage() {
   // Chat media uploads are temporarily disabled. Keep existing attachment
   // rendering and retrieval active so previously shared media remains viewable.
   const attachmentControl = '';
-  const noticeId = 'chat-upload-notice-' + Date.now();
-  const driveNotice = `<div id="${noticeId}" class="chat-drive-notice" role="status" aria-live="polite"><span aria-hidden="true">ⓘ</span> Media uploads are temporarily unavailable in group chat.</div>`;
-  setTimeout(() => document.getElementById(noticeId)?.remove(), 5000);
   return `<section class="chat-shell">
     <header class="chat-header">
       <div class="chat-group-avatar" aria-hidden="true">👥</div>
@@ -123,7 +120,7 @@ function chatPage() {
     <div id="chat-attachment-preview" class="chat-attachment-preview"></div>
     <div class="chat-compose">
       ${replying ? `<div class="replying-to"><div><strong>Replying to ${esc(replying.n)}</strong><span>${esc(replying.text.slice(0, 110))}${replying.text.length > 110 ? '…' : ''}</span></div><button type="button" class="chat-cancel-reply" data-chat-cancel aria-label="Cancel reply">×</button></div>` : ''}
-      ${driveNotice}<form data-type="chat_send" data-id="" class="chat-send-form">
+      <form data-type="chat_send" data-id="" class="chat-send-form">
         <input type="hidden" name="replyTo" value="${esc(chatReplyTo)}">
         ${attachmentControl}
         <textarea id="chat-compose-input" name="text" rows="1" maxlength="300" placeholder="Message the group…" aria-label="Message the group" required></textarea>
