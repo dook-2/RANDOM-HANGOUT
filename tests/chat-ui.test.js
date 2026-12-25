@@ -309,3 +309,21 @@ test('final WhatsApp bubble layer overrides previous theme rules with compact ta
   assert.match(theme, /--bubble-bg:#d9fdd3|background:#d9fdd3/);
   assert.match(theme, /msg-text \.msg-timestamp\{[\s\S]*?float:right/);
 });
+
+\ntest('message bubble layout has no empty reaction or action rows and uses intrinsic children', () => {
+  assert.match(pages, /reactionBar \? `<div class="chat-reaction-bar"/);
+  assert.doesNotMatch(pages, /<div class="chat-reaction-bar">\$\{reactionBar\}<\/div>/);
+  assert.match(pages, /msg-attachment-meta/);
+  assert.match(theme, /\.chat-reaction-bar\{[^}]*position:absolute/s);
+  assert.match(theme, /\.msg-actions\{[^}]*position:absolute/s);
+  assert.match(theme, /\.reply-preview\{[^}]*inline-size:fit-content/s);
+  assert.match(theme, /\.msg-text\{[^}]*display:flow-root/s);
+  assert.match(theme, /\.msg-sender\{[^}]*display:inline-block/s);
+});
+
+test('chat timestamps remain compact and attachment timestamps do not use an empty actions row', () => {
+  assert.match(pages, /!p\.attachment\?\.id && stamp/);
+  assert.match(pages, /attachmentStamp/);
+  assert.doesNotMatch(pages, /msg-actions">\$\{p\.attachment\?\.id/);
+  assert.match(theme, /\.msg-attachment-meta\{[^}]*display:flex/s);
+});
