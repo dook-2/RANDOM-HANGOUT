@@ -750,6 +750,62 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
   .chat-shell .chat-row .msg,.chat-shell .msg{max-width:min(86%,560px);max-inline-size:min(86%,560px)}
 }
 
+/* Compact native emoji picker and multiline composer. Emoji glyphs use the platform's colour emoji font. */
+.chat-send-form{position:relative}
+.chat-send-form textarea{
+  min-height:44px;
+  max-height:120px;
+  overflow-y:auto;
+  resize:none;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.chat-emoji-wrap{position:relative;flex:0 0 40px;align-self:flex-end}
+.chat-emoji-toggle{
+  width:40px;height:44px;display:grid;place-items:center;
+  padding:0;border:0;border-radius:50%;background:transparent;
+  color:var(--ink);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  font-size:25px;cursor:pointer;
+}
+.chat-emoji-toggle:hover,.chat-emoji-toggle[aria-expanded=true]{background:var(--bg)}
+.chat-emoji-picker{
+  position:absolute;z-index:30;left:0;bottom:calc(100% + 10px);
+  width:min(340px,calc(100vw - 34px));max-height:min(360px,48vh);
+  display:flex;flex-direction:column;gap:8px;padding:10px;
+  border:1px solid var(--line);border-radius:16px;background:var(--surface);
+  box-shadow:0 10px 32px #17112635;
+}
+.chat-emoji-picker[hidden]{display:none!important}
+.chat-emoji-categories{display:flex;gap:4px;overflow-x:auto;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.chat-emoji-category{
+  flex:0 0 auto;padding:6px 8px;border:0;border-radius:9px;
+  background:transparent;color:var(--muted);font:inherit;font-size:11px;cursor:pointer
+}
+.chat-emoji-category.active{background:var(--purple);color:#fff}
+.chat-emoji-grid{
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;
+  overflow-y:auto;overscroll-behavior:contain;padding:2px
+}
+.chat-emoji-option{
+  min-width:0;aspect-ratio:1;display:grid;place-items:center;padding:2px;
+  border:0;border-radius:9px;background:transparent;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  font-size:25px;line-height:1;cursor:pointer
+}
+.chat-emoji-option:hover,.chat-emoji-option:focus-visible{background:var(--bg);outline:2px solid var(--purple2);outline-offset:-2px}
+.chat-hint-mobile{display:none}
+.chat-compose-hint{padding:4px 5px 0;color:var(--muted);font-size:10px}
+@media(max-width:600px){
+  .chat-emoji-picker{left:0;bottom:calc(100% + 8px);width:min(340px,calc(100vw - 30px));max-height:38vh}
+  .chat-emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .chat-emoji-option{font-size:27px}
+  .chat-hint-desktop{display:none}
+  .chat-hint-mobile{display:inline}
+}
+@media(prefers-reduced-motion:no-preference){
+  .chat-emoji-picker{animation:chatEmojiPop .12s ease-out}
+  @keyframes chatEmojiPop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
 </style>`);
 
   let saved;
