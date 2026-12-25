@@ -24,8 +24,16 @@ export default async function handler(req, res) {
         ? { scope: 'https://www.googleapis.com/auth/drive.file', access_type: 'offline', prompt: 'consent', state: nonce }
         : { scope: 'openid email profile', prompt: 'select_account', state: nonce }));
     }
-    const saved = unseal(readCookie(req, 'ho'));
-    if (!state || state !== saved.nonce) throw new Error('Bad state');
+    const stateCookie = readCookie(req, 'ho');
+    if (!stateCookie) {
+      res.setHeader('Set-Cookie', cookie('ho', '', 0));
+      return res.redirect(home);
+    }
+    const saved = unseal(stateCookie);
+    if (!state || state !== saved.nonce) {
+      res.setHeader('Set-Cookie', cookie('ho', '', 0));
+      return res.redirect(home);
+    }
     const out = await exchange(String(code));
     const cookies = [cookie('ho', '', 0)];
     if (saved.gid) {
