@@ -12,7 +12,16 @@ const inviteHash = code => createHash('sha256').update(code).digest('hex');
 let schemaReady;
 async function ensureSchema(sql) {
   if (!schemaReady) schemaReady = (async () => {
-    await ensureSchema(sql);
+    await sql`create table if not exists hg2_groups (id text primary key, name text not null, owner text not null, data jsonb not null, v int not null default 0, invite text unique not null, expires timestamptz not null, drive text)`;
+    await sql`create table if not exists hg2_members (gid text not null, sub text not null, name text not null, role text not null, primary key (gid, sub), unique (gid, name))`;
+    await sql`create table if not exists hg2_img (gid text not null, id text not null, data text not null, primary key (gid, id))`;
+    await sql`alter table hg2_groups add column if not exists invite_code_hash text`;
+    await sql`alter table hg2_groups add column if not exists invite_code_secret text`;
+    await sql`create unique index if not exists hg2_groups_invite_code_hash_unique on hg2_groups (invite_code_hash) where invite_code_hash is not null`;
+    await sql`create table if not exists hg2_invite_attempts (sub text primary key, attempts int not null default 0, window_start timestamptz not null default now())`;
+    await sql`create table if not exists hg2_invite_history (gid text not null, token_hash text not null, expires timestamptz not null, primary key (gid, token_hash))`;
+    await sql`create table if not exists hg2_sessions (sid text primary key, sub text not null, created_at timestamptz not null default now(), expires_at timestamptz not null, revoked_at timestamptz)`;
+    await sql`create index if not exists hg2_sessions_sub_active_idx on hg2_sessions (sub, expires_at) where revoked_at is null`;
   })();
   try { await schemaReady; } catch (error) { schemaReady = null; throw error; }
 }
@@ -27,14 +36,9 @@ export default async function handler(req, res) {
   if (!me) return no(401, 'Sign in with Google.');
   try {
     const b = req.body || {}, sql = neon(process.env.DATABASE_URL);
-    await sql`create table if not exists hg2_groups (id text primary key, name text not null, owner text not null, data jsonb not null, v int not null default 0, invite text unique not null, expires timestamptz not null, drive text)`;
-    await sql`create table if not exists hg2_members (gid text not null, sub text not null, name text not null, role text not null, primary key (gid, sub), unique (gid, name))`;
-    await sql`create table if not exists hg2_img (gid text not null, id text not null, data text not null, primary key (gid, id))`;
-    await sql`alter table hg2_groups add column if not exists invite_code_hash text`;
-    await sql`alter table hg2_groups add column if not exists invite_code_secret text`;
-    await sql`create unique index if not exists hg2_groups_invite_code_hash_unique on hg2_groups (invite_code_hash) where invite_code_hash is not null`;
-    await sql`create table if not exists hg2_invite_attempts (sub text primary key, attempts int not null default 0, window_start timestamptz not null default now())`;
-    await sql`create table if not exists hg2_invite_history (gid text not null, token_hash text not null, expires timestamptz not null, primary key (gid, token_hash))`;
+    await ensureSchema(sql);
+    const [activeSession] = await sql`select 1 from hg2_sessions where sid = ${me.sid || ''} and sub = ${me.sub} and revoked_at is null and expires_at > now()`;
+    if (!activeSession) return no(401, 'Your session has expired. Sign in again.');
 
     const username = str(b.username, 24);
     const free = async (gid, n) => n.length >= 2 && !(await sql`select 1 from hg2_members where gid = ${gid} and lower(name) = ${n.toLowerCase()} and sub <> ${me.sub}`).length;
@@ -77,6 +81,7 @@ export default async function handler(req, res) {
         await sql`update hg2_groups set data = ${JSON.stringify({ ...cleaned, members: {} })}::jsonb, v = v + 1 where id = ${member.gid}`;
         await sql`delete from hg2_members where gid = ${member.gid} and sub = ${me.sub}`;
       }
+      await sql`update hg2_sessions set revoked_at = now() where sub = ${me.sub} and revoked_at is null`;
       res.setHeader('Set-Cookie', 'hs=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
       return res.json({ done: true, accountDeleted: true });
     }

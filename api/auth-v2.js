@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { authLink, exchange, cookie, readCookie, session, seal, unseal } from './_google-v2.js';
 
@@ -6,7 +6,17 @@ export default async function handler(req, res) {
   const home = '/index-v2.html';
   try {
     const { code, state, go, g } = req.query;
-    if (go === 'logout') { res.setHeader('Set-Cookie', cookie('hs', '', 0)); return res.redirect(home); }
+    if (go === 'logout') {
+      try {
+        const me = session(req);
+        if (me?.sid) {
+          const sql = neon(process.env.DATABASE_URL);
+          await sql`update hg2_sessions set revoked_at = now() where sid = ${me.sid} and sub = ${me.sub} and revoked_at is null`;
+        }
+      } catch (error) { console.error('Session revocation failed:', error); }
+      res.setHeader('Set-Cookie', cookie('hs', '', 0));
+      return res.redirect(home);
+    }
     if (go) {
       const nonce = randomBytes(16).toString('hex');
       res.setHeader('Set-Cookie', cookie('ho', seal({ nonce, gid: go === 'drive' ? String(g) : '' }), 600));
@@ -20,7 +30,9 @@ export default async function handler(req, res) {
     const cookies = [cookie('ho', '', 0)];
     if (saved.gid) {
       const me = session(req), sql = neon(process.env.DATABASE_URL);
-      const [m] = await sql`select 1 from hg2_members where gid = ${saved.gid} and sub = ${me?.sub || ''} and role = 'host'`;
+      const [active] = await sql`select 1 from hg2_sessions where sid = ${me?.sid || ''} and sub = ${me?.sub || ''} and revoked_at is null and expires_at > now()`;
+      if (!active) throw new Error('Session expired. Sign in again.');
+      const [m] = await sql`select 1 from hg2_members where gid = ${saved.gid} and sub = ${me.sub} and role = 'host'`;
       if (!m || !out.refresh_token) throw new Error('Not allowed');
       await sql`update hg2_groups set drive = ${seal({ refresh: out.refresh_token, folders: {} })} where id = ${saved.gid}`;
     } else {
@@ -39,7 +51,14 @@ export default async function handler(req, res) {
       const accountName = id.name || (id.email ? id.email.split('@')[0] : 'Hangout member');
       const issuedAt = Date.now();
       const sessionLifetimeMs = 7 * 864e5;
-      cookies.push(cookie('hs', seal({ sub: id.sub, name: accountName, iat: issuedAt, exp: issuedAt + sessionLifetimeMs }), sessionLifetimeMs / 1000));
+      const sid = randomUUID();
+      const expiresAt = new Date(issuedAt + sessionLifetimeMs);
+      const sql = neon(process.env.DATABASE_URL);
+      await sql`create table if not exists hg2_sessions (sid text primary key, sub text not null, created_at timestamptz not null default now(), expires_at timestamptz not null, revoked_at timestamptz)`;
+      await sql`create index if not exists hg2_sessions_sub_active_idx on hg2_sessions (sub, expires_at) where revoked_at is null`;
+      await sql`delete from hg2_sessions where expires_at < now() - interval '30 days'`;
+      await sql`insert into hg2_sessions (sid, sub, expires_at) values (${sid}, ${id.sub}, ${expiresAt.toISOString()})`;
+      cookies.push(cookie('hs', seal({ sid, sub: id.sub, name: accountName, iat: issuedAt, exp: issuedAt + sessionLifetimeMs }), sessionLifetimeMs / 1000));
     }
     res.setHeader('Set-Cookie', cookies);
     res.redirect(home);
