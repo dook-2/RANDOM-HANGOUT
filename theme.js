@@ -987,6 +987,66 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
  @media(max-width:760px){.chat-shell{height:calc(100dvh - 190px);min-height:360px}}
  @media(max-width:430px){.chat-shell{height:calc(100dvh - 180px);min-height:340px}}
  @media(max-height:620px) and (max-width:760px){.chat-shell{height:calc(100dvh - 150px);min-height:280px}}
+
+ /* Global readability and touch-target system: consistent across palettes and breakpoints. */
+ :root{
+   --rh-font-xs:12px;--rh-font-sm:14px;--rh-font-base:16px;
+   --rh-font-md:18px;--rh-font-lg:22px;--rh-font-xl:26px;
+   --rh-icon-sm:18px;--rh-icon-md:22px;--rh-icon-lg:26px;
+   --rh-touch-target:44px;
+ }
+ html body{font-size:var(--rh-font-base);line-height:1.5}
+ html body :is(p,li,.sub,.muted,.meta,.empty,.line,.settings-alert-status){font-size:15px}
+ html body :is(.nav,.sidebar .nav){font-size:16px!important;line-height:1.35;min-height:48px;padding:11px 12px;gap:12px}
+ html body .nav span:first-child{width:24px;min-width:24px;font-size:23px;line-height:1;display:inline-grid;place-items:center}
+ html body .sidebar-legal{font-size:13px}
+ html body :is(.head h2,.eventhero h2){font-size:clamp(23px,2.3vw,28px);line-height:1.2}
+ html body :is(.panel h3,.settings-title h3,.event-title){font-size:18px;line-height:1.3}
+ html body :is(.stat strong,.stats .stat strong){font-size:27px;line-height:1.15}
+ html body .stat .ico{width:40px;height:40px;font-size:24px;border-radius:12px}
+ html body :is(.stat small,.sub,.meta,.pill,.chip,.eyebrow,.datebox small,.settings-note,.settings-alert-status){font-size:14px}
+ html body .event-card{padding:18px}
+ html body .event-card .event-title{font-size:18px}
+ html body .event-card .chip{font-size:14px;padding:6px 10px}
+ html body :is(.panel,.settings-section){padding:19px}
+ html body :is(.btn,.formactions .btn){font-size:15px;min-height:44px;padding:10px 15px}
+ html body .btn.small{font-size:14px;min-height:40px;padding:8px 12px}
+ html body :is(.field label,.field input,.field select,.field textarea){font-size:15px}
+ html body :is(.field input,.field select,.field textarea){min-height:44px;padding:11px 13px}
+ html body .tab{font-size:14px;min-height:42px;padding:9px 13px}
+ html body .settings-icon{width:46px;height:46px;flex-basis:46px;font-size:24px}
+ html body .palette-swatches .swatch{width:34px;height:34px}
+ html body .chat-header{padding:14px 17px}
+ html body .chat-group-avatar{width:48px;height:48px;font-size:25px}
+ html body .chat-header-copy strong{font-size:16px}
+ html body .chat-header-copy span{font-size:13px}
+ html body .chat-members-btn{width:44px;height:44px;font-size:25px}
+ html body .chat-scroll .msg-text{font-size:15px;line-height:1.48}
+ html body .chat-scroll .msg-sender{font-size:13px}
+ html body .chat-scroll .msg-actions .msg-timestamp{font-size:11px!important;line-height:1.15}
+ html body .chat-scroll .edited-label{font-size:11px}
+ html body .chat-scroll .chat-day span{font-size:12px;min-height:28px;padding:5px 13px}
+ html body .chat-send-form textarea{font-size:16px;line-height:1.4;min-height:46px;padding:12px 16px}
+ html body .chat-send-btn{width:46px;height:46px;flex-basis:46px;font-size:21px}
+ html body :is(.chat-attach-btn,.chat-reaction,.chat-pin-action,.chat-attachment-link){font-size:15px}
+ html body :is(.mobile-nav-item,.mobile-bottom-nav .nav){font-size:13px}
+ html body .mobile-nav-item :is(svg,i,.icon){width:23px;height:23px;font-size:23px}
+ html body :is(button,a,[role="button"],input,select,textarea):focus-visible{outline-offset:3px}
+ @media(max-width:760px){
+   html body{font-size:16px}
+   html body .nav{min-height:48px}
+   html body .chat-shell{min-height:340px}
+   html body .chat-scroll .msg{max-width:86%;padding:9px 11px 7px}
+   html body .chat-send-form textarea{font-size:16px}
+   html body :is(.panel,.settings-section){padding:16px}
+   html body .event-card{padding:16px}
+   html body .stat strong{font-size:25px}
+ }
+ @media(max-width:390px){
+   html body .chat-scroll .msg-text{font-size:15px}
+   html body .nav{font-size:15px!important}
+   html body .event-card .event-title{font-size:17px}
+ }
  #theme{display:none!important}
  `;
  document.head.insertAdjacentHTML('beforeend',`<style>${css}</style>`);
