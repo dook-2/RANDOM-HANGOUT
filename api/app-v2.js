@@ -229,10 +229,10 @@ export default async function handler(req, res) {
         return res.json({ img: row?.data });
       }
       if (b.type === 'drivelinks') {
-        if (!host || !config) return res.json({ links: {} });
+        if (!config) return res.json({ links: {} });
         const links = {};
         const helper = await useDrive();
-        for (const event of d.events) links[event.id] = await helper.galleryLink(g.name, event);
+        for (const event of d.events.filter(event => host || event.hostSub === me.sub)) links[event.id] = await helper.galleryLink(g.name, event);
         return res.json({ links });
       }
 
