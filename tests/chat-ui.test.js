@@ -292,8 +292,7 @@ test('chat bubbles size to their content, keep compact metadata and wrap long me
 
 
 test('WhatsApp-style chat timestamps sit inline with message text without adding a separate metadata row', () => {
-  assert.match(pages, /msg-text[^
-]*msg-timestamp/);
+  assert.match(pages, /msg-text[^\n]*msg-timestamp/);
   assert.match(pages, /!p\.attachment\?\.id && stamp/);
   assert.match(pages, /p\.attachment\?\.id && stamp/);
   assert.match(theme, /msg-text \.msg-timestamp\{[^}]*float:right/s);
@@ -334,6 +333,16 @@ test('chat timestamps remain compact and attachment timestamps do not use an emp
   assert.match(theme, /Final intrinsic sizing overrides[\s\S]*?\.msg-attachment-meta\{[\s\S]*?display:flex/);
 });
 
+
+test('chat emoji picker renders its category tabs and initial popular emoji grid', () => {
+  assert.match(pages, /const chatEmojiTabs = Object\.keys\(CHAT_EMOJI_CATEGORIES\)/);
+  assert.match(pages, /const chatInitialEmoji = CHAT_EMOJI_CATEGORIES\.Popular\.map/);
+  assert.match(pages, /\$\{chatEmojiTabs\}/);
+  assert.match(pages, /\$\{chatInitialEmoji\}/);
+  assert.doesNotMatch(pages, /\$\{tabs\}|\$\{initialEmoji\}/);
+  assert.match(pages, /data-chat-emoji-category=/);
+  assert.match(pages, /data-chat-insert-emoji=/);
+});
 
 test('chat composer includes a categorized native emoji picker with cursor-aware insertion', () => {
   assert.match(pages, /data-chat-emoji-toggle/);
