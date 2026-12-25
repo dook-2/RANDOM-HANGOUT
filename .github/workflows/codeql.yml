@@ -27,3 +27,6 @@ jobs:
           build-mode: none
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v3
+        with:
+          # Keep query execution active when GitHub code scanning is not enabled for this repository.
+          upload: false
