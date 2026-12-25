@@ -35,9 +35,9 @@ test('a different member cannot administer another member’s event', () => {
   const d = createMemberEvent();
   const id = d.events[0].id;
   assert.throws(() => apply(d, { type: 'lifecycle', id, status: 'cancelled' },
-    'Noah', false, 'google-sub-noah', 'group-1'), /event’s host or the group host/);
+    'Noah', false, 'google-sub-noah', 'group-1'), /hosts or this event’s host/);
   assert.throws(() => apply(d, { type: 'budget_save', id, label: 'Venue', price: '100', qty: '1' },
-    'Noah', false, 'google-sub-noah', 'group-1'), /event’s host or the group host/);
+    'Noah', false, 'google-sub-noah', 'group-1'), /hosts or this event’s host/);
 });
 
 test('group host retains management access to every event', () => {
@@ -72,7 +72,7 @@ test('event host can manage guest check-in while another member cannot', () => {
   apply(d, { type: 'checkin', id, ref: 'Noah' }, 'Maya', false, 'google-sub-maya', 'group-1');
   assert.equal(d.events[0].rsvp[0].here, true);
   assert.throws(() => apply(d, { type: 'checkin', id, ref: 'Noah' },
-    'Noah', false, 'google-sub-noah', 'group-1'), /event’s host or the group host/);
+    'Noah', false, 'google-sub-noah', 'group-1'), /hosts or this event’s host/);
 });
 
 test('event copies created by an event host receive the new creator as owner', () => {
@@ -83,7 +83,7 @@ test('event copies created by an event host receive the new creator as owner', (
   assert.equal(d.events[1].hostSub, 'google-sub-group-host');
   assert.equal(d.events[1].hostName, 'Group host');
   assert.throws(() => apply(d, { type: 'lifecycle', id: d.events[1].id, status: 'completed' },
-    'Maya', false, 'google-sub-maya', 'group-1'), /event’s host or the group host/);
+    'Maya', false, 'google-sub-maya', 'group-1'), /hosts or this event’s host/);
 });
 
 test('event host can review contributions but an unrelated member cannot', () => {
@@ -92,7 +92,7 @@ test('event host can review contributions but an unrelated member cannot', () =>
   d.events[0].pays.push({ id: 'payment-1', n: 'Noah', amt: 50, method: 'Cash',
     ok: false, status: 'Pending Confirmation', history: [], audit: [] });
   assert.throws(() => apply(d, { type: 'pay_review', id, ref: 'payment-1', status: 'Confirmed' },
-    'Noah', false, 'google-sub-noah', 'group-1'), /event’s host or the group host/);
+    'Noah', false, 'google-sub-noah', 'group-1'), /hosts or this event’s host/);
   apply(d, { type: 'pay_review', id, ref: 'payment-1', status: 'Confirmed' },
     'Maya', false, 'google-sub-maya', 'group-1');
   assert.equal(d.events[0].pays[0].status, 'Confirmed');
