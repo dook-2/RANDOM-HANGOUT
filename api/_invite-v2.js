@@ -1,4 +1,5 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, createHmac } from 'node:crypto';
+import { isIP } from 'node:net';
 
 // Game and activity vocabulary. Keep this list at 100+ unique, URL-safe words.
 export const GAME_WORDS = [
@@ -42,3 +43,13 @@ export function normalizeInvite(value) {
 }
 
 export const inviteAttemptLimitReached = attempts => Number(attempts) > 20;
+
+// Hash only a single IP supplied by Vercel; never persist the raw address.
+export function inviteIpHash(value, secret) {
+  const ip = String(value ?? '').trim();
+  if (!secret || ip.includes(',') || isIP(ip) === 0) return '';
+  return createHmac('sha256', secret).update(ip).digest('hex');
+}
+
+// Higher than the per-account limit to reduce false positives behind shared NATs.
+export const inviteIpAttemptLimitReached = attempts => Number(attempts) > 100;

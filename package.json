@@ -1,1 +1,1 @@
-{"name":"random-hangout","private":true,"type":"module","dependencies":{"@neondatabase/serverless":"^1.0.0"}}
+{"name":"random-hangout","private":true,"type":"module","dependencies":{"@neondatabase/serverless":"^1.0.0"},"scripts":{"db:migrate":"node scripts/migrate.mjs"}}
