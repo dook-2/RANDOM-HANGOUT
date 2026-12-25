@@ -24,10 +24,20 @@ export default async function handler(req, res) {
       if (!m || !out.refresh_token) throw new Error('Not allowed');
       await sql`update hg2_groups set drive = ${seal({ refresh: out.refresh_token, folders: {} })} where id = ${saved.gid}`;
     } else {
-      // The ID token comes straight from Google over TLS; still check who it is for.
-      const id = JSON.parse(Buffer.from(out.id_token.split('.')[1], 'base64url'));
-      if (id.aud !== process.env.GOOGLE_CLIENT_ID || !/accounts\.google\.com$/.test(id.iss) || id.exp * 1000 < Date.now() || !id.email_verified) throw new Error('Bad token');
-      cookies.push(cookie('hs', seal({ sub: id.sub, name: id.name || id.email.split('@')[0], exp: Date.now() + 14 * 864e5 }), 14 * 86400));
+      // Verify the token with Google. Decoding an ID-token payload does not verify its signature.
+      if (!out.id_token) throw new Error('Google did not return an ID token.');
+      const verifyUrl = new URL('https://oauth2.googleapis.com/tokeninfo');
+      verifyUrl.searchParams.set('id_token', out.id_token);
+      const verification = await fetch(verifyUrl);
+      const id = await verification.json();
+      const issuerOk = id.iss === 'https://accounts.google.com' || id.iss === 'accounts.google.com';
+      const emailVerified = id.email_verified === true || id.email_verified === 'true';
+      if (!verification.ok || id.aud !== process.env.GOOGLE_CLIENT_ID || !issuerOk ||
+          !id.sub || Number(id.exp) * 1000 <= Date.now() || !emailVerified) {
+        throw new Error('Google sign-in could not be verified.');
+      }
+      const accountName = id.name || (id.email ? id.email.split('@')[0] : 'Hangout member');
+      cookies.push(cookie('hs', seal({ sub: id.sub, name: accountName, exp: Date.now() + 14 * 864e5 }), 14 * 86400));
     }
     res.setHeader('Set-Cookie', cookies);
     res.redirect(home);
