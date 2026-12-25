@@ -62,23 +62,7 @@ export default async function handler(req, res) {
           await sql`update hg2_members set role = 'host' where gid = ${member.gid} and sub = ${successor.sub}`;
           await sql`update hg2_groups set owner = ${successor.sub} where id = ${member.gid}`;
         }
-        const anonymise = (value, key = '') => {
-          if (typeof value === 'string') {
-            if (['senderId', 'userId', 'sub'].includes(key) && value === me.sub) return 'former-member';
-            return ['n', 'by', 'owner', 'winner', 'assignee', 'reviewedBy'].includes(key) && value === member.name ? 'Former member' : value;
-          }
-          if (Array.isArray(value)) return value.map(item => (['orders', 'votes'].includes(key) && item === member.name) ? 'Former member' : anonymise(item, key));
-          if (!value || typeof value !== 'object') return value;
-          const out = {};
-          for (const [k, v] of Object.entries(value)) {
-            let next = k;
-            if (['profiles', 'reviews'].includes(key) && k === member.name) next = 'Former member';
-            if (key === 'alerts' && k === 'u:' + member.name.toLowerCase()) next = 'u:former member';
-            out[next] = anonymise(v, k);
-          }
-          return out;
-        };
-        const cleaned = anonymise(group.data || {});
+        const cleaned = anonymizeMemberData(group.data || {}, me.sub, member.name);
         delete cleaned.members;
         await sql`update hg2_groups set data = ${JSON.stringify({ ...cleaned, members: {} })}::jsonb, v = v + 1 where id = ${member.gid}`;
         await sql`delete from hg2_members where gid = ${member.gid} and sub = ${me.sub}`;
