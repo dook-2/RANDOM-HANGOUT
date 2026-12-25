@@ -1084,3 +1084,160 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
   `;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
 })();
+
+
+/* Layout integrity pass: prevent sidebar footer collisions and card content overflow. */
+(() => {
+  const css = `
+    /* Sidebar: legal links occupy their own footer row and never sit over navigation. */
+    html body .sidebar {
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: 0;
+      height: calc(100dvh - 30px);
+      max-height: calc(100dvh - 30px);
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      align-items: stretch;
+    }
+    html body .sidebar > .nav,
+    html body .sidebar > .btn,
+    html body .sidebar > #close-menu {
+      flex: 0 0 auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+    html body .sidebar > .btn.out { width: 100%; }
+    html body .sidebar-legal {
+      position: static !important;
+      inset: auto !important;
+      z-index: auto !important;
+      display: grid !important;
+      grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+      align-items: center;
+      justify-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      width: 100%;
+      min-width: 0;
+      margin: auto 0 0 !important;
+      padding: 13px 4px calc(12px + env(safe-area-inset-bottom,0px)) !important;
+      border-top: 1px solid var(--line);
+      border-left: 0 !important;
+      background: var(--surface);
+      text-align: center;
+      white-space: normal;
+    }
+    html body .sidebar-legal a {
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      padding: 4px 2px;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+    }
+    html body .sidebar-legal span { opacity: .55; }
+    /* Cards and their children must be allowed to shrink inside CSS grid/flex layouts. */
+    html body :is(.content,.panel,.stat,.event-card,.settings-section,.eventhero,.calendaritem,.chat-shell,.chat-panel) {
+      min-width: 0;
+      max-width: 100%;
+    }
+    html body :is(.panel,.stat,.event-card,.settings-section,.calendaritem) {
+      overflow-wrap: anywhere;
+    }
+    html body :is(.stats,.columns,.formgrid) {
+      min-width: 0;
+    }
+    html body .stats { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    html body .columns { grid-template-columns: minmax(0,1.4fr) minmax(0,.8fr); }
+    html body .formgrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    html body :is(.panelhead,.event-top,.event-bottom,.row,.line,.settings-title,.formactions,.actions) {
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    html body :is(.panelhead > *, .event-top > *, .event-bottom > *, .row > *, .line > *, .settings-title > *) {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    html body .event-top { align-items: flex-start; }
+    html body .event-top > :first-child { flex: 1 1 150px; }
+    html body .event-top > :last-child { flex: 0 1 auto; }
+    html body .event-bottom { align-items: center; }
+    html body .line { justify-content: space-between; }
+    html body .line > :first-child { flex: 1 1 130px; }
+    html body .line > :last-child { flex: 0 1 auto; text-align: right; }
+    html body :is(.panelhead h3,.settings-title h3,.event-title,.meta,.sub,.muted,.chip,.pill) {
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+    html body :is(.btn,a,[role="button"]) { max-width: 100%; }
+    html body .formactions > * { min-width: 0; }
+    html body .calendaritem {
+      grid-template-columns: 55px minmax(0,1fr) auto;
+    }
+    html body .calendaritem > * { min-width: 0; }
+    html body .table-wrap, html body .overflow-table { max-width: 100%; overflow-x: auto; }
+    /* Sharper hierarchy and consistent card rhythm without changing product behaviour. */
+    html body :is(.panel,.settings-section) {
+      border-radius: 20px;
+      border-color: color-mix(in srgb,var(--line),var(--purple2) 7%);
+      box-shadow: 0 5px 20px color-mix(in srgb,var(--ink),transparent 94%);
+    }
+    html body .panelhead { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    html body .panelhead h3 { line-height: 1.3; }
+    html body .stat { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    html body .stat strong { overflow-wrap: anywhere; }
+    html body .event-card { border-color: var(--line); }
+    html body :is(.field input,.field select,.field textarea) { min-width: 0; max-width: 100%; }
+    @media(max-width:850px) {
+      html body .sidebar {
+        height: 100dvh;
+        max-height: 100dvh;
+        min-height: 0;
+      }
+      html body .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      html body .columns { grid-template-columns: minmax(0,1fr); }
+    }
+    @media(max-width:760px) {
+      html body .sidebar {
+        position: fixed !important;
+        inset: 0 auto 0 0 !important;
+        width: min(300px,86vw) !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        min-height: 0 !important;
+        padding: 12px 12px calc(8px + env(safe-area-inset-bottom,0px)) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+      }
+      html body .sidebar-legal {
+        grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+        margin-top: auto !important;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom,0px)) !important;
+      }
+      html body .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      html body .formgrid { grid-template-columns: minmax(0,1fr); }
+      html body .calendaritem { grid-template-columns: 48px minmax(0,1fr); }
+      html body .calendaritem > .pill { grid-column: 2; justify-self: start; }
+      html body :is(.panelhead,.event-top,.event-bottom,.row,.line) { align-items: flex-start; }
+      html body .line > :last-child { text-align: left; }
+    }
+    @media(max-width:360px) {
+      html body .stats { grid-template-columns: minmax(0,1fr); }
+      html body .sidebar-legal { gap: 3px; font-size: 12px; }
+    }
+    html[data-theme="dark"] body :is(.panel,.settings-section,.event-card,.stat) {
+      box-shadow: 0 5px 20px #0003;
+    }
+    @media(prefers-reduced-motion:no-preference) {
+      html body :is(.panel,.settings-section,.stat) { transition: border-color .16s ease, box-shadow .16s ease; }
+      html body .panel:hover { border-color: color-mix(in srgb,var(--purple2),var(--line) 65%); }
+    }
+  `;
+  document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+})();
