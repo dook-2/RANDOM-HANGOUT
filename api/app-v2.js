@@ -5,6 +5,7 @@ import { session, drive, seal, unseal } from './_google-v2.js';
 import { generateInviteCode, normalizeInvite, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
 import { requireHost, requireOwner, requireTransferConfirmation, requireNonOwnerTarget, requireOwnerMembership } from './_permissions-v2.js';
 import { anonymizeMemberData } from './_privacy-v2.js';
+import { isAllowedAppOrigin } from './_origin-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const invite = generateInviteCode;
 const legacyInvite = () => randomBytes(24).toString('base64url');
@@ -32,9 +33,7 @@ async function ensureSchema(sql) {
 export default async function handler(req, res) {
   const no = (status, error) => res.status(status).json({ error });
   if (req.method !== 'POST') return no(405, 'Use POST.');
-  let expected = '';
-  try { expected = new URL(String(process.env.APP_URL).trim()).origin; } catch {}
-  if (!expected || req.headers.origin !== expected) return no(403, 'Request origin is not allowed.');
+  if (!isAllowedAppOrigin(req.headers.origin, process.env.APP_URL, process.env.VERCEL_URL, process.env.VERCEL_ENV)) return no(403, 'Request origin is not allowed.');
   const me = session(req);
   if (!me) return no(401, 'Sign in with Google.');
   try {
