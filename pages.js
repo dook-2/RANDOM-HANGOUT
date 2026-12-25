@@ -104,8 +104,12 @@ function chatPage() {
       ${mine ? '<span class="chat-avatar-spacer" aria-hidden="true"></span>' : ''}
     </div>`;
   }).join('');
-  const attachmentControl = data.hasDrive ? '<label class="chat-attach-btn" title="Attach an image">＋<input type="file" id="chat-attachment" accept="image/*" aria-label="Attach an image"></label>' : '<button type="button" class="chat-attach-btn" disabled aria-label="Attachments unavailable">＋</button>';
-  const driveNotice = !data.hasDrive ? `<p class="chat-drive-notice">Attachments are disabled until the group host connects Google Drive.${data.host ? ' <button type="button" class="btn light small" data-manage="drive">Connect Google Drive</button>' : ' Ask the host to connect it in Group settings.'}</p>` : '';
+  // Chat media uploads are temporarily disabled. Keep existing attachment
+  // rendering and retrieval active so previously shared media remains viewable.
+  const attachmentControl = '';
+  const noticeId = 'chat-upload-notice-' + Date.now();
+  const driveNotice = `<div id="${noticeId}" class="chat-drive-notice" role="status" aria-live="polite"><span aria-hidden="true">ⓘ</span> Media uploads are temporarily unavailable in group chat.</div>`;
+  setTimeout(() => document.getElementById(noticeId)?.remove(), 5000);
   return `<section class="chat-shell">
     <header class="chat-header">
       <div class="chat-group-avatar" aria-hidden="true">👥</div>
@@ -342,6 +346,12 @@ setInterval(async () => {
   } catch {}
 }, 12000);
 
+document.addEventListener('input', ev => {
+  const input = ev.target;
+  if (input?.id !== 'chat-compose-input') return;
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+});
 document.addEventListener('keydown', ev => {
   if (ev.target?.id !== 'chat-compose-input' || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
   ev.preventDefault();

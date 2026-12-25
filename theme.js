@@ -228,6 +228,69 @@ html[data-theme=dark] body .chat-shell .msg .msg-actions .msg-timestamp{color:#a
 .chat-reply-action:hover,.chat-reply-action:focus-visible{background:#e9edef;color:#075e54;outline:2px solid #25d366;outline-offset:1px}
 @media(hover:hover) and (min-width:761px){.msg:hover .chat-reply-action,.msg:focus-within .chat-reply-action{display:grid}}
 @media(hover:none),(max-width:760px){.chat-reply-action{display:none!important}}
+
+/* Mobile-first group chat layout and five-second upload notice. */
+.chat-drive-notice{
+  display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;
+  padding:8px 12px;margin:0 0 8px;border:1px solid #ead9a6;border-radius:12px;
+  background:#fff7dc;color:#71551b;font-size:12px;line-height:1.35;font-weight:750;
+  animation:chatNoticeIn .18s ease-out both;
+}
+.chat-drive-notice>span{display:grid;place-items:center;width:20px;height:20px;flex:0 0 20px;border-radius:50%;background:#f2e4b9;font-size:13px}
+@keyframes chatNoticeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+html[data-theme=dark] .chat-drive-notice{background:#3d321d;border-color:#66512a;color:#ffe5a1}
+html[data-theme=dark] .chat-drive-notice>span{background:#594722}
+@media(max-width:760px){
+  main:has(.chat-shell){padding:10px 9px 18px}
+  .content:has(.chat-shell){min-width:0;width:100%}
+  .chat-shell{
+    width:100%;min-width:0;height:min(760px,calc(100dvh - 220px));
+    min-height:340px;border-radius:14px;
+  }
+  .chat-header{gap:9px;padding:9px 10px}
+  .chat-group-avatar{width:36px;height:36px;font-size:19px}
+  .chat-header-copy strong{font-size:14px}
+  .chat-header-copy span{font-size:11px;line-height:1.25}
+  .chat-header-tools{gap:4px;flex:0 0 auto}
+  .chat-settings>summary,.chat-members-btn{width:36px;height:36px;min-width:36px}
+  .chat-header-tools input{width:min(130px,30vw)}
+  .chat-pinned-banner{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;max-width:100%;margin:6px 7px;padding:8px 10px;scrollbar-width:thin}
+  .chat-pinned-banner button{flex:0 0 auto;max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chat-scroll{padding:12px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+  .chat-row{gap:5px;margin:2px 0}
+  .chat-avatar,.chat-avatar-spacer{width:22px;height:22px;flex-basis:22px}
+  .chat-avatar{font-size:13px}
+  .msg{max-width:calc(100% - 27px);min-width:0;padding:8px 10px 6px;border-radius:15px 15px 15px 5px}
+  .msg.mine{max-width:calc(100% - 27px)}
+  .msg-text{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+  .msg-actions{margin-top:4px}
+  .chat-reaction-bar{opacity:1;visibility:visible;pointer-events:auto;transform:none;gap:5px}
+  .chat-reaction{min-height:30px;padding:4px 8px}
+  .chat-context-menu{right:4px;bottom:calc(100% - 5px);min-width:120px}
+  .chat-context-menu button{min-height:44px}
+  .chat-compose{padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+  .chat-send-form{align-items:flex-end;gap:7px}
+  .chat-send-form textarea{min-height:44px;max-height:120px;resize:none;padding:11px 13px;font-size:16px;line-height:1.35}
+  .chat-send-btn{width:44px;height:44px;flex-basis:44px;min-width:44px}
+  .chat-compose-hint{display:none}
+  .replying-to{margin-bottom:7px;padding:7px 9px}
+  .chat-cancel-reply{width:36px;height:36px;flex-basis:36px}
+  .chat-drive-notice{width:100%;margin:0 0 7px;padding:7px 9px;font-size:11.5px;border-radius:10px}
+}
+@media(max-width:390px){
+  .chat-header{gap:6px;padding:8px}
+  .chat-group-avatar{width:32px;height:32px}
+  .chat-header-tools{gap:2px}
+  .chat-settings>summary,.chat-members-btn{width:33px;height:33px;min-width:33px}
+  .chat-header-tools input{width:100px}
+  .chat-scroll{padding-right:6px;padding-left:6px}
+  .chat-avatar,.chat-avatar-spacer{width:19px;height:19px;flex-basis:19px}
+  .msg,.msg.mine{max-width:calc(100% - 23px);padding:7px 9px 5px}
+}
+@media(max-height:620px) and (max-width:760px){
+  .chat-shell{height:calc(100dvh - 185px);min-height:300px}
+}
+@media(prefers-reduced-motion:reduce){.chat-drive-notice{animation:none}}
 </style>`);
 
   let saved;

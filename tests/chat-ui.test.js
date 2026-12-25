@@ -82,22 +82,38 @@ test('chat reply, edit and delete are exposed through the contextual menu while 
 });
 
 
-test('group chat exposes reactions, host pin controls, search and image attachments', () => {
+test('group chat exposes reactions, host pin controls, search and existing image attachments without an upload picker', () => {
   assert.match(pages, /data-chat-react=/);
   assert.match(pages, /data-chat-pin=/);
   assert.match(pages, /chat-pinned-banner/);
   assert.match(pages, /id="chat-search"/);
-  assert.match(pages, /id="chat-attachment"/);
+  assert.match(pages, /const attachmentControl = ''/);
+  assert.doesNotMatch(pages, /<input type="file" id="chat-attachment"/);
   assert.match(pages, /data-chat-attachment=/);
+  assert.match(pages, /hydrateChatThumbnails\(\)/);
 });
 
-test('chat attachments use resumable Drive uploads with a 10 MB client limit', () => {
+test('dormant chat upload handler retains resumable Drive upload safeguards for later re-enablement', () => {
   assert.match(pages, /file\.size > 10 \* 1024 \* 1024/);
   assert.match(pages, /chat_media_start/);
   assert.match(pages, /chat_media_finish/);
-  assert.match(pages, /method: 'PUT'.*body: file/s);
+  assert.match(pages, /method: 'PUT'.*body: uploadFile/s);
   assert.match(pages, /chat_media_chunk/);
+  assert.match(pages, /window\.toUploadJpeg\(file, 2000, 14000000\)/);
   assert.doesNotMatch(pages, /toDataURL\('image\/jpeg'/);
+});
+
+
+test('group chat upload notice is accessible and dismisses after five seconds', () => {
+  assert.match(pages, /role="status" aria-live="polite"/);
+  assert.match(pages, /setTimeout\(\(\) => document\.getElementById\(noticeId\)\?\.remove\(\), 5000\)/);
+});
+test('group chat mobile layout includes safe-area-aware composer and compact narrow-screen rules', () => {
+  assert.match(theme, /height:min\(760px,calc\(100dvh - 220px\)\)/);
+  assert.match(theme, /env\(safe-area-inset-bottom,0px\)/);
+  assert.match(theme, /@media\(max-width:390px\)/);
+  assert.match(theme, /font-size:16px/);
+  assert.match(pages, /Math\.min\(input\.scrollHeight, 120\)/);
 });
 
 test('chat API persists attachment metadata and calculates unread messages', () => {
@@ -118,7 +134,8 @@ test('chat unread badges are rendered in desktop and mobile navigation', () => {
 
 test('chat search and attachment retrieval are wired to group-scoped API actions', () => {
   assert.match(pages, /type: 'chat_media_chunk'/);
-  assert.match(pages, /type: 'img', ref: attachment\.dataset\.chatAttachment/);
+  assert.match(pages, /type: 'img', ref: id/);
+  assert.match(pages, /loadChatImageData\(id\)/);
   assert.match(pages, /api\(\{ type: 'chat_seen' \}\)/);
   assert.match(pages, /request\(\{ type: 'chat_react'/);
   assert.match(pages, /request\(\{ type: 'chat_pin'/);
