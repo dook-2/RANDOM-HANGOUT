@@ -13,6 +13,10 @@ let schemaReady;
 async function ensureSchema(sql) {
   if (!schemaReady) schemaReady = (async () => {
     await ensureSchema(sql);
+    const [activeSession] = await sql`select 1 from hg2_sessions where sid = ${me.sid || ''} and sub = ${me.sub} and revoked_at is null and expires_at > now()`;
+    if (!activeSession) return no(401, 'Your session has expired. Sign in again.');
+    await sql`create table if not exists hg2_sessions (sid text primary key, sub text not null, created_at timestamptz not null default now(), expires_at timestamptz not null, revoked_at timestamptz)`;
+    await sql`create index if not exists hg2_sessions_sub_active_idx on hg2_sessions (sub, expires_at) where revoked_at is null`;
   })();
   try { await schemaReady; } catch (error) { schemaReady = null; throw error; }
 }
@@ -77,6 +81,7 @@ export default async function handler(req, res) {
         await sql`update hg2_groups set data = ${JSON.stringify({ ...cleaned, members: {} })}::jsonb, v = v + 1 where id = ${member.gid}`;
         await sql`delete from hg2_members where gid = ${member.gid} and sub = ${me.sub}`;
       }
+      await sql`update hg2_sessions set revoked_at = now() where sub = ${me.sub} and revoked_at is null`;
       res.setHeader('Set-Cookie', 'hs=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
       return res.json({ done: true, accountDeleted: true });
     }
