@@ -291,6 +291,51 @@ html[data-theme=dark] .chat-drive-notice>span{background:#594722}
   .chat-shell{height:calc(100dvh - 185px);min-height:300px}
 }
 @media(prefers-reduced-motion:reduce){.chat-drive-notice{animation:none}}
+
+/* Content-sized messenger bubbles: let short messages stay short and wrap only when needed. */
+.chat-shell .chat-row{min-width:0}
+.chat-shell .chat-row .msg{
+  display:flow-root;
+  flex:0 1 auto;
+  inline-size:fit-content;
+  min-inline-size:0;
+  max-inline-size:min(76%,520px);
+  padding:7px 10px 5px;
+}
+.chat-shell .msg-text{
+  display:block;
+  inline-size:auto;
+  max-inline-size:100%;
+  white-space:pre-wrap;
+  overflow-wrap:break-word;
+  word-break:normal;
+  text-wrap:pretty;
+  line-height:1.42;
+}
+.chat-shell .msg-actions{
+  display:flex;
+  inline-size:max-content;
+  max-inline-size:100%;
+  min-height:12px;
+  margin:2px 0 0 auto;
+  justify-content:flex-end;
+  gap:5px;
+}
+.chat-shell .msg-actions .msg-timestamp{font-size:9px!important;line-height:1;white-space:nowrap}
+.chat-shell .chat-reaction-bar{inline-size:fit-content;max-inline-size:100%;margin-top:4px}
+.chat-shell .chat-reaction-bar:empty{display:none!important}
+.chat-shell .reply-preview{inline-size:100%;min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+.chat-shell .reply-preview span{min-width:0;overflow-wrap:break-word;word-break:normal}
+.chat-shell .chat-attachment-link{max-inline-size:100%;width:fit-content}
+@media(max-width:760px){
+  .chat-shell .chat-row .msg{max-inline-size:min(84%,520px);padding:7px 9px 5px}
+  .chat-shell .msg-text{font-size:14px;line-height:1.4}
+  .chat-shell .msg-actions{margin-top:2px}
+}
+@media(max-width:390px){
+  .chat-shell .chat-row .msg{max-inline-size:min(86%,520px);padding:6px 8px 4px}
+}
+
 </style>`);
 
   let saved;
