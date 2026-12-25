@@ -30,7 +30,7 @@ This document tracks implementation and verification separately. A passing CI ru
 
 - [x] Server-side group/event authorization and session revocation are covered by source/unit tests.
 - [x] Existing account-subject invitation attempt limiting is present.
-- [ ] Confirm trusted Vercel client-IP metadata before adding a second rate-limit dimension. Do not trust arbitrary forwarded headers or persist raw IP addresses.
+- [x] Add a second invitation rate-limit dimension using Vercel's single-IP forwarded header and HMAC-only storage; raw IP addresses are not persisted. The per-network threshold is intentionally higher to account for shared NATs.
 - [ ] Complete an API authorization and data-exposure review for every action type.
 - [ ] Migrate from inline script/style execution to nonce/hash-based CSP after the report-only inventory is reviewed.
 - [ ] Review OAuth state/redirect handling, cookie flags, origin validation, upload boundaries and error logging.
