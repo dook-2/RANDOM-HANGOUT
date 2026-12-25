@@ -129,8 +129,8 @@ function chatPage() {
         <div class="chat-emoji-wrap">
           <button type="button" class="chat-emoji-toggle" data-chat-emoji-toggle aria-label="Open emoji picker" aria-expanded="false" title="Emoji">😊</button>
           <div class="chat-emoji-picker" data-chat-emoji-picker hidden aria-label="Emoji picker">
-            <div class="chat-emoji-categories" role="tablist" aria-label="Emoji categories">${tabs}</div>
-            <div class="chat-emoji-grid" data-chat-emoji-grid role="group" aria-label="Popular emojis">${initialEmoji}</div>
+            <div class="chat-emoji-categories" role="tablist" aria-label="Emoji categories">${chatEmojiTabs}</div>
+            <div class="chat-emoji-grid" data-chat-emoji-grid role="group" aria-label="Popular emojis">${chatInitialEmoji}</div>
           </div>
         </div>
         <textarea id="chat-compose-input" name="text" rows="1" maxlength="300" enterkeyhint="enter" placeholder="Message the group…" aria-label="Message the group" required></textarea>
@@ -368,6 +368,13 @@ document.addEventListener('keydown', ev => {
 });
 
 const CHAT_EMOJI_CATEGORIES = {"Popular":["😂","❤️","🥰","😍","😭","🤣","😊","😘","💕","🔥","👍","🙏","👏","🎉","🥳","😎","🥹","🤔","🙌","✨"],"Smileys":["😀","😃","😄","😁","😆","😅","😂","🤣","🥲","🥹","😊","😇","🙂","🙃","😉","😍","🥰","😘","😋","😎","🤩","🥳","😭","😴"],"People":["👋","🤚","✋","🖐️","👌","🤌","🤏","✌️","🤞","🤟","🤘","🤙","👈","👉","👆","👇","☝️","👍","👎","👏","🙌","👐","🤝","🙏","💪","🫶"],"Hearts":["❤️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","🩷","🩵","🩶","💔","❣️","💕","💞","💓","💗","💖","💘","💝","💟","❤️‍🔥"],"Food":["🍕","🍔","🍟","🌭","🍿","🧀","🥪","🌮","🌯","🍗","🍖","🍰","🎂","🍩","🍪","🍫","🍓","🍉","🍇","🥑","🍹","☕","🥤"],"Activities":["⚽","🏀","🏈","⚾","🎾","🏐","🎮","🎲","🃏","🎯","🎳","🎤","🎧","🎸","🎹","🏆","🥇","🎉","🎊","🎈","🏕️","🌴","✈️"],"Symbols":["🔥","💯","⭐","🌟","✨","💫","💥","💦","💤","❤️‍🔥","✅","❌","❗","❓","💬","💭","🔔","📌","🎵","💸","🫡","♻️"]};
+const chatEmojiTabs = Object.keys(CHAT_EMOJI_CATEGORIES).map((name, index) =>
+  `<button type="button" class="chat-emoji-category ${index === 0 ? 'active' : ''}" data-chat-emoji-category="${name}" aria-pressed="${index === 0}">${name}</button>`
+).join('');
+const chatInitialEmoji = CHAT_EMOJI_CATEGORIES.Popular.map(emoji =>
+  `<button type="button" class="chat-emoji-option" data-chat-insert-emoji="${emoji}" aria-label="Insert ${emoji}">${emoji}</button>`
+).join('');
+
 document.addEventListener('click', ev => {
   const toggle = ev.target.closest('[data-chat-emoji-toggle]');
   if (toggle) {
