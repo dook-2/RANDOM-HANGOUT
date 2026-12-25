@@ -49,8 +49,15 @@ function profilePage() {
 let chatReplyTo = '';
 let chatWasOpen = false;
 const chatTime = p => {
-  const n = Number(p.at);
-  return Number.isFinite(n) && n > 0 ? n : (Date.parse(p.at) || 0);
+  const raw = p?.at;
+  if (raw === null || raw === undefined || raw === '') return 0;
+  const numeric = Number(raw);
+  if (Number.isFinite(numeric) && numeric > 0) {
+    // Accept both Unix seconds and JavaScript milliseconds.
+    return numeric < 1e12 ? numeric * 1000 : numeric;
+  }
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? parsed : 0;
 };
 const chatDay = p => {
   const t = chatTime(p);
