@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
+
+test('sidebar legal links remain in a separate non-overlapping footer row', () => {
+  assert.match(theme, /\.sidebar-legal\s*\{[\s\S]*?position:\s*static\s*!important/);
+  assert.match(theme, /\.sidebar-legal\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,1fr\) auto minmax\(0,1fr\)/);
+  assert.match(theme, /\.sidebar-legal a\s*\{[\s\S]*?overflow-wrap:\s*anywhere/);
+});
+
+test('mobile sidebar has bounded viewport height and independent vertical scrolling', () => {
+  assert.match(theme, /@media\(max-width:760px\)[\s\S]*?\.sidebar\s*\{[\s\S]*?height:\s*100dvh\s*!important/);
+  assert.match(theme, /overflow-y:\s*auto\s*!important/);
+});
+
+test('responsive cards and flex rows can shrink and wrap instead of overlapping', () => {
+  assert.match(theme, /\.content,\.panel,\.stat,\.event-card,\.settings-section[\s\S]*?min-width:\s*0/);
+  assert.match(theme, /\.panelhead,\.event-top,\.event-bottom,\.row,\.line[\s\S]*?flex-wrap:\s*wrap/);
+  assert.match(theme, /grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/);
+});
+
+test('card hierarchy and dark theme retain consistent surfaces', () => {
+  assert.match(theme, /\.panelhead\s*\{[^}]*border-bottom:\s*1px solid var\(--line\)/);
+  assert.match(theme, /html\[data-theme="dark"\] body :is\(\.panel,\.settings-section,\.event-card,\.stat\)/);
+});
