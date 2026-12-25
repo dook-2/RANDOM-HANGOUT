@@ -935,7 +935,7 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
 
 /* Palette-aware components and complete light/dark surface coverage. */
 (() => {
- const css=\`
+ const css=`
  html[data-theme="light"]{color-scheme:light}
  html[data-theme="dark"]{color-scheme:dark}
  html[data-palette] body{background:var(--bg);color:var(--ink)}
@@ -976,6 +976,6 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
  html[data-theme="dark"] .settings-alert-status{background:#173c33;color:#d5fff0}
  html[data-theme="dark"] .settings-icon{background:#332a5c}
  #theme{display:none!important}
- \`;
- document.head.insertAdjacentHTML('beforeend',\`<style>\${css}</style>\`);
+ `;
+ document.head.insertAdjacentHTML('beforeend',`<style>${css}</style>`);
 })();
