@@ -30,7 +30,7 @@ test('group chat retains reply previews, swipe reply, and time-limited editing',
 });
 
 test('chat composer supports multiline input and explicit send shortcuts', () => {
-  assert.match(pages, /maxlength="300"/);
+  assert.match(pages, /maxlength="300" enterkeyhint="enter"/);
   assert.match(pages, /Enter always inserts a newline/);
   assert.match(pages, /if \(!ev\.ctrlKey && !ev\.metaKey\) return/);
   assert.match(pages, /ev\.target\.form\?\.requestSubmit\(\)/);
