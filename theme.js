@@ -651,6 +651,83 @@ html[data-theme=dark] .chat-shell .msg-actions .msg-timestamp{color:#aebac1}
   .chat-shell .chat-row .msg,.chat-shell .msg{max-width:min(86%,560px);max-inline-size:min(86%,560px);padding:6px 8px 5px}
 }
 
+/* Final intrinsic sizing overrides: keep metadata and controls out of bubble flow. */
+.chat-shell .chat-row .msg,
+.chat-shell .msg{
+  width:fit-content;
+  inline-size:fit-content;
+  height:auto;
+  min-height:0;
+  max-width:min(76%,560px);
+  max-inline-size:min(76%,560px);
+}
+.chat-shell .msg-sender{
+  display:inline-block;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.chat-shell .reply-preview{
+  display:inline-flex;
+  flex-direction:column;
+  width:fit-content;
+  inline-size:fit-content;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.chat-shell .reply-preview span{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.chat-shell .msg-text{display:flow-root}
+.chat-shell .msg-attachment-meta{
+  display:flex;
+  justify-content:flex-end;
+  min-width:0;
+  margin-top:2px;
+  line-height:1;
+}
+.chat-shell .msg-attachment-meta .msg-timestamp{
+  display:inline-block;
+  margin:0;
+  font-size:9px!important;
+  line-height:1.05;
+  white-space:nowrap;
+}
+.chat-shell .chat-reaction-bar{
+  position:absolute;
+  z-index:7;
+  top:-15px;
+  left:8px;
+  width:max-content;
+  max-width:min(280px,85vw);
+  margin:0;
+  padding:2px 4px;
+  border-radius:999px;
+  background:var(--surface);
+  box-shadow:0 2px 8px #0002;
+}
+.chat-shell .msg-actions{
+  position:absolute;
+  width:0;
+  height:0;
+  min-height:0;
+  margin:0;
+  padding:0;
+  overflow:visible;
+}
+html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aebac1}
+@media(max-width:760px){
+  .chat-shell .chat-row .msg,.chat-shell .msg{max-width:min(83%,560px);max-inline-size:min(83%,560px)}
+}
+@media(max-width:430px){
+  .chat-shell .chat-row .msg,.chat-shell .msg{max-width:min(86%,560px);max-inline-size:min(86%,560px)}
+}
+
 </style>`);
 
   let saved;
