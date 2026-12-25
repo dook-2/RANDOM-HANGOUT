@@ -12,7 +12,7 @@ test('account deletion anonymizes event ownership, poll actors, chat identities 
       pays: [{ reviewedBy: 'Maya', modifiedBy: 'Maya', deletedBy: 'Maya' }]
     }],
     chat: [{ n: 'Maya', senderId: 'subject-maya', deletedBy: 'Maya' }],
-    profiles: { Maya: { avatar: '🙂' } },
+    profiles: { Maya: { avatar: '🙂', allergies: 'Peanuts' }, Noah: { avatar: '🎲' } },
     reviews: { Maya: { stars: 5 } },
     alerts: { 'u:maya': ['An alert'] },
     chatReads: { 'u:maya': 123 },
@@ -34,10 +34,11 @@ test('account deletion anonymizes event ownership, poll actors, chat identities 
   assert.equal(cleaned.chat[0].n, 'Former member');
   assert.equal(cleaned.chat[0].senderId, 'former-member');
   assert.equal(cleaned.chat[0].deletedBy, 'Former member');
-  assert.ok(cleaned.profiles['Former member']);
+  assert.equal(cleaned.profiles.Maya, undefined);
+  assert.ok(cleaned.profiles.Noah);
   assert.ok(cleaned.reviews['Former member']);
-  assert.ok(cleaned.alerts['u:former member']);
-  assert.ok(cleaned.chatReads['u:former member']);
+  assert.equal(cleaned.alerts['u:maya'], undefined);
+  assert.equal(cleaned.chatReads['u:maya'], undefined);
   assert.deepEqual(cleaned.menu[0].orders, ['Former member', 'Noah']);
   assert.deepEqual(cleaned.pollVotes[0].votes, ['Former member', 'Noah']);
 });
