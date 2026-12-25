@@ -107,7 +107,9 @@ function chatPage() {
   // Chat media uploads are temporarily disabled. Keep existing attachment
   // rendering and retrieval active so previously shared media remains viewable.
   const attachmentControl = '';
-  const driveNotice = '<p class="chat-drive-notice">Media uploads are temporarily unavailable in group chat.</p>';
+  const noticeId = 'chat-upload-notice-' + Date.now();
+  const driveNotice = `<div id="${noticeId}" class="chat-drive-notice" role="status" aria-live="polite"><span aria-hidden="true">ⓘ</span> Media uploads are temporarily unavailable in group chat.</div>`;
+  setTimeout(() => document.getElementById(noticeId)?.remove(), 5000);
   return `<section class="chat-shell">
     <header class="chat-header">
       <div class="chat-group-avatar" aria-hidden="true">👥</div>
@@ -344,6 +346,12 @@ setInterval(async () => {
   } catch {}
 }, 12000);
 
+document.addEventListener('input', ev => {
+  const input = ev.target;
+  if (input?.id !== 'chat-compose-input') return;
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+});
 document.addEventListener('keydown', ev => {
   if (ev.target?.id !== 'chat-compose-input' || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
   ev.preventDefault();
