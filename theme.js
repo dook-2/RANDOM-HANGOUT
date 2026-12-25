@@ -975,6 +975,18 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
  html[data-theme="dark"] .sidebar-legal{background:var(--surface)}
  html[data-theme="dark"] .settings-alert-status{background:#173c33;color:#d5fff0}
  html[data-theme="dark"] .settings-icon{background:#332a5c}
+ /* Expand the conversation to use the available space between the app header and composer. */
+ .chat-shell{height:clamp(520px,calc(100dvh - 145px),920px);min-height:520px;max-height:none}
+ /* Keep the chat canvas, bubbles and date separators tied to the active palette. */
+ .chat-scroll{background-color:color-mix(in srgb,var(--bg),var(--surface) 38%)!important;background-image:none!important}
+ .chat-scroll .msg{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
+ .chat-scroll .msg.mine{background:color-mix(in srgb,var(--purple2),var(--surface) 88%)!important;color:var(--ink)!important;border-color:color-mix(in srgb,var(--purple2),var(--line) 60%)!important}
+ .chat-scroll .chat-day{position:relative!important;top:auto!important;z-index:1;display:flex;justify-content:center;margin:14px 0 16px;pointer-events:none}
+ .chat-scroll .chat-day span{display:inline-flex;align-items:center;min-height:26px;padding:4px 12px;border:1px solid var(--line)!important;border-radius:999px;background:color-mix(in srgb,var(--purple2),var(--surface) 93%)!important;color:var(--ink)!important;font-size:11px;font-weight:800;line-height:1.2;box-shadow:0 1px 3px #17112612}
+ .chat-header,.chat-compose{background:var(--surface)!important;color:var(--ink)}
+ @media(max-width:760px){.chat-shell{height:calc(100dvh - 190px);min-height:360px}}
+ @media(max-width:430px){.chat-shell{height:calc(100dvh - 180px);min-height:340px}}
+ @media(max-height:620px) and (max-width:760px){.chat-shell{height:calc(100dvh - 150px);min-height:280px}}
  #theme{display:none!important}
  `;
  document.head.insertAdjacentHTML('beforeend',`<style>${css}</style>`);
