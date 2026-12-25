@@ -37,7 +37,9 @@ export default async function handler(req, res) {
         throw new Error('Google sign-in could not be verified.');
       }
       const accountName = id.name || (id.email ? id.email.split('@')[0] : 'Hangout member');
-      cookies.push(cookie('hs', seal({ sub: id.sub, name: accountName, exp: Date.now() + 14 * 864e5 }), 14 * 86400));
+      const issuedAt = Date.now();
+      const sessionLifetimeMs = 7 * 864e5;
+      cookies.push(cookie('hs', seal({ sub: id.sub, name: accountName, iat: issuedAt, exp: issuedAt + sessionLifetimeMs }), sessionLifetimeMs / 1000));
     }
     res.setHeader('Set-Cookie', cookies);
     res.redirect(home);
