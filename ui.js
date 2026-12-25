@@ -199,7 +199,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   };
   // Lightweight revision checks; fetch full data only when the group changes.
   setInterval(async () => {
-    if (!auth || !data || document.hidden || groupPage === 'chat' || document.querySelector('#app details[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll('#app input,#app textarea')].some(x => x.value !== x.defaultValue)) return;
+    if (!auth || !data || groupPage === 'chat' || document.querySelector('#app details[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || [...document.querySelectorAll('#app input,#app textarea')].some(x => x.value !== x.defaultValue)) return;
     try {
       const previousAlerts = data.alerts || [];
       const check = await api({ type: 'change_check', since: data.groupRevision || 0 });
