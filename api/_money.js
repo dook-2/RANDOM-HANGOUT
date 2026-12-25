@@ -10,8 +10,8 @@ function audit(record, action, by, at, details = {}) {
   (record.audit ??= []).push({ id: randomUUID(), action, by, at, ...details });
 }
 
-export function money(e, b, me, host) {
-  const needHost = () => host || fail('Only hosts can do that.');
+export function money(e, b, me, eventHost) {
+  const needHost = () => eventHost || fail('Only hosts or this event’s host can do that.');
   const find = list => list.find(x => x.id === b.ref) || fail('That record no longer exists.');
   const stamp = () => new Date().toISOString();
   e.lines ??= []; e.expenses ??= []; e.pays ??= [];
@@ -96,12 +96,12 @@ export function money(e, b, me, host) {
   return true;
 }
 
-export function summary(e, me, host) {
+export function summary(e, me, eventHost) {
   const all = e.pays || [], pays = all.filter(p => !p.deleted), expenses = (e.expenses || []).filter(x => !x.deleted), by = s => sum(pays.filter(p => statusOf(p) === s), p => p.amt);
   return {
     lines: e.lines || [],
-    removed: host ? all.filter(p => p.deleted) : [],
-    removedExpenses: host ? (e.expenses || []).filter(x => x.deleted) : [],
+    removed: eventHost ? all.filter(p => p.deleted) : [],
+    removedExpenses: eventHost ? (e.expenses || []).filter(x => x.deleted) : [],
     attended: (e.rsvp || []).filter(r => r.here).length,
     totals: {
       budget: sum(e.lines || [], l => l.price * l.qty),
@@ -113,6 +113,6 @@ export function summary(e, me, host) {
       fundingGap: sum(e.lines || [], l => l.price * l.qty) - by('Confirmed'),
       contributionTarget: Number(e.contributionTarget) || 0
     },
-    pays: pays.map(p => { const full = host || p.n === me; return { ...p, status: statusOf(p), txn: full ? p.txn : '', receipt: full ? p.receipt : '', history: host ? p.history : [], audit: full ? p.audit : [] }; })
+    pays: pays.map(p => { const full = eventHost || p.n === me; return { ...p, status: statusOf(p), txn: full ? p.txn : '', receipt: full ? p.receipt : '', history: eventHost ? p.history : [], audit: full ? p.audit : [] }; })
   };
 }

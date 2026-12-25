@@ -3,8 +3,8 @@ const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const num = v => Math.min(1e6, Math.max(0, Math.round((Number(v) || 0) * 100) / 100));
 const fail = m => { throw new Error(m); };
 
-export function pollView(p, me, host) {
-  const resultsVisible = !!host || (p.resultsVisibility || 'immediate') !== 'after_close' || !!p.closed;
+export function pollView(p, me, eventHost) {
+  const resultsVisible = !!eventHost || (p.resultsVisibility || 'immediate') !== 'after_close' || !!p.closed;
   const opts = (p.opts || []).map(o => {
     const voters = o.votes || [];
     return { ...o, count: resultsVisible ? voters.length : null, votes: resultsVisible && !p.anonymous ? voters : [], myVote: voters.includes(me) };
@@ -15,13 +15,13 @@ export function pollView(p, me, host) {
     resultsVisible, totalVotes: resultsVisible ? [...new Set((p.opts || []).flatMap(o => o.votes || []))].length : null };
 }
 
-export function extra(d, e, b, me, host) {
-  const needHost = () => host || fail('Only hosts can do that.');
+export function extra(d, e, b, me, eventHost, senderId = '') {
+  const needHost = () => eventHost || fail('Only hosts or this event’s host can do that.');
   const text = (n = 200) => str(b.label, n) || fail('Type something first.');
   const mine = () => e.rsvp.find(r => r.n === me) || fail('RSVP first.');
   e.polls ??= []; e.posts ??= []; e.games ??= [];
   e.tasks ??= [];
-  const copy = (title, status) => d.events.push({ ...structuredClone(e), id: randomUUID(), title, status, when: '', rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [], files: [], reviews: {},
+  const copy = (title, status) => d.events.push({ ...structuredClone(e), id: randomUUID(), hostSub: senderId, hostName: me, title, status, when: '', rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [], files: [], reviews: {},
     tasks: e.tasks.map(t => ({ ...t, done: false })), items: e.items.map(i => ({ ...i, by: '', claims: [] })), menu: e.menu.map(m => ({ ...m, orders: [] })) });
   switch (b.type) {
     case 'invite': {
@@ -46,7 +46,7 @@ export function extra(d, e, b, me, host) {
       break;
     case 'copy':
       needHost();
-      d.events.push({ ...structuredClone(e), id: randomUUID(), title: e.title + ' (copy)', when: '', deadline: '', cancelled: false,
+      d.events.push({ ...structuredClone(e), id: randomUUID(), hostSub: senderId, hostName: me, title: e.title + ' (copy)', when: '', deadline: '', cancelled: false,
         rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [],
         items: e.items.map(i => ({ ...i, by: '' })), menu: e.menu.map(m => ({ ...m, orders: [] })) });
       break;
@@ -105,7 +105,7 @@ export function extra(d, e, b, me, host) {
       if (index < 0) fail('Poll not found.');
       e.polls.splice(index, 1); break;
     }
-    case 'post': e.posts.push({ n: me, text: text(), kind: b.kind === 'feedback' ? 'Feedback' : host ? 'Announcement' : 'Comment' }); break;
+    case 'post': e.posts.push({ n: me, text: text(), kind: b.kind === 'feedback' ? 'Feedback' : eventHost ? 'Announcement' : 'Comment' }); break;
     case 'game': e.games.push(text(30)); break;
     default: fail('Unknown action.');
   }

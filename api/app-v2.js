@@ -222,17 +222,17 @@ export default async function handler(req, res) {
       }
       if (b.type === 'img') {
         if (!photo && !pay && !chatAttachment) return no(404, 'Image not found.');
-        if (pay && !host && pay.n !== name) return no(403, 'Only the host can view that receipt.');
+        if (pay && !host && pay.n !== name && !d.events.some(event => event.hostSub === me.sub && (event.pays || []).some(record => record.receipt === b.ref))) return no(403, 'Only the event host or the payment submitter can view that receipt.');
         if (chatAttachment?.attachment?.drive) return no(413, 'Use the chunked chat attachment endpoint.');
         if ((pay || photo)?.drive) return res.json({ img: await (await useDrive()).get(b.ref) });
         const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${b.ref}`;
         return res.json({ img: row?.data });
       }
       if (b.type === 'drivelinks') {
-        if (!host || !config) return res.json({ links: {} });
+        if (!config) return res.json({ links: {} });
         const links = {};
         const helper = await useDrive();
-        for (const event of d.events) links[event.id] = await helper.galleryLink(g.name, event);
+        for (const event of d.events.filter(event => host || event.hostSub === me.sub)) links[event.id] = await helper.galleryLink(g.name, event);
         return res.json({ links });
       }
 
@@ -344,7 +344,7 @@ export default async function handler(req, res) {
           ...(unchanged ? {} : { chat: messages.map(({ senderId, groupId, ...message }) => message) }),
           alerts: d.alerts?.['u:' + name.toLowerCase()] || [] });
       }
-      return res.json({ me: name, host, isOwner: g.owner === me.sub, groupRevision: Number(g.v) + (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' ? 1 : 0), group: g.name, events: view(d, name, host), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
+      return res.json({ me: name, host, isOwner: g.owner === me.sub, groupRevision: Number(g.v) + (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' ? 1 : 0), group: g.name, events: view(d, name, host, me.sub), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
         chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
     no(409, 'The group changed while you were saving. Refresh and retry.');
