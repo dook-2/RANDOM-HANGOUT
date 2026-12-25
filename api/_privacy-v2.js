@@ -22,8 +22,9 @@ export function anonymizeMemberData(value, subject, memberName, key = '') {
   const out = {};
   for (const [childKey, childValue] of Object.entries(value)) {
     let nextKey = childKey;
-    if (['profiles', 'reviews'].includes(key) && childKey === memberName) nextKey = 'Former member';
-    if (['alerts', 'chatReads'].includes(key) && childKey === 'u:' + memberName.toLowerCase()) nextKey = 'u:former member';
+    if (key === 'profiles' && childKey === memberName) continue;
+    if (['alerts', 'chatReads'].includes(key) && childKey === 'u:' + memberName.toLowerCase()) continue;
+    if (key === 'reviews' && childKey === memberName) nextKey = 'Former member';
     out[nextKey] = anonymizeMemberData(childValue, subject, memberName, childKey);
   }
   return out;
