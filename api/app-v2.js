@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
 import { session, drive, seal, unseal } from './_google-v2.js';
-import { generateInviteCode, normalizeInvite, inviteAttemptLimitReached } from './_invite-v2.js';
+import { generateInviteCode, normalizeInvite, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
 import { requireHost, requireOwner, requireTransferConfirmation, requireNonOwnerTarget, requireOwnerMembership } from './_permissions-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const invite = generateInviteCode;
@@ -19,6 +19,8 @@ async function ensureSchema(sql) {
     await sql`alter table hg2_groups add column if not exists invite_code_secret text`;
     await sql`create unique index if not exists hg2_groups_invite_code_hash_unique on hg2_groups (invite_code_hash) where invite_code_hash is not null`;
     await sql`create table if not exists hg2_invite_attempts (sub text primary key, attempts int not null default 0, window_start timestamptz not null default now())`;
+    await sql`create table if not exists hg2_invite_ip_attempts (ip_hash text primary key, attempts int not null default 0, window_start timestamptz not null default now())`;
+    await sql`create index if not exists hg2_invite_ip_attempts_window_idx on hg2_invite_ip_attempts (window_start)`;
     await sql`create table if not exists hg2_invite_history (gid text not null, token_hash text not null, expires timestamptz not null, primary key (gid, token_hash))`;
     await sql`create table if not exists hg2_sessions (sid text primary key, sub text not null, created_at timestamptz not null default now(), expires_at timestamptz not null, revoked_at timestamptz)`;
     await sql`create index if not exists hg2_sessions_sub_active_idx on hg2_sessions (sub, expires_at) where revoked_at is null`;
@@ -102,6 +104,14 @@ export default async function handler(req, res) {
         on conflict (sub) do update set attempts = case when hg2_invite_attempts.window_start < now() - interval '15 minutes' then 1 else hg2_invite_attempts.attempts + 1 end,
         window_start = case when hg2_invite_attempts.window_start < now() - interval '15 minutes' then now() else hg2_invite_attempts.window_start end returning attempts`;
       if (inviteAttemptLimitReached(rate.attempts)) return no(429, 'Too many invitation attempts. Wait 15 minutes and try again.');
+      const clientIpHash = inviteIpHash(req.headers['x-vercel-forwarded-for'], process.env.SESSION_KEY);
+      if (clientIpHash) {
+        await sql`delete from hg2_invite_ip_attempts where window_start < now() - interval '1 day'`;
+        const [ipRate] = await sql`insert into hg2_invite_ip_attempts (ip_hash, attempts, window_start) values (${clientIpHash}, 1, now())
+          on conflict (ip_hash) do update set attempts = case when hg2_invite_ip_attempts.window_start < now() - interval '15 minutes' then 1 else hg2_invite_ip_attempts.attempts + 1 end,
+          window_start = case when hg2_invite_ip_attempts.window_start < now() - interval '15 minutes' then now() else hg2_invite_ip_attempts.window_start end returning attempts`;
+        if (inviteIpAttemptLimitReached(ipRate.attempts)) return no(429, 'Too many invitation attempts from this network. Wait 15 minutes and try again.');
+      }
       const supplied = str(b.label, 300).trim();
       const legacyOrCode = supplied.split('#join=').pop();
       const normalized = normalizeInvite(supplied);
