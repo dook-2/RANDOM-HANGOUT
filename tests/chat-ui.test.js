@@ -104,9 +104,9 @@ test('dormant chat upload handler retains resumable Drive upload safeguards for 
 });
 
 
-test('group chat upload notice is accessible and dismisses after five seconds', () => {
-  assert.match(pages, /role="status" aria-live="polite"/);
-  assert.match(pages, /setTimeout\(\(\) => document\.getElementById\(noticeId\)\?\.remove\(\), 5000\)/);
+test('group chat does not render a media-upload notice or recreate it on rerender', () => {
+  assert.doesNotMatch(pages, /chat-upload-notice|driveNotice|Media uploads are temporarily unavailable/);
+  assert.doesNotMatch(pages, /noticeId|setTimeout\(.*5000/);
 });
 test('group chat mobile layout includes safe-area-aware composer and compact narrow-screen rules', () => {
   assert.match(theme, /height:min\(760px,calc\(100dvh - 220px\)\)/);
@@ -296,4 +296,16 @@ test('WhatsApp-style chat timestamps sit inline with message text without adding
   assert.match(theme, /\.msg-actions\{[^}]*height:0/s);
   assert.match(theme, /border-radius:18px 18px 18px 5px/);
   assert.match(theme, /--bubble-bg:#d9fdd3/);
+});
+
+
+test('final WhatsApp bubble layer overrides previous theme rules with compact tails and inline timestamps', () => {
+  assert.match(theme, /Final WhatsApp bubble layer/);
+  assert.match(theme, /\.chat-shell \.chat-row \.msg[\s\S]*?width:max-content/);
+  assert.match(theme, /border-radius:18px 18px 18px 4px/);
+  assert.match(theme, /border-radius:18px 18px 4px 18px/);
+  assert.match(theme, /clip-path:polygon\(100% 0,100% 100%,0 100%\)/);
+  assert.match(theme, /clip-path:polygon\(0 0,100% 100%,0 100%\)/);
+  assert.match(theme, /--bubble-bg:#d9fdd3|background:#d9fdd3/);
+  assert.match(theme, /msg-text \.msg-timestamp\{[\s\S]*?float:right/);
 });
