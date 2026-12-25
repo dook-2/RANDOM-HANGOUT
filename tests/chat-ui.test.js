@@ -314,16 +314,16 @@ test('final WhatsApp bubble layer overrides previous theme rules with compact ta
   assert.match(pages, /reactionBar \? `<div class="chat-reaction-bar"/);
   assert.doesNotMatch(pages, /<div class="chat-reaction-bar">\$\{reactionBar\}<\/div>/);
   assert.match(pages, /msg-attachment-meta/);
-  assert.match(theme, /\.chat-reaction-bar\{[^}]*position:absolute/s);
-  assert.match(theme, /\.msg-actions\{[^}]*position:absolute/s);
-  assert.match(theme, /\.reply-preview\{[^}]*inline-size:fit-content/s);
-  assert.match(theme, /\.msg-text\{[^}]*display:flow-root/s);
-  assert.match(theme, /\.msg-sender\{[^}]*display:inline-block/s);
+  assert.match(theme, /Final intrinsic sizing overrides[\s\S]*?\.chat-shell \.chat-reaction-bar\{[\s\S]*?position:absolute/);
+  assert.match(theme, /Final intrinsic sizing overrides[\s\S]*?\.chat-shell \.msg-actions\{[\s\S]*?position:absolute/);
+  assert.match(theme, /Final intrinsic sizing overrides[\s\S]*?\.chat-shell \.reply-preview\{[\s\S]*?inline-size:fit-content/);
+  assert.match(theme, /Final intrinsic sizing overrides[\s\S]*?\.chat-shell \.msg-text\{display:flow-root\}/);
+  assert.match(theme, /Final intrinsic sizing overrides[\s\S]*?\.chat-shell \.msg-sender\{[\s\S]*?display:inline-block/);
 });
 
 test('chat timestamps remain compact and attachment timestamps do not use an empty actions row', () => {
   assert.match(pages, /!p\.attachment\?\.id && stamp/);
   assert.match(pages, /attachmentStamp/);
   assert.doesNotMatch(pages, /msg-actions">\$\{p\.attachment\?\.id/);
-  assert.match(theme, /\.msg-attachment-meta\{[^}]*display:flex/s);
+  assert.match(theme, /Final intrinsic sizing overrides[\s\S]*?\.msg-attachment-meta\{[\s\S]*?display:flex/);
 });
