@@ -335,6 +335,15 @@ test('chat timestamps remain compact and attachment timestamps do not use an emp
 });
 
 
+test('chat emoji picker renders its category tabs and initial popular emoji grid', () => {
+  assert.match(pages, /const chatEmojiTabs = Object\.keys\(CHAT_EMOJI_CATEGORIES\)/);
+  assert.match(pages, /const chatInitialEmoji = CHAT_EMOJI_CATEGORIES\.Popular\.map/);
+  assert.match(pages, /\$\{chatEmojiTabs\}/);
+  assert.match(pages, /\$\{chatInitialEmoji\}/);
+  assert.match(pages, /data-chat-emoji-category=/);
+  assert.match(pages, /data-chat-insert-emoji=/);
+});
+
 test('chat composer includes a categorized native emoji picker with cursor-aware insertion', () => {
   assert.match(pages, /data-chat-emoji-toggle/);
   assert.match(pages, /data-chat-emoji-picker/);
