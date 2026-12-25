@@ -406,6 +406,138 @@ html[data-theme=dark] .chat-drive-notice>span{background:#594722}
 html[data-theme=dark] .chat-shell .msg-text .msg-timestamp{color:#aebac1}
 
 
+/* Intrinsic chat layout: message content determines bubble height and width. */
+.chat-shell .chat-row .msg,
+.chat-shell .msg{
+  display:block;
+  position:relative;
+  box-sizing:border-box;
+  flex:0 1 auto;
+  align-self:flex-end;
+  width:fit-content;
+  inline-size:fit-content;
+  min-width:0;
+  min-inline-size:0;
+  max-width:min(76%,560px);
+  max-inline-size:min(76%,560px);
+  height:auto;
+  min-height:0;
+  padding:8px 10px 6px;
+  margin:0;
+  overflow:visible;
+}
+.chat-shell .msg-sender{
+  display:inline-block;
+  max-width:100%;
+  margin:0 0 3px;
+  overflow-wrap:anywhere;
+}
+.chat-shell .reply-preview{
+  display:inline-flex;
+  flex-direction:column;
+  width:fit-content;
+  inline-size:fit-content;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  margin:2px 0 6px;
+}
+.chat-shell .reply-preview span{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.chat-shell .msg-text{
+  display:flow-root;
+  width:auto;
+  min-width:0;
+  max-width:100%;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  font-size:14px;
+  line-height:1.42;
+}
+.chat-shell .msg-text .msg-timestamp{
+  float:right;
+  display:inline-block;
+  margin:3px 0 0 9px;
+  padding-left:2px;
+  font-size:9px!important;
+  line-height:1.05;
+  font-weight:500;
+  white-space:nowrap;
+  vertical-align:baseline;
+}
+.chat-shell .msg-attachment-meta{
+  display:flex;
+  justify-content:flex-end;
+  min-width:0;
+  margin-top:2px;
+  line-height:1;
+}
+.chat-shell .msg-attachment-meta .msg-timestamp{
+  display:inline-block;
+  margin:0;
+  font-size:9px!important;
+  line-height:1.05;
+  white-space:nowrap;
+}
+.chat-shell .chat-reaction-bar{
+  position:absolute;
+  z-index:7;
+  top:-15px;
+  left:8px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+  width:max-content;
+  max-width:min(280px,85vw);
+  margin:0;
+  padding:2px 4px;
+  border-radius:999px;
+  background:var(--surface);
+  box-shadow:0 2px 8px #0002;
+}
+.chat-shell .msg-actions{
+  position:absolute;
+  width:0;
+  height:0;
+  min-height:0;
+  margin:0;
+  padding:0;
+  overflow:visible;
+}
+.chat-shell .swipe-reply-label{
+  position:absolute;
+  left:10px;
+  bottom:-17px;
+  white-space:nowrap;
+}
+.chat-shell .chat-context-menu{
+  position:absolute;
+}
+.chat-shell .chat-reaction-bar:empty{display:none!important}
+@media(max-width:760px){
+  .chat-shell .chat-row .msg,.chat-shell .msg{
+    max-width:min(83%,560px);
+    max-inline-size:min(83%,560px);
+    padding:7px 9px 6px;
+  }
+}
+@media(max-width:430px){
+  .chat-shell .chat-row .msg,.chat-shell .msg{
+    max-width:min(86%,560px);
+    max-inline-size:min(86%,560px);
+    padding:6px 8px 5px;
+  }
+}
+html[data-theme=dark] .chat-shell .msg-text .msg-timestamp,
+html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aebac1}
+
 /* Final WhatsApp bubble layer: explicit flex sizing, tail geometry and inline metadata. */
 .chat-shell .chat-row{
   display:flex;
