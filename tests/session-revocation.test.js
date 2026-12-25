@@ -10,7 +10,7 @@ test('schema bootstrap executes DDL instead of recursively awaiting itself', () 
   const end = api.indexOf('\n}\n\nexport default', start);
   const helper = api.slice(start, end);
   assert.ok(start >= 0 && end > start, 'ensureSchema helper exists');
-  assert.ok(helper.includes('await sql`create table if not exists hg2_groups')));
+  assert.ok(helper.includes('await sql`create table if not exists hg2_groups'));
   assert.ok(helper.includes('create table if not exists hg2_sessions'));
   assert.ok(!helper.includes('await ensureSchema(sql)'), 'helper must not recursively await itself');
   assert.ok(api.includes('await ensureSchema(sql);'));
