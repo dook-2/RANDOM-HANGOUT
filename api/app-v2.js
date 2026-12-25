@@ -4,6 +4,7 @@ import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v
 import { session, drive, seal, unseal } from './_google-v2.js';
 import { generateInviteCode, normalizeInvite, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
 import { requireHost, requireOwner, requireTransferConfirmation, requireNonOwnerTarget, requireOwnerMembership } from './_permissions-v2.js';
+import { anonymizeMemberData } from './_privacy-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const invite = generateInviteCode;
 const legacyInvite = () => randomBytes(24).toString('base64url');
