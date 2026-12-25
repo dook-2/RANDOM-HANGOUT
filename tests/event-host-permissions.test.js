@@ -78,10 +78,10 @@ test('event host can manage guest check-in while another member cannot', () => {
 test('event copies created by an event host receive the new creator as owner', () => {
   const d = createMemberEvent();
   const id = d.events[0].id;
-  apply(d, { type: 'clone', id }, 'Noah', false, 'google-sub-noah', 'group-1');
+  apply(d, { type: 'clone', id }, 'Group host', true, 'google-sub-group-host', 'group-1');
   assert.equal(d.events.length, 2);
-  assert.equal(d.events[1].hostSub, 'google-sub-noah');
-  assert.equal(d.events[1].hostName, 'Noah');
+  assert.equal(d.events[1].hostSub, 'google-sub-group-host');
+  assert.equal(d.events[1].hostName, 'Group host');
   assert.throws(() => apply(d, { type: 'lifecycle', id: d.events[1].id, status: 'completed' },
     'Maya', false, 'google-sub-maya', 'group-1'), /event’s host or the group host/);
 });
