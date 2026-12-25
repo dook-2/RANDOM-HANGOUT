@@ -69,3 +69,28 @@ test('expired poll deadlines prevent further votes', () => {
   extra({events:[e]},e,{type:'poll',question:'Pick',options:'A,B',deadline:'2020-01-01T00:00'},'Host',true);
   assert.throws(()=>extra({events:[e]},e,{type:'vote',ref:e.polls[0].id,opt:'0'},'Mina',false),/deadline has passed/);
 });
+
+import { pollView } from '../api/_extra.js';
+
+test('hidden results expose only the current member vote until host closes the poll', () => {
+  const e=event();
+  extra({events:[e]},e,{type:'poll',question:'Pick',options:'A,B',resultsVisibility:'after_close'},'Host',true);
+  const p=e.polls[0];
+  extra({events:[e]},e,{type:'vote',ref:p.id,opt:'0'},'Mina',false);
+  const member=pollView(p,'Noah',false);
+  assert.equal(member.resultsVisible,false);
+  assert.equal(member.opts[0].count,null);
+  assert.deepEqual(member.opts[0].votes,[]);
+  assert.deepEqual(pollView(p,'Mina',false).myVotes,[0]);
+  assert.equal(pollView(p,'Host',true).resultsVisible,true);
+});
+
+test('anonymous poll results expose counts but never voter identities', () => {
+  const e=event();
+  extra({events:[e]},e,{type:'poll',question:'Pick',options:'A,B',anonymous:'true'},'Host',true);
+  const p=e.polls[0];
+  extra({events:[e]},e,{type:'vote',ref:p.id,opt:'1'},'Mina',false);
+  const view=pollView(p,'Noah',false);
+  assert.equal(view.opts[1].count,1);
+  assert.deepEqual(view.opts[1].votes,[]);
+});
