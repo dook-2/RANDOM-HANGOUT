@@ -85,6 +85,7 @@ function chatPage() {
     const pinned = (data.chatPinned || []).includes(p.id);
     const attachment = p.attachment?.id ? `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(p.attachment.id)}" aria-label="Open image ${esc(p.attachment.name || 'attachment')}"><img data-chat-thumb="${esc(p.attachment.id)}" alt="${esc(p.attachment.name || 'Chat image')}" loading="lazy" style="display:block;max-width:min(240px,100%);max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:5px"><span>${esc(p.attachment.name || 'View image')}</span></button>` : '';
     const reactionBar = !p.deleted ? reactions.map(emoji => { const users = p.reactions?.[emoji] || []; return `<button type="button" class="chat-reaction ${users.includes(data.me) ? 'selected' : ''}" data-chat-react="${esc(p.id)}" data-emoji="${emoji}" aria-label="React ${emoji}">${emoji}${users.length ? ' ' + users.length : ''}</button>`; }).join('') : '';
+    const attachmentStamp = p.attachment?.id && stamp ? `<div class="msg-attachment-meta"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small></div>` : '';
     const pinButton = data.host && !p.deleted ? `<button type="button" class="chat-pin-action" data-chat-pin="${esc(p.id)}">${pinned ? '📌 Unpin' : '📌 Pin'}</button>` : '';
     const editButton = mine && !p.deleted && Date.now() < until ? `<button type="button" data-chat-edit="${esc(p.id)}">Edit</button>` : '';
     const replyButton = !p.deleted ? `<button type="button" data-chat-reply="${esc(p.id)}">Reply</button>` : '';
@@ -94,10 +95,12 @@ function chatPage() {
     return dateLabel + `<div class="chat-row ${mine ? 'outgoing' : 'incoming'} ${sameGroup ? 'grouped' : 'group-start'} ${continues ? 'group-continues' : 'group-end'}">
       ${mine ? '' : face}
       <article class="msg${mine ? ' mine' : ''}${sameGroup ? ' grouped' : ''}" id="chat-${esc(p.id)}" data-chat-message tabindex="0" aria-label="Message from ${esc(p.n)}">
-        ${sender}${quote(p)}
+        ${sender}
+        ${quote(p)}
         <div class="msg-text">${p.deleted ? '<em class="deleted-message">This message was deleted</em>' : esc(p.text) + (p.edited ? ' <small class="edited-label">edited</small>' : '')}${!p.attachment?.id && stamp ? ` <small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small>` : ''}</div>
-        ${!p.deleted ? attachment : ''}<div class="chat-reaction-bar">${reactionBar}</div>
-        <div class="msg-actions">${p.attachment?.id && stamp ? `<small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small>` : ''}<span class="swipe-reply-label" aria-hidden="true">↪ Reply</span></div>
+        ${!p.deleted ? attachment : ''}${!p.deleted ? attachmentStamp : ''}
+        ${reactionBar ? `<div class="chat-reaction-bar" aria-label="Add a reaction">${reactionBar}</div>` : ''}
+        <div class="msg-actions"><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span></div>
         ${editForm}
         <div class="chat-context-menu" role="group" aria-label="Message actions">${editButton}${replyButton}${deleteButton}${pinButton}</div>
       </article>
