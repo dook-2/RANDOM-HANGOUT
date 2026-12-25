@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GAME_WORDS, generateInviteCode, normalizeInvite, inviteAttemptLimitReached } from '../api/_invite-v2.js';
+import { GAME_WORDS, generateInviteCode, normalizeInvite, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from '../api/_invite-v2.js';
 
 test('invite vocabulary contains at least 100 unique URL-safe game words', () => {
   assert.ok(new Set(GAME_WORDS).size >= 100);
@@ -48,4 +48,30 @@ test('API applies the tested server-side invite attempt limit before lookup', ()
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
   assert.match(api, /inviteAttemptLimitReached\(rate\.attempts\)/);
   assert.ok(api.indexOf('inviteAttemptLimitReached(rate.attempts)') < api.indexOf('select id from hg2_groups where expires > now()'));
+});
+
+
+test('IP invite limiter HMAC-hashes only a single valid Vercel IP address', () => {
+  const secret = 'test-session-key';
+  const hash = inviteIpHash('203.0.113.10', secret);
+  assert.match(hash, /^[a-f0-9]{64}$/);
+  assert.equal(inviteIpHash('203.0.113.10', secret), hash);
+  assert.notEqual(inviteIpHash('203.0.113.11', secret), hash);
+  assert.equal(inviteIpHash('not-an-ip', secret), '');
+  assert.equal(inviteIpHash('203.0.113.10, 198.51.100.2', secret), '');
+  assert.equal(inviteIpHash('203.0.113.10', ''), '');
+});
+
+test('network invitation rate limit allows 100 attempts and blocks the 101st', () => {
+  assert.equal(inviteIpAttemptLimitReached(100), false);
+  assert.equal(inviteIpAttemptLimitReached(101), true);
+});
+
+test('API applies the hashed network limiter before invitation lookup', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /create table if not exists hg2_invite_ip_attempts/);
+  assert.match(api, /req\.headers\['x-vercel-forwarded-for'\]/);
+  assert.match(api, /inviteIpAttemptLimitReached\(ipRate\.attempts\)/);
+  assert.match(api, /delete from hg2_invite_ip_attempts where window_start < now\(\) - interval '1 day'/);
+  assert.ok(api.indexOf('inviteIpAttemptLimitReached(ipRate.attempts)') < api.indexOf('select id from hg2_groups where expires > now()'));
 });
