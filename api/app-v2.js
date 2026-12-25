@@ -165,7 +165,7 @@ export default async function handler(req, res) {
         const [revision] = await sql`select v, data->'alerts' as alerts from hg2_groups where id = ${gid}`;
         return res.json({ unchanged: Number(b.since) === Number(revision.v), groupRevision: Number(revision.v), alerts: revision.alerts?.['u:' + name.toLowerCase()] || [] });
       }
-      const [g] = await sql`select name, data, v, invite, expires, invite_code_secret, drive, owner from hg2_groups where id = ${gid}`;
+      const [g] = await sql`select id, name, data, v, invite, expires, invite_code_secret, drive, owner from hg2_groups where id = ${gid}`;
       const d = g.data;
       if (Object.prototype.hasOwnProperty.call(d, 'quote')) {
         delete d.quote;
@@ -175,7 +175,7 @@ export default async function handler(req, res) {
       }
       const members = await sql`select name, role from hg2_members where gid = ${gid} order by name`;
       d.members = Object.fromEntries(members.map(x => ['u:' + x.name.toLowerCase(), { name: x.name }]));
-      const dbHost = (() => { try { return new URL(process.env.DATABASE_URL).hostname; } catch { return 'invalid-database-url'; } })();
+      const dbHost = (() => { try { return new URL(databaseUrl).hostname; } catch { return 'invalid-database-url'; } })();
       console.info('QA database/Drive diagnostic', { groupId: g.id, driveCredentialPresent: !!g.drive, driveCredentialLength: String(g.drive || '').length, databaseHost: dbHost, deployment: process.env.VERCEL_URL || '' });
       let config = g.drive ? unseal(g.drive) : null, store;
       const useDrive = async () => store ||= await drive(config);
