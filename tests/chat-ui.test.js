@@ -310,7 +310,9 @@ test('final WhatsApp bubble layer overrides previous theme rules with compact ta
   assert.match(theme, /msg-text \.msg-timestamp\{[\s\S]*?float:right/);
 });
 
-\ntest('message bubble layout has no empty reaction or action rows and uses intrinsic children', () => {
+
+
+test('message bubble layout has no empty reaction or action rows and uses intrinsic children', () => {
   assert.match(pages, /reactionBar \? `<div class="chat-reaction-bar"/);
   assert.doesNotMatch(pages, /<div class="chat-reaction-bar">\$\{reactionBar\}<\/div>/);
   assert.match(pages, /msg-attachment-meta/);
