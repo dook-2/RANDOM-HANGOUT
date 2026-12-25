@@ -175,6 +175,8 @@ export default async function handler(req, res) {
       }
       const members = await sql`select name, role from hg2_members where gid = ${gid} order by name`;
       d.members = Object.fromEntries(members.map(x => ['u:' + x.name.toLowerCase(), { name: x.name }]));
+      const dbHost = (() => { try { return new URL(process.env.DATABASE_URL).hostname; } catch { return 'invalid-database-url'; } })();
+      console.info('QA database/Drive diagnostic', { groupId: g.id, driveCredentialPresent: !!g.drive, driveCredentialLength: String(g.drive || '').length, databaseHost: dbHost, deployment: process.env.VERCEL_URL || '' });
       let config = g.drive ? unseal(g.drive) : null, store;
       const useDrive = async () => store ||= await drive(config);
       const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
