@@ -15,13 +15,13 @@ export function pollView(p, me, eventHost) {
     resultsVisible, totalVotes: resultsVisible ? [...new Set((p.opts || []).flatMap(o => o.votes || []))].length : null };
 }
 
-export function extra(d, e, b, me, eventHost) {
+export function extra(d, e, b, me, eventHost, senderId = '') {
   const needHost = () => eventHost || fail('Only this event’s host or the group host can do that.');
   const text = (n = 200) => str(b.label, n) || fail('Type something first.');
   const mine = () => e.rsvp.find(r => r.n === me) || fail('RSVP first.');
   e.polls ??= []; e.posts ??= []; e.games ??= [];
   e.tasks ??= [];
-  const copy = (title, status) => d.events.push({ ...structuredClone(e), id: randomUUID(), title, status, when: '', rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [], files: [], reviews: {},
+  const copy = (title, status) => d.events.push({ ...structuredClone(e), id: randomUUID(), hostSub: senderId, hostName: me, title, status, when: '', rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [], files: [], reviews: {},
     tasks: e.tasks.map(t => ({ ...t, done: false })), items: e.items.map(i => ({ ...i, by: '', claims: [] })), menu: e.menu.map(m => ({ ...m, orders: [] })) });
   switch (b.type) {
     case 'invite': {
@@ -46,7 +46,7 @@ export function extra(d, e, b, me, eventHost) {
       break;
     case 'copy':
       needHost();
-      d.events.push({ ...structuredClone(e), id: randomUUID(), title: e.title + ' (copy)', when: '', deadline: '', cancelled: false,
+      d.events.push({ ...structuredClone(e), id: randomUUID(), hostSub: senderId, hostName: me, title: e.title + ' (copy)', when: '', deadline: '', cancelled: false,
         rsvp: [], pays: [], log: [], expenses: [], scores: [], polls: [], posts: [], photos: [],
         items: e.items.map(i => ({ ...i, by: '' })), menu: e.menu.map(m => ({ ...m, orders: [] })) });
       break;
