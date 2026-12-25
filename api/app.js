@@ -124,7 +124,16 @@ function view(d, me, host) {
     const paid = n => e.pays.reduce((t, p) => t + (p.n === n && p.ok ? p.amt : 0), 0);
     const people = [...new Set([...going, ...e.pays.filter(p => !p.deleted).map(p => p.n)])];
     const sums = summary(e, me, host);
-    return { ...e, waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: host ? e.log : [],
+    const polls = (e.polls || []).map(p => {
+      const visible = host || p.resultsVisibility !== 'after_close' || p.closed;
+      const opts = (p.opts || []).map((o, i) => {
+        const voters = o.votes || [];
+        return { ...o, count: visible ? voters.length : null, votes: visible && !p.anonymous ? voters : [], myVote: voters.includes(me) };
+      });
+      return { ...p, opts, myVotes: (p.opts || []).map((o, i) => (o.votes || []).includes(me) ? i : -1).filter(i => i >= 0),
+        resultsVisible: visible, totalVotes: visible ? [...new Set((p.opts || []).flatMap(o => o.votes || []))].length : null };
+    });
+    return { ...e, polls, waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: host ? e.log : [],
       pays: e.pays.filter(p => host || p.n === me),
       collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
       mine: { due: due(me), paid: paid(me) },
