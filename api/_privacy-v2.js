@@ -20,7 +20,9 @@ export function anonymizeMemberData(value, subject, memberName, key = '') {
   if (!value || typeof value !== 'object') return value;
 
   const out = {};
+  const isDeletedMemberRecord = value.n === memberName;
   for (const [childKey, childValue] of Object.entries(value)) {
+    if (isDeletedMemberRecord && ['diet', 'allergies', 'foodPreferences'].includes(childKey)) continue;
     let nextKey = childKey;
     if (key === 'profiles' && childKey === memberName) continue;
     if (['alerts', 'chatReads'].includes(key) && childKey === 'u:' + memberName.toLowerCase()) continue;
