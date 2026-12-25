@@ -37,7 +37,7 @@ export default async function handler(req, res) {
   const me = session(req);
   if (!me) return no(401, 'Sign in with Google.');
   try {
-    const b = req.body || {}, sql = neon(process.env.DATABASE_URL);
+    const b = req.body || {}, databaseUrl = process.env.RANDOM_HANGOUT_DATABASE_URL || process.env.DATABASE_URL, sql = neon(databaseUrl);
     await ensureSchema(sql);
     const [activeSession] = await sql`select 1 from hg2_sessions where sid = ${me.sid || ''} and sub = ${me.sub} and revoked_at is null and expires_at > now()`;
     if (!activeSession) return no(401, 'Your session has expired. Sign in again.');
