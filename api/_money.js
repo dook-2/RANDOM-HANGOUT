@@ -11,7 +11,7 @@ function audit(record, action, by, at, details = {}) {
 }
 
 export function money(e, b, me, eventHost) {
-  const needHost = () => eventHost || fail('Only this event’s host or the group host can do that.');
+  const needHost = () => eventHost || fail('Only hosts or this event’s host can do that.');
   const find = list => list.find(x => x.id === b.ref) || fail('That record no longer exists.');
   const stamp = () => new Date().toISOString();
   e.lines ??= []; e.expenses ??= []; e.pays ??= [];
