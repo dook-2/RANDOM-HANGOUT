@@ -273,3 +273,16 @@ test('group quote and tagline are removed from the interface', () => {
   assert.match(api, /hasOwnProperty\.call\(d, 'quote'\)/);
   assert.match(api, /delete d\.quote/);
 });
+
+
+test('chat bubbles size to their content, keep compact metadata and wrap long messages naturally', () => {
+  assert.match(theme, /\.chat-shell \.chat-row \.msg\{[^}]*inline-size:fit-content/s);
+  assert.match(theme, /flex:0 1 auto/);
+  assert.match(theme, /max-inline-size:min\(76%,520px\)/);
+  assert.match(theme, /overflow-wrap:break-word/);
+  assert.match(theme, /word-break:normal/);
+  assert.match(theme, /text-wrap:pretty/);
+  assert.match(theme, /inline-size:max-content/);
+  assert.match(theme, /\.chat-reaction-bar:empty\{display:none!important\}/);
+  assert.match(theme, /max-inline-size:min\(84%,520px\)/);
+});
