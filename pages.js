@@ -126,10 +126,17 @@ function chatPage() {
       <form data-type="chat_send" data-id="" class="chat-send-form">
         <input type="hidden" name="replyTo" value="${esc(chatReplyTo)}">
         ${attachmentControl}
+        <div class="chat-emoji-wrap">
+          <button type="button" class="chat-emoji-toggle" data-chat-emoji-toggle aria-label="Open emoji picker" aria-expanded="false" title="Emoji">😊</button>
+          <div class="chat-emoji-picker" data-chat-emoji-picker hidden aria-label="Emoji picker">
+            <div class="chat-emoji-categories" role="tablist" aria-label="Emoji categories">${tabs}</div>
+            <div class="chat-emoji-grid" data-chat-emoji-grid role="group" aria-label="Popular emojis">${initialEmoji}</div>
+          </div>
+        </div>
         <textarea id="chat-compose-input" name="text" rows="1" maxlength="300" placeholder="Message the group…" aria-label="Message the group" required></textarea>
         <button class="chat-send-btn" type="submit" aria-label="Send message" title="Send message">➤</button>
       </form>
-      <div class="chat-compose-hint">Enter to send · Shift + Enter for a new line</div>
+      <div class="chat-compose-hint"><span class="chat-hint-desktop">Enter for a new line · Ctrl/⌘ + Enter to send</span><span class="chat-hint-mobile">Return for a new line · Tap send to send</span></div>
     </div>
   </section>`;
 }
@@ -353,9 +360,58 @@ document.addEventListener('input', ev => {
   input.style.height = Math.min(input.scrollHeight, 120) + 'px';
 });
 document.addEventListener('keydown', ev => {
-  if (ev.target?.id !== 'chat-compose-input' || ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
+  if (ev.target?.id !== 'chat-compose-input' || ev.key !== 'Enter' || ev.isComposing) return;
+  // Enter always inserts a newline. Ctrl/Command + Enter is the optional desktop send shortcut.
+  if (!ev.ctrlKey && !ev.metaKey) return;
   ev.preventDefault();
   ev.target.form?.requestSubmit();
+});
+
+const CHAT_EMOJI_CATEGORIES = {"Popular":["😂","❤️","🥰","😍","😭","🤣","😊","😘","💕","🔥","👍","🙏","👏","🎉","🥳","😎","🥹","🤔","🙌","✨"],"Smileys":["😀","😃","😄","😁","😆","😅","😂","🤣","🥲","🥹","😊","😇","🙂","🙃","😉","😍","🥰","😘","😋","😎","🤩","🥳","😭","😴"],"People":["👋","🤚","✋","🖐️","👌","🤌","🤏","✌️","🤞","🤟","🤘","🤙","👈","👉","👆","👇","☝️","👍","👎","👏","🙌","👐","🤝","🙏","💪","🫶"],"Hearts":["❤️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","🩷","🩵","🩶","💔","❣️","💕","💞","💓","💗","💖","💘","💝","💟","❤️‍🔥"],"Food":["🍕","🍔","🍟","🌭","🍿","🧀","🥪","🌮","🌯","🍗","🍖","🍰","🎂","🍩","🍪","🍫","🍓","🍉","🍇","🥑","🍹","☕","🥤"],"Activities":["⚽","🏀","🏈","⚾","🎾","🏐","🎮","🎲","🃏","🎯","🎳","🎤","🎧","🎸","🎹","🏆","🥇","🎉","🎊","🎈","🏕️","🌴","✈️"],"Symbols":["🔥","💯","⭐","🌟","✨","💫","💥","💦","💤","❤️‍🔥","✅","❌","❗","❓","💬","💭","🔔","📌","🎵","💸","🫡","♻️"]};
+document.addEventListener('click', ev => {
+  const toggle = ev.target.closest('[data-chat-emoji-toggle]');
+  if (toggle) {
+    const picker = toggle.parentElement.querySelector('[data-chat-emoji-picker]');
+    if (!picker) return;
+    picker.hidden = !picker.hidden;
+    toggle.setAttribute('aria-expanded', String(!picker.hidden));
+    if (!picker.hidden) picker.querySelector('.chat-emoji-option')?.focus();
+    return;
+  }
+  const category = ev.target.closest('[data-chat-emoji-category]');
+  if (category) {
+    const picker = category.closest('[data-chat-emoji-picker]');
+    const name = category.dataset.chatEmojiCategory;
+    if (!picker || !CHAT_EMOJI_CATEGORIES[name]) return;
+    picker.querySelectorAll('[data-chat-emoji-category]').forEach(button => {
+      const active = button === category;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const grid = picker.querySelector('[data-chat-emoji-grid]');
+    grid.setAttribute('aria-label', name + ' emojis');
+    grid.innerHTML = CHAT_EMOJI_CATEGORIES[name].map(emoji => `<button type="button" class="chat-emoji-option" data-chat-insert-emoji="${emoji}" aria-label="Insert ${emoji}">${emoji}</button>`).join('');
+    return;
+  }
+  const option = ev.target.closest('[data-chat-insert-emoji]');
+  if (option) {
+    const form = option.closest('.chat-send-form');
+    const input = form?.querySelector('#chat-compose-input');
+    if (!input) return;
+    const emoji = option.dataset.chatInsertEmoji;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? start;
+    input.setRangeText(emoji, start, end, 'end');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus({ preventScroll: true });
+    return;
+  }
+  if (!ev.target.closest('.chat-emoji-wrap')) {
+    document.querySelectorAll('[data-chat-emoji-picker]:not([hidden])').forEach(picker => {
+      picker.hidden = true;
+      picker.closest('.chat-emoji-wrap')?.querySelector('[data-chat-emoji-toggle]')?.setAttribute('aria-expanded', 'false');
+    });
+  }
 });
 
 document.addEventListener('change', ev => {
