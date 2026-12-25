@@ -38,8 +38,8 @@ This document tracks implementation and verification separately. A passing CI ru
 ### C. Database reliability
 
 - [ ] Inventory every DDL statement and the tables/columns required by each API route.
-- [ ] Design ordered, versioned, idempotent migrations with a migration ledger.
-- [ ] Establish a controlled migration execution path and rollback/restore procedure before removing request-time schema bootstrap.
+- [x] Add ordered, versioned, idempotent migration modules, a migration ledger and an explicit npm run db:migrate runner.
+- [ ] Execute migrations against a disposable/non-production database, verify backup/restore and rollback procedures, then remove request-time schema bootstrap in a later release.
 - [ ] Back up and reconcile production data before any schema or JSONB model change.
 - [ ] Assess normalization of high-write chat, payment/audit, expense, guest/attendance and task records. Do not migrate without production data profiling and rollback tests.
 
@@ -66,6 +66,10 @@ This document tracks implementation and verification separately. A passing CI ru
 The enforced policy remains compatible with the current inline-heavy entry point. A stricter Content-Security-Policy-Report-Only header is added as an observation stage. It intentionally excludes unsafe-inline from script and style sources and must not be treated as enforcement.
 
 Review browser CSP violation messages across login, dashboard, event workspaces, chat, settings, gallery and upload flows. Classify each inline execution/style dependency, then replace it with external assets, nonce-bearing script/style elements, or stable hashes. Only enforce a strict policy after the application has passed the complete route and interaction matrix. The current report-only stage has no remote reporting collector; browser developer tools are the observation surface.
+
+## Migration runner usage
+
+The migration runner is prepared but has not been executed against any database. Set DATABASE_URL to a disposable or staging Neon database, then run npm run db:migrate. Each migration is idempotent and recorded in hg2_schema_migrations after its statements complete. The runtime schema bootstrap remains in place until the runner has been exercised against a non-production database and a rollback/restore rehearsal has passed.
 
 ## Known constraints
 
