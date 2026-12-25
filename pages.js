@@ -133,7 +133,7 @@ function chatPage() {
             <div class="chat-emoji-grid" data-chat-emoji-grid role="group" aria-label="Popular emojis">${initialEmoji}</div>
           </div>
         </div>
-        <textarea id="chat-compose-input" name="text" rows="1" maxlength="300" placeholder="Message the group…" aria-label="Message the group" required></textarea>
+        <textarea id="chat-compose-input" name="text" rows="1" maxlength="300" enterkeyhint="enter" placeholder="Message the group…" aria-label="Message the group" required></textarea>
         <button class="chat-send-btn" type="submit" aria-label="Send message" title="Send message">➤</button>
       </form>
       <div class="chat-compose-hint"><span class="chat-hint-desktop">Enter for a new line · Ctrl/⌘ + Enter to send</span><span class="chat-hint-mobile">Return for a new line · Tap send to send</span></div>
