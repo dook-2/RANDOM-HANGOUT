@@ -29,6 +29,7 @@ This document tracks implementation and verification separately. A passing CI ru
 ### B. Security hardening
 
 - [x] Server-side group/event authorization and session revocation are covered by source/unit tests.
+- [x] Account deletion anonymizes event ownership, poll/finance actors, chat identities, profile/review keys and per-user alert/read-state keys.
 - [x] Existing account-subject invitation attempt limiting is present.
 - [x] Add a second invitation rate-limit dimension using Vercel's single-IP forwarded header and HMAC-only storage; raw IP addresses are not persisted. The per-network threshold is intentionally higher to account for shared NATs.
 - [ ] Complete an API authorization and data-exposure review for every action type.
