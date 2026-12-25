@@ -1,4 +1,4 @@
-import { extra } from './_extra.js';
+import { extra, pollView } from './_extra.js';
 import { money, summary } from './_money.js';
 import { people, gameList } from './_people.js';
 import { neon } from '@neondatabase/serverless';
@@ -124,7 +124,8 @@ function view(d, me, host) {
     const paid = n => e.pays.reduce((t, p) => t + (p.n === n && p.ok ? p.amt : 0), 0);
     const people = [...new Set([...going, ...e.pays.filter(p => !p.deleted).map(p => p.n)])];
     const sums = summary(e, me, host);
-    return { ...e, waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: host ? e.log : [],
+    const polls = (e.polls || []).map(p => pollView(p, me, host));
+    return { ...e, polls, waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: host ? e.log : [],
       pays: e.pays.filter(p => host || p.n === me),
       collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
       mine: { due: due(me), paid: paid(me) },

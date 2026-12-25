@@ -19,15 +19,17 @@ export function money(e, b, me, host) {
   switch (b.type) {
     case 'budget_save': needHost(); upsert(e.lines, { label: str(b.label) || fail('Enter a description.'), price: amount(b.price, 'unit price'), qty: amount(b.qty, 'quantity') }); break;
     case 'budget_del': needHost(); find(e.lines); e.lines = e.lines.filter(x => x.id !== b.ref); break;
+    case 'target_save': needHost(); e.contributionTarget = amount(b.target, 'contribution target'); break;
     case 'spend_save': {
       needHost();
       const line = e.lines.find(x => x.id === b.lineId);
       const category = CATEGORIES.includes(b.category) ? b.category : 'Other';
       const data = { lineId: line?.id || '', label: str(b.label) || line?.label || fail('Enter a description.'),
-        category, budgeted: line ? Math.round(line.price * line.qty * 100) / 100 : 0, amt: amount(b.amt, 'amount spent') };
+        category, budgeted: line ? Math.round(line.price * line.qty * 100) / 100 : (String(b.budgeted ?? '').trim() ? amount(b.budgeted, 'budgeted amount') : 0),
+        amt: amount(b.amt, 'amount spent'), notes: str(b.notes, 300), spentAt: str(b.spentAt, 30) || new Date().toISOString().slice(0, 10) };
       const at = stamp();
       if (b.ref) {
-        const x = find(e.expenses), before = { label: x.label, category: x.category || 'Other', amt: x.amt, budgeted: x.budgeted, lineId: x.lineId || '' };
+        const x = find(e.expenses), before = { label: x.label, category: x.category || 'Other', amt: x.amt, budgeted: x.budgeted, lineId: x.lineId || '', notes: x.notes || '', spentAt: x.spentAt || '' };
         Object.assign(x, data, { updatedBy: me, updatedAt: at });
         audit(x, 'modified', me, at, { before, after: { ...data } });
       } else {
@@ -43,7 +45,7 @@ export function money(e, b, me, host) {
       if (!x.deleted) {
         const at = stamp();
         x.deleted = { by: me, at };
-        audit(x, 'deleted', me, at, { before: { label: x.label, category: x.category || 'Other', amt: x.amt } });
+        audit(x, 'deleted', me, at, { before: { label: x.label, category: x.category || 'Other', amt: x.amt, budgeted: x.budgeted, notes: x.notes || '' } });
       }
       break;
     }
@@ -101,7 +103,16 @@ export function summary(e, me, host) {
     removed: host ? all.filter(p => p.deleted) : [],
     removedExpenses: host ? (e.expenses || []).filter(x => x.deleted) : [],
     attended: (e.rsvp || []).filter(r => r.here).length,
-    totals: { budget: sum(e.lines || [], l => l.price * l.qty), spent: sum(expenses, x => x.amt), confirmed: by('Confirmed'), pending: by('Pending Confirmation'), rejected: by('Rejected') },
+    totals: {
+      budget: sum(e.lines || [], l => l.price * l.qty),
+      spent: sum(expenses, x => x.amt),
+      confirmed: by('Confirmed'),
+      pending: by('Pending Confirmation'),
+      rejected: by('Rejected'),
+      remaining: sum(e.lines || [], l => l.price * l.qty) - sum(expenses, x => x.amt),
+      fundingGap: sum(e.lines || [], l => l.price * l.qty) - by('Confirmed'),
+      contributionTarget: Number(e.contributionTarget) || 0
+    },
     pays: pays.map(p => { const full = host || p.n === me; return { ...p, status: statusOf(p), txn: full ? p.txn : '', receipt: full ? p.receipt : '', history: host ? p.history : [], audit: full ? p.audit : [] }; })
   };
 }

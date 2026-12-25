@@ -65,3 +65,30 @@ test('payment audit is visible to the payer and host, not another member', () =>
   assert.equal(payer.audit.length, 1);
   assert.deepEqual(other.audit, []);
 });
+
+test('expense records retain budget variance notes and date in audit history', () => {
+  const e=event();
+  money(e,{type:'spend_save',label:'Catering',category:'Food & drinks',budgeted:'500',amt:'560',spentAt:'2026-12-25',notes:'Final invoice'},'Host',true);
+  const x=e.expenses[0];
+  assert.equal(x.budgeted,500);
+  assert.equal(x.amt,560);
+  assert.equal(x.spentAt,'2026-12-25');
+  assert.equal(x.notes,'Final invoice');
+  assert.equal(x.audit[0].after.budgeted,500);
+});
+
+test('financial summary derives remaining budget and funding gap from source records', () => {
+  const e = event();
+  money(e, { type: 'budget_save', label: 'Venue', price: '400', qty: '1' }, 'Host', true);
+  money(e, { type: 'target_save', target: '500' }, 'Host', true);
+  money(e, { type: 'spend_save', label: 'Venue deposit', budgeted: '400', amt: '250' }, 'Host', true);
+  money(e, { type: 'pay_add', amt: '200', method: 'Cash' }, 'Mina', false);
+  const totals = summary(e, 'Host', true).totals;
+  assert.equal(totals.budget, 400);
+  assert.equal(totals.spent, 250);
+  assert.equal(totals.confirmed, 0);
+  assert.equal(totals.pending, 200);
+  assert.equal(totals.remaining, 150);
+  assert.equal(totals.fundingGap, 400);
+  assert.equal(totals.contributionTarget, 500);
+});

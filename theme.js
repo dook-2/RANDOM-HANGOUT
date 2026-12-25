@@ -806,6 +806,41 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
   .chat-emoji-picker{animation:chatEmojiPop .12s ease-out}
   @keyframes chatEmojiPop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }
+
+/* Poll decision cards and financial overview */
+.money-overview{display:grid;gap:12px;margin-bottom:14px}
+.money-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.money-metric{min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.money-metric small,.money-metric span{display:block;color:var(--muted);font-size:12px}
+.money-metric strong{display:block;margin:6px 0;font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}
+.money-metric .money-negative{color:var(--red)}
+.money-progress-block{padding:13px 15px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.money-progress-block .bar{margin:9px 0}
+.money-footnotes{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.expense-breakdown{margin-top:16px}
+.expense-breakdown h4{margin-bottom:5px}
+.poll-card{padding:15px;margin:12px 0;border:1px solid var(--line);border-radius:15px;background:var(--surface);box-shadow:var(--shadow)}
+.poll-card-top,.poll-option-head,.poll-admin-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.poll-state,.poll-meta,.poll-voters{color:var(--muted);font-size:12px}
+.poll-card h4{margin:10px 0 5px;font-size:16px}
+.poll-option{padding:9px 0;border-bottom:1px solid var(--line)}
+.poll-option:last-child{border-bottom:0}
+.poll-option.selected{color:var(--purple)}
+.poll-option-head{font-size:13px}
+.poll-you{margin-left:5px;font-size:10px}
+.poll-bar{height:6px;margin:7px 0}
+.poll-voters{display:block;margin-top:5px}
+.poll-check{display:flex;align-items:center;gap:9px;padding:9px 2px;font-size:13px}
+.poll-check input,.poll-settings input{width:18px;height:18px;accent-color:var(--purple)}
+.poll-vote-form{margin-top:7px}
+.poll-settings{display:grid;gap:8px;margin:10px 0}
+.poll-settings label{display:flex;align-items:center;gap:8px;font-size:13px}
+.poll-admin-actions{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.poll-finalize-label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.poll-finalize-label select{max-width:190px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.poll-winner{display:inline-block;margin-top:5px;color:var(--green);font-size:11px;font-weight:800}
+@media(max-width:760px){.money-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.money-metric{padding:11px}.poll-admin-actions{align-items:stretch}.poll-finalize-label{width:100%;justify-content:space-between}}
+@media(max-width:420px){.money-footnotes{display:grid}.poll-card{padding:12px}}
 </style>`);
 
   let saved;
