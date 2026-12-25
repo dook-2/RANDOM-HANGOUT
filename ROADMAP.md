@@ -1,6 +1,6 @@
 # Random Hangout development roadmap
 
-Last reviewed: 2026-12-23
+Last reviewed: 2026-12-25
 
 ## Product principles
 - Keep the playful purple/yellow visual identity and responsive hybrid navigation.
@@ -18,7 +18,17 @@ Last reviewed: 2026-12-23
 | 2. Dashboard and event workspace | Next-event panel, cross-event action centre, source-derived RSVP/check-in/task metrics, preserve completed-event editing | Complete — PR #11 |
 | 3. Financial integrity | Immutable payment audit trail; preserve receipt evidence; record actor/timestamp for submit, confirm, reject and edits; expense categories; export; source-derived balances | Complete — PR #12; CI tests passed |
 | 4. Group messaging | WhatsApp/Instagram-style conversation; swipe-to-reply; message edit window; reactions, attachments, unread state, pinned messages and search | Complete — PR #13; CI tests passed |
-| 5. Reliability and performance | Reduce duplicate polling, robust sync/conflict handling, accessibility, integration and authenticated multi-user tests, data migration validation | In progress — conditional chat revision polling and duplicate-poll suppression implemented; awaiting validation |
+| 5. Reliability and performance | Reduce duplicate polling, robust sync/conflict handling, accessibility, integration and authenticated multi-user tests, data migration validation | In progress — conditional chat revision polling and duplicate-poll suppression implemented; authenticated acceptance still outstanding |
+| 6. Production readiness | Functional acceptance, security hardening, CSP migration, versioned database migrations, responsive visual QA and release gates | Started — production-readiness branch |
+
+## Phase 6 acceptance criteria
+- Functional acceptance covers invitations, event ownership, permissions, guests/check-in, payments, expenses, polls, chat, account management and completed-event corrections.
+- Security review covers API authorization, data exposure, session lifecycle, invite abuse protection, upload boundaries, OAuth and CSP.
+- CSP is migrated to nonce/hash-based enforcement without breaking supported routes or interactions.
+- Database DDL is moved to a controlled, versioned migration process with backups, rollback and reconciliation tests.
+- Any data normalization is staged and verified against production-shaped test fixtures before release.
+- Desktop, tablet and mobile visual QA is completed with an authenticated browser session.
+- Production smoke checks and authenticated two-account end-to-end checks are documented separately.
 
 ## Phase 2 acceptance criteria
 - Dashboard identifies the nearest future event that is not completed, archived or cancelled.
