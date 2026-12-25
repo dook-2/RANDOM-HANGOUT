@@ -124,7 +124,7 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
   }
   const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');
   const eventHost = host || (!!senderId && e.hostSub === senderId);
-  const needEventHost = () => eventHost || fail('Only this event’s host or the group host can do that.');
+  const needEventHost = () => eventHost || fail('Only hosts or this event’s host can do that.');
   if (money(e, b, me, eventHost) || people(d, e, b, me, eventHost)) return;
   const find = (list) => list.find(x => x.id === b.ref) || fail('That entry no longer exists.');
   const label = () => str(b.label) || fail('Enter a name first.');
