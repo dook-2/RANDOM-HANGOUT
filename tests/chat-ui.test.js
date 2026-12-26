@@ -405,6 +405,10 @@ test('chat upload progress and Send disabled state survive periodic rerenders', 
   assert.match(pages, /chatUploadInProgress \? 'disabled aria-busy="true"'/);
 });
 
+test('invalid image formats show inline errors and release the Send lock', () => {
+  assert.match(pages, /setBusy\(false\);\s*showError\('Supported formats:/);
+});
+
 test('chat media upload reports progress, disables Send, blocks duplicate submissions and retains failed drafts', () => {
   assert.match(pages, /id="chat-upload-status"/);
   assert.match(pages, /data-chat-upload-progress/);
