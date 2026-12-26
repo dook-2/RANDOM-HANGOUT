@@ -366,3 +366,10 @@ test('chat composer includes a categorized native emoji picker with cursor-aware
   assert.match(theme, /Noto Color Emoji/);
   assert.match(theme, /\.chat-emoji-picker\[hidden\]\{display:none!important\}/);
 });
+
+test('chat media upload start bypasses event-scoped mutations', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /b\.type !== 'chat_media_start'/);
+  assert.match(api, /if \(b\.type === 'chat_media_start'\)/);
+  assert.match(api, /if \(b\.type === 'chat_media_finish'\)/);
+});
