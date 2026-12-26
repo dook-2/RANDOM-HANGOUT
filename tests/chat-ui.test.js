@@ -392,12 +392,20 @@ test('Drive resumable session creation forwards only the already validated app O
   assert.match(drive, /Origin: appOrigin/);
 });
 
-test('selected chat File survives redraws and is cleared only by remove, success or group switch', () => {
-  assert.match(pages, /let chatSelectedFile = null/);
-  assert.match(pages, /const file = chatSelectedFile \|\| formEl\.querySelector/);
-  assert.match(pages, /selectedAttachmentMarkup = chatSelectedFile/);
-  assert.match(pages, /if \(chatSelectedGroup && currentGroup !== chatSelectedGroup\) \{[\s\S]*?chatSelectedFile = null/);
-  assert.match(pages, /chatSelectedFile = null/);
+test('multiple selected chat images survive redraws and clear only on removal, completion or group switch', () => {
+  assert.match(pages, /let chatSelectedFiles = \[\]/);
+  assert.match(pages, /type="file" accept="image\/\*,\.heic,\.heif" multiple hidden/);
+  assert.match(pages, /Array\.from\(input\.files \|\| \[\]\)/);
+  assert.match(pages, /chatSelectedFiles\.push\(file\)/);
+  assert.match(pages, /const existing = new Set\(chatSelectedFiles\.map/);
+  assert.match(pages, /function chatSelectionMarkup\(\)/);
+  assert.match(pages, /chat-selection-grid/);
+  assert.match(pages, /chat-selection-number/);
+  assert.match(pages, /data-chat-remove-selected=/);
+  assert.match(pages, /Tap \+ to add more images/);
+  assert.match(pages, /if \(chatSelectedGroup && currentGroup !== chatSelectedGroup\) \{[\s\S]*?chatSelectedFiles = \[\]/);
+  assert.match(pages, /chatSelectedFiles\.forEach\(releaseChatPreviewUrl\)/);
+  assert.match(pages, /chatSelectedFiles = \[\]/);
 });
 
 test('chat upload progress and Send disabled state survive periodic rerenders', () => {
@@ -407,7 +415,8 @@ test('chat upload progress and Send disabled state survive periodic rerenders', 
 });
 
 test('invalid image formats show inline errors and release the Send lock', () => {
-  assert.match(pages, /setBusy\(false\);\s*showError\('Supported formats:/);
+  assert.match(pages, /supported formats are JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC and HEIF/);
+  assert.match(pages, /finally \{\s*setBusy\(false\);\s*\}/);
 });
 
 test('chat media upload reports progress, disables Send, blocks duplicate submissions and retains failed drafts', () => {
@@ -416,7 +425,8 @@ test('chat media upload reports progress, disables Send, blocks duplicate submis
   assert.match(pages, /onProgress\(Math\.round\(end \/ file\.size \* 100\)\)/);
   assert.match(pages, /sendButton\.disabled = busy/);
   assert.match(pages, /if \(chatUploadInProgress\) return/);
-  assert.match(pages, /showError\(error\.message/);
+  assert.match(pages, /const detail = error\.message/);
+  assert.match(pages, /showError\(sentCount[\s\S]*?detail\)/);
   assert.doesNotMatch(pages, /catch \(error\) \{[^}]*formEl\.reset\(\)/s);
 });
 
@@ -450,4 +460,23 @@ test('chat images hide the visible filename while retaining attachment metadata 
   assert.doesNotMatch(pages, /<span>\$\{esc\(p\.attachment\.name/);
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
   assert.match(api, /name: str\(b\.name/);
+});
+
+
+test('chat composer accepts multiple images and sends each as a separate verified Drive message', () => {
+  assert.match(pages, /type="file" accept="image\/\*,\.heic,\.heif" multiple hidden/);
+  assert.match(pages, /const files = chatSelectedFiles\.length[\s\S]*?\[\.\.\.chatSelectedFiles\]/);
+  assert.match(pages, /for \(let index = 0; index < files\.length; index\+\+\)/);
+  assert.match(pages, /type: 'chat_media_start'/);
+  assert.match(pages, /type: 'chat_media_finish'/);
+  assert.match(pages, /const messagePayload = index === 0 \? payload : \{ \.\.\.payload, text: '', replyTo: '' \}/);
+  assert.match(pages, /sentCount\+\+/);
+  assert.match(pages, /Remaining images were kept selected/);
+});
+
+test('successful chat image upload confirmation disappears after three seconds', () => {
+  assert.match(pages, /setChatUploadStatus\(files\.length === 1 \? 'Image sent\.' : files\.length \+ ' images sent\.', 100\)/);
+  assert.match(pages, /chatUploadStatusTimer = setTimeout\(\(\) => \{/);
+  assert.match(pages, /\}, 3000\)/);
+  assert.match(pages, /status\.hidden = true/);
 });
