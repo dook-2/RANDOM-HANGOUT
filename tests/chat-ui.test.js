@@ -442,3 +442,12 @@ test('chat upload session tokens are sealed and bound to the authenticated membe
   assert.match(api, /uploadSession\.exp <= Date\.now\(\)/);
   assert.match(pages, /type: 'chat_media_upload_chunk', uploadToken/);
 });
+
+
+test('chat images hide the visible filename while retaining attachment metadata for accessibility and storage', () => {
+  assert.match(pages, /data-chat-attachment=.*aria-label="Open image \$\{esc\(p\.attachment\.name \|\| 'attachment'\)\}"/);
+  assert.match(pages, /alt="\$\{esc\(p\.attachment\.name \|\| 'Chat image'\)\}"/);
+  assert.doesNotMatch(pages, /<span>\$\{esc\(p\.attachment\.name \|\| 'View image'\)\}<\\/span>/);
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /name: str\(b\.name/);
+});
