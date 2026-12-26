@@ -1238,11 +1238,6 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
       html body :is(.panel,.settings-section,.stat) { transition: border-color .16s ease, box-shadow .16s ease; }
       html body .panel:hover { border-color: color-mix(in srgb,var(--purple2),var(--line) 65%); }
     }
-  `;
-  document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
-})();
-
-
 /* Chat media picker and upload-state affordances. */
 .chat-attach-btn{
   width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;
@@ -1264,3 +1259,6 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
 }
 .chat-remove-attachment:hover{background:var(--line);color:var(--ink)}
 .chat-attachment-link img[hidden]{display:none!important}
+  `;
+  document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+})();
