@@ -379,7 +379,11 @@ document.addEventListener('submit', async ev => {
   const extension = file.name.split('.').pop().toLowerCase();
   const mimeByExtension = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif' };
   const mime = file.type || mimeByExtension[extension];
-  if (!mime || !/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) { $('#msg').textContent = 'Supported formats: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC and HEIF.'; return; }
+  if (!mime || !/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) {
+    setBusy(false);
+    showError('Supported formats: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC and HEIF.');
+    return;
+  }
   try {
     const payload = Object.fromEntries(new FormData(formEl)); delete payload['chat-attachment'];
     let uploadFile = file, uploadName = file.name, uploadMime = mime;
