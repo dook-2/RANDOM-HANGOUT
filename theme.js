@@ -1258,6 +1258,11 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
   background:transparent;color:var(--muted);font-size:20px;cursor:pointer;
 }
 .chat-remove-attachment:hover{background:var(--line);color:var(--ink)}
+.chat-upload-status{display:flex;align-items:center;gap:10px;padding:7px 10px;margin:0 0 7px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--muted);font-size:12px}
+.chat-upload-status[hidden]{display:none!important}
+.chat-upload-status progress{width:92px;height:7px;flex:0 0 92px;accent-color:var(--purple2)}
+.chat-upload-status.error{border-color:#c94b4b;color:#c94b4b}
+.chat-send-btn:disabled{opacity:.45;cursor:wait}
 .chat-attachment-link img[hidden]{display:none!important}
   `;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
