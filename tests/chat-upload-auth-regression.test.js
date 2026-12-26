@@ -24,14 +24,16 @@ test('sealed values round-trip and reject missing, malformed, tampered and non-o
 });
 
 test('upload busy helper re-queries live controls after a composer redraw', () => {
-  const helperMatch = pages.match(/function setChatUploadControlsBusy\\(busy, root = document\\) \\{[\\s\\S]*?\\n\\}/);
-  assert.ok(helperMatch, 'live-DOM helper exists');
+  const helperStart = pages.indexOf('function setChatUploadControlsBusy(');
+  const helperEnd = pages.indexOf('\\n}', helperStart) + 2;
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'live-DOM helper exists');
+  const helper = pages.slice(helperStart, helperEnd);
   const makeControl = () => ({ disabled: false, attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } });
   const makeForm = () => ({ send: makeControl(), attach: makeControl(), querySelector(selector) { return selector === '.chat-send-btn' ? this.send : selector === '.chat-attach-btn' ? this.attach : null; } });
   let currentForm = makeForm();
   const document = { querySelector(selector) { return selector === 'form[data-type="chat_send"]' ? currentForm : null; } };
   const context = { document, chatUploadInProgress: false };
-  vm.runInNewContext(helperMatch[0], context);
+  vm.runInNewContext(helper, context);
   context.setChatUploadControlsBusy(true);
   assert.equal(currentForm.send.disabled, true);
   assert.equal(currentForm.attach.disabled, true);
