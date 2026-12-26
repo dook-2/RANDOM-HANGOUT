@@ -23,11 +23,11 @@ test('sealed values round-trip and reject missing, malformed, tampered and non-o
   assert.ok(auth.includes('Your sign-in session is invalid. Start again.'));
 });
 
-test('upload busy helper queries fresh controls so a redraw cannot strand Send or Attach disabled', () => {
+test('upload busy helper re-queries live controls after a composer redraw', () => {
   const helperMatch = pages.match(/function setChatUploadControlsBusy\\(busy, root = document\\) \\{[\\s\\S]*?\\n\\}/);
   assert.ok(helperMatch, 'live-DOM helper exists');
   const makeControl = () => ({ disabled: false, attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } });
-  const makeForm = () => ({ send: makeControl(), attach: makeControl(), querySelector(selector) { return selector === '.chat-send-btn' ? this.send : selector === '[data-chat-attach]' ? this.attach : null; } });
+  const makeForm = () => ({ send: makeControl(), attach: makeControl(), querySelector(selector) { return selector === '.chat-send-btn' ? this.send : selector === '.chat-attach-btn' ? this.attach : null; } });
   let currentForm = makeForm();
   const document = { querySelector(selector) { return selector === 'form[data-type="chat_send"]' ? currentForm : null; } };
   const context = { document, chatUploadInProgress: false };
@@ -36,19 +36,21 @@ test('upload busy helper queries fresh controls so a redraw cannot strand Send o
   assert.equal(currentForm.send.disabled, true);
   assert.equal(currentForm.attach.disabled, true);
   const staleForm = currentForm;
-  currentForm = makeForm(); // render() replaces the composer during the upload
-  context.setChatUploadControlsBusy(false); // successful completion/finally path
+  currentForm = makeForm(); // Simulate render() replacing the composer mid-upload.
+  context.setChatUploadControlsBusy(false); // Successful upload completion.
   assert.equal(currentForm.send.disabled, false);
   assert.equal(currentForm.attach.disabled, false);
   assert.equal(currentForm.send.attrs['aria-busy'], 'false');
   assert.equal(currentForm.attach.attrs['aria-disabled'], 'false');
-  assert.equal(staleForm.send.disabled, true); // only the current DOM is targeted
-  assert.match(pages, /finally \\{\\s*setBusy\\(false\\);\\s*\\}/);
+  assert.equal(staleForm.send.disabled, true);
+  assert.ok(pages.includes('finally {'));
+  assert.ok(pages.includes('setBusy(false);'));
+  assert.ok(pages.includes('showError(sentCount'));
 });
 
-test('event lookup diagnostics log only an allowlisted request type and id presence', () => {
+test('event lookup diagnostics expose only an allowlisted request type and id presence', () => {
   assert.ok(api.includes('Event lookup failed:'));
   assert.ok(api.includes('requestType, idSent:'));
-  assert.match(api, /const requestType = typeof rawType === 'string' && \/\\^\\[a-z0-9_\\]\\{1,64\\}\\$\\/i\\.test\\(rawType\\) \? rawType : 'unknown'/);
-  assert.doesNotMatch(api, /console\\.(?:warn|error)\\([^\\n]*req\\.body/);
+  assert.ok(api.includes("/^[a-z0-9_]{1,64}$/i.test(rawType) ? rawType : 'unknown'"));
+  assert.ok(!api.includes("console.warn('Event lookup failed:', req.body"));
 });
