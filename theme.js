@@ -1238,6 +1238,32 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
       html body :is(.panel,.settings-section,.stat) { transition: border-color .16s ease, box-shadow .16s ease; }
       html body .panel:hover { border-color: color-mix(in srgb,var(--purple2),var(--line) 65%); }
     }
+/* Chat media picker and upload-state affordances. */
+.chat-attach-btn{
+  width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;
+  border:1px solid var(--line);border-radius:50%;background:var(--bg);
+  color:var(--ink);font-size:25px;line-height:1;cursor:pointer;
+}
+.chat-attach-btn:hover:not(:disabled){border-color:var(--purple2);color:var(--purple2)}
+.chat-attach-btn:disabled,.chat-attach-btn[aria-disabled=true]{opacity:.4;cursor:not-allowed}
+.chat-selected-attachment:empty{display:none}
+.chat-selected-attachment{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 10px;margin:0 0 7px;border:1px solid var(--line);
+  border-radius:10px;background:var(--bg);color:var(--muted);font-size:12px;
+}
+.chat-selected-attachment span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-remove-attachment{
+  width:28px;height:28px;flex:0 0 28px;border:0;border-radius:50%;
+  background:transparent;color:var(--muted);font-size:20px;cursor:pointer;
+}
+.chat-remove-attachment:hover{background:var(--line);color:var(--ink)}
+.chat-upload-status{display:flex;align-items:center;gap:10px;padding:7px 10px;margin:0 0 7px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--muted);font-size:12px}
+.chat-upload-status[hidden]{display:none!important}
+.chat-upload-status progress{width:92px;height:7px;flex:0 0 92px;accent-color:var(--purple2)}
+.chat-upload-status.error{border-color:#c94b4b;color:#c94b4b}
+.chat-send-btn:disabled{opacity:.45;cursor:wait}
+.chat-attachment-link img[hidden]{display:none!important}
   `;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
 })();

@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
-import { session, drive, seal, unseal } from './_google-v2.js';
+import { session, drive, seal, unseal, uploadChatChunk } from './_google-v2.js';
 import { generateInviteCode, normalizeInvite, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
 import { requireHost, requireOwner, requireTransferConfirmation, requireNonOwnerTarget, requireOwnerMembership } from './_permissions-v2.js';
 import { anonymizeMemberData } from './_privacy-v2.js';
@@ -34,6 +34,7 @@ export default async function handler(req, res) {
   const no = (status, error) => res.status(status).json({ error });
   if (req.method !== 'POST') return no(405, 'Use POST.');
   if (!isAllowedAppOrigin(req.headers.origin, process.env.APP_URL, process.env.VERCEL_URL, process.env.VERCEL_ENV)) return no(403, 'Request origin is not allowed.');
+  const appOrigin = new URL(req.headers.origin).origin;
   const me = session(req);
   if (!me) return no(401, 'Sign in with Google.');
   try {
@@ -175,7 +176,14 @@ export default async function handler(req, res) {
       }
       const members = await sql`select name, role from hg2_members where gid = ${gid} order by name`;
       d.members = Object.fromEntries(members.map(x => ['u:' + x.name.toLowerCase(), { name: x.name }]));
-      let config = g.drive ? unseal(g.drive) : null, store;
+      let config = null, store;
+      if (g.drive) {
+        try { config = unseal(g.drive); }
+        catch (error) {
+          if (process.env.VERCEL_ENV === 'production') throw error;
+          console.warn('Preview cannot decrypt inherited Drive credentials; the group host must reconnect Drive in this environment.');
+        }
+      }
       const useDrive = async () => store ||= await drive(config);
       const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
       const pay = d.events.flatMap(e => e.pays || []).find(p => p.receipt === b.ref);
@@ -187,17 +195,34 @@ export default async function handler(req, res) {
         if (!config) return no(409, 'The group host must reconnect Google Drive to load this attachment.');
         const offset = Number(b.offset), length = Number(b.length), total = Number(attachment.size);
         if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || offset % 3 !== 0 || length < 1 || length > 3 * 1024 * 1024 || offset + length > total) return no(400, 'Invalid attachment range.');
-        const chunk = await (await useDrive()).rawRange(b.ref, offset, offset + length - 1);
-        return res.json({ chunk, mimeType: attachment.mimeType, size: total });
+        const end = offset + length - 1;
+        const range = await (await useDrive()).rawRange(b.ref, offset, end);
+        if (range.status !== 206 || range.contentRange !== `bytes ${offset}-${end}/${total}` || range.bytes.length !== length) {
+          return no(502, 'Google Drive returned an incomplete image range. Select the image to retry.');
+        }
+        return res.json({ chunk: range.bytes.toString('base64'), mimeType: attachment.mimeType, size: total });
+      }
+      if (b.type === 'chat_media_upload_chunk') {
+        if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
+        let uploadSession;
+        try { uploadSession = unseal(str(b.uploadToken, 4096)); } catch { return no(400, 'The image upload session is invalid. Start the upload again.'); }
+        const mime = str(b.mime, 80), total = Number(b.total);
+        if (uploadSession.gid !== gid || uploadSession.sub !== me.sub || uploadSession.exp <= Date.now() ||
+            uploadSession.mime !== mime || uploadSession.size !== total) return no(403, 'The image upload session is not valid for this group or account.');
+        const chunk = typeof b.chunk === 'string' ? b.chunk : '';
+        if (chunk.length > 1400000) return no(413, 'Image upload chunks must be 1 MB or smaller.');
+        const result = await uploadChatChunk(uploadSession.uploadUrl, chunk, mime, Number(b.offset), total);
+        return res.json(result);
       }
       if (b.type === 'chat_media_start') {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
         const size = Number(b.size), mime = str(b.mime, 80), fileName = str(b.name, 100) || 'Chat image';
         if (!Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) return no(413, 'Chat attachments must be 10 MB or smaller.');
         if (!/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) return no(415, 'Choose a supported image: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC or HEIF.');
-        const upload = await (await useDrive()).startChatUpload(g.name, fileName, mime, size);
+        const upload = await (await useDrive()).startChatUpload(g.name, fileName, mime, size, appOrigin);
         if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
-        return res.json({ uploadUrl: upload.uploadUrl });
+        const uploadToken = seal({ uploadUrl: upload.uploadUrl, gid, sub: me.sub, size, mime, exp: Date.now() + 15 * 60 * 1000 });
+        return res.json({ uploadToken });
       }
       if (b.type === 'chat_media_finish') {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
@@ -312,7 +337,7 @@ export default async function handler(req, res) {
           await sql`insert into hg2_img values (${gid}, ${id}, ${content}) on conflict do nothing`;
         }
         (e.files ??= []).push({ id, name: fileName, n: name, drive: !!config });
-      } else if (b.type !== 'load' && b.type !== 'chat_poll') {
+      } else if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'chat_media_start') {
         if (b.type === 'review' && !e?.rsvp.some(r => r.n === name && r.here)) throw new Error('Only checked-in members can leave a review.');
         if (b.type === 'pin_reset') throw new Error('PINs are not used here.');
         if (b.type === 'pay_add') {
@@ -339,7 +364,16 @@ export default async function handler(req, res) {
           alerts: d.alerts?.['u:' + name.toLowerCase()] || [] });
       }
       return res.json({ me: name, host, isOwner: g.owner === me.sub, groupRevision: Number(g.v) + (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' ? 1 : 0), group: g.name, events: view(d, name, host, me.sub), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
-        chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
+        chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (() => {
+          if (g.invite_code_secret) {
+            try { return unseal(g.invite_code_secret).code; }
+            catch (error) {
+              if (process.env.VERCEL_ENV === 'production') throw error;
+              console.warn('Preview cannot decrypt the inherited invitation code; using the existing invitation link token.');
+            }
+          }
+          return g.invite;
+        })() : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
     no(409, 'The group changed while you were saving. Refresh and retry.');
   } catch (err) {

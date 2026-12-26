@@ -85,24 +85,29 @@ test('chat reply, edit and delete are exposed through the contextual menu while 
 });
 
 
-test('group chat exposes reactions, host pin controls, search and existing image attachments without an upload picker', () => {
+test('group chat exposes reactions, host pin controls, search and a Drive-aware image picker', () => {
   assert.match(pages, /data-chat-react=/);
   assert.match(pages, /data-chat-pin=/);
   assert.match(pages, /chat-pinned-banner/);
   assert.match(pages, /id="chat-search"/);
-  assert.match(pages, /const attachmentControl = ''/);
-  assert.doesNotMatch(pages, /<input type="file" id="chat-attachment"/);
+  assert.match(pages, /data-chat-attach/);
+  assert.match(pages, /id="chat-attachment" type="file" accept="image\/\*,\.heic,\.heif"/);
   assert.match(pages, /data-chat-attachment=/);
   assert.match(pages, /hydrateChatThumbnails\(\)/);
+  assert.match(pages, /data-chat-remove-attachment/);
 });
 
-test('dormant chat upload handler retains resumable Drive upload safeguards for later re-enablement', () => {
+test('chat upload handler sends verified Drive attachments and supports attachment-only messages', () => {
   assert.match(pages, /file\.size > 10 \* 1024 \* 1024/);
   assert.match(pages, /chat_media_start/);
   assert.match(pages, /chat_media_finish/);
-  assert.match(pages, /method: 'PUT'.*body: uploadFile/s);
+  assert.match(pages, /file\.slice\(offset, end\)\.arrayBuffer\(\)/);
+  assert.match(pages, /type: 'chat_media_upload_chunk'/);
+  assert.doesNotMatch(pages, /xhr\.open\('PUT', uploadUrl\)/);
   assert.match(pages, /chat_media_chunk/);
-  assert.match(pages, /window\.toUploadJpeg\(file, 2000, 14000000\)/);
+  assert.match(pages, /window\.toUploadJpeg\(file, 1200, 13000000\)/);
+  assert.match(pages, /sent\.error/);
+  assert.match(pages, /Type a message or attach an image/);
   assert.doesNotMatch(pages, /toDataURL\('image\/jpeg'/);
 });
 
@@ -137,7 +142,15 @@ test('chat unread badges are rendered in desktop and mobile navigation', () => {
 
 test('chat search and attachment retrieval are wired to group-scoped API actions', () => {
   assert.match(pages, /type: 'chat_media_chunk'/);
+  assert.match(pages, /expectedBase64Length/);
+  assert.match(pages, /result\.size !== size/);
   assert.match(pages, /type: 'img', ref: id/);
+  const drive = readFileSync(new URL('../api/_google-v2.js', import.meta.url), 'utf8');
+  assert.match(drive, /contentRange: response\.headers\.get\('Content-Range'\)/);
+  assert.match(drive, /status: response\.status/);
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /range\.status !== 206/);
+  assert.match(api, /range\.bytes\.length !== length/);
   assert.match(pages, /loadChatImageData\(id\)/);
   assert.match(pages, /api\(\{ type: 'chat_seen' \}\)/);
   assert.match(pages, /request\(\{ type: 'chat_react'/);
@@ -354,4 +367,87 @@ test('chat composer includes a categorized native emoji picker with cursor-aware
   assert.match(theme, /Apple Color Emoji/);
   assert.match(theme, /Noto Color Emoji/);
   assert.match(theme, /\.chat-emoji-picker\[hidden\]\{display:none!important\}/);
+});
+
+test('chat media upload start bypasses event-scoped mutations', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /b\.type !== 'chat_media_start'/);
+  assert.match(api, /if \(b\.type === 'chat_media_start'\)/);
+  assert.match(api, /if \(b\.type === 'chat_media_finish'\)/);
+});
+
+test('HEIC conversion decodes the JPEG data URL locally without a fetch round-trip', () => {
+  assert.match(pages, /const binary = atob\(match\[1\]\)/);
+  assert.match(pages, /new Uint8Array\(binary\.length\)/);
+  assert.match(pages, /new Blob\(\[bytes\], \{ type: 'image\/jpeg' \}\)/);
+  assert.doesNotMatch(pages, /fetch\(jpegData\)/);
+});
+
+test('Drive resumable session creation forwards only the already validated app Origin', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const drive = readFileSync(new URL('../api/_google-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /isAllowedAppOrigin\(req\.headers\.origin,[^\n]+\)[^\n]*\n  const appOrigin = new URL\(req\.headers\.origin\)\.origin/);
+  assert.match(api, /startChatUpload\(g\.name, fileName, mime, size, appOrigin\)/);
+  assert.match(drive, /async startChatUpload\(groupName, fileName, mime, size, appOrigin\)/);
+  assert.match(drive, /Origin: appOrigin/);
+});
+
+test('selected chat File survives redraws and is cleared only by remove, success or group switch', () => {
+  assert.match(pages, /let chatSelectedFile = null/);
+  assert.match(pages, /const file = chatSelectedFile \|\| formEl\.querySelector/);
+  assert.match(pages, /selectedAttachmentMarkup = chatSelectedFile/);
+  assert.match(pages, /if \(chatSelectedGroup && currentGroup !== chatSelectedGroup\) \{[\s\S]*?chatSelectedFile = null/);
+  assert.match(pages, /chatSelectedFile = null/);
+});
+
+test('chat upload progress and Send disabled state survive periodic rerenders', () => {
+  assert.match(pages, /let chatUploadStatus = \{ message: '', percent: null, error: false \}/);
+  assert.match(pages, /chatUploadStatus\.message \? '' : 'hidden'/);
+  assert.match(pages, /chatUploadInProgress \? 'disabled aria-busy="true"'/);
+});
+
+test('invalid image formats show inline errors and release the Send lock', () => {
+  assert.match(pages, /setBusy\(false\);\s*showError\('Supported formats:/);
+});
+
+test('chat media upload reports progress, disables Send, blocks duplicate submissions and retains failed drafts', () => {
+  assert.match(pages, /id="chat-upload-status"/);
+  assert.match(pages, /data-chat-upload-progress/);
+  assert.match(pages, /onProgress\(Math\.round\(end \/ file\.size \* 100\)\)/);
+  assert.match(pages, /sendButton\.disabled = busy/);
+  assert.match(pages, /if \(chatUploadInProgress\) return/);
+  assert.match(pages, /showError\(error\.message/);
+  assert.doesNotMatch(pages, /catch \(error\) \{[^}]*formEl\.reset\(\)/s);
+});
+
+test('chat image uploads use bounded same-origin chunks instead of browser-to-Drive CORS requests', () => {
+  assert.match(pages, /file\.slice\(offset, end\)\.arrayBuffer\(\)/);
+  assert.match(pages, /type: 'chat_media_upload_chunk'/);
+  assert.doesNotMatch(pages, /xhr\.open\('PUT', uploadUrl\)/);
+  const drive = readFileSync(new URL('../api/_google-v2.js', import.meta.url), 'utf8');
+  assert.match(drive, /export async function uploadChatChunk/);
+  assert.match(drive, /target\.hostname !== 'www\.googleapis\.com'/);
+  assert.match(drive, /Content-Range/);
+  assert.match(drive, /response\.status === 308/);
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /b\.type === 'chat_media_upload_chunk'/);
+  assert.match(api, /uploadChatChunk\(uploadSession\.uploadUrl/);
+});
+
+test('chat upload session tokens are sealed and bound to the authenticated member and group', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /seal\(\{ uploadUrl: upload\.uploadUrl, gid, sub: me\.sub, size, mime, exp:/);
+  assert.match(api, /unseal\(str\(b\.uploadToken, 4096\)\)/);
+  assert.match(api, /uploadSession\.gid !== gid \|\| uploadSession\.sub !== me\.sub/);
+  assert.match(api, /uploadSession\.exp <= Date\.now\(\)/);
+  assert.match(pages, /type: 'chat_media_upload_chunk', uploadToken/);
+});
+
+
+test('chat images hide the visible filename while retaining attachment metadata for accessibility and storage', () => {
+  assert.match(pages, /data-chat-attachment=.*aria-label="Open image \$\{esc\(p\.attachment\.name \|\| 'attachment'\)\}"/);
+  assert.match(pages, /alt="\$\{esc\(p\.attachment\.name \|\| 'Chat image'\)\}"/);
+  assert.doesNotMatch(pages, /<span>\$\{esc\(p\.attachment\.name/);
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /name: str\(b\.name/);
 });
