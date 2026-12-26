@@ -48,10 +48,11 @@ function profilePage() {
 
 let chatReplyTo = '';
 let chatWasOpen = false;
-let chatSelectedFile = null;
+let chatSelectedFiles = [];
 let chatSelectedGroup = '';
 let chatUploadInProgress = false;
 let chatUploadStatus = { message: '', percent: null, error: false };
+let chatUploadStatusTimer = null;
 const chatTime = p => {
   const raw = p?.at;
   if (raw === null || raw === undefined || raw === '') return 0;
@@ -85,7 +86,9 @@ function chatPage() {
   };
   const replying = messages.find(p => p.id === chatReplyTo);
   const replyingPreview = replying ? (replying.text || (replying.attachment?.name ? '📷 ' + replying.attachment.name : replying.attachment?.id ? '📷 Image' : 'Message')) : '';
-  const selectedAttachmentMarkup = chatSelectedFile ? '<span>📷 ' + esc(chatSelectedFile.name) + ' · ' + (chatSelectedFile.size / 1024 / 1024).toFixed(2) + ' MB</span><button type="button" class="chat-remove-attachment" data-chat-remove-attachment aria-label="Remove selected image">×</button>' : '';
+  const selectedAttachmentMarkup = chatSelectedFiles.length
+    ? '<span>📷 ' + chatSelectedFiles.map(file => esc(file.name)).join(', ') + ' · ' + (chatSelectedFiles.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024).toFixed(2) + ' MB</span><button type="button" class="chat-remove-attachment" data-chat-remove-attachment aria-label="Remove selected images">×</button>'
+    : '';
   let previousDay = '', previousSender = '', previousTime = 0;
   const rows = messages.map((p, i) => {
     const mine = p.n === data.me, time = chatTime(p), day = chatDay(p);
@@ -123,7 +126,7 @@ function chatPage() {
     </div>`;
   }).join('');
   const attachmentControl = data.hasDrive
-    ? '<button type="button" class="chat-attach-btn" data-chat-attach aria-label="Attach an image" title="Attach an image">＋</button><input id="chat-attachment" type="file" accept="image/*,.heic,.heif" hidden>'
+    ? '<button type="button" class="chat-attach-btn" data-chat-attach aria-label="Attach images" title="Attach images">＋</button><input id="chat-attachment" type="file" accept="image/*,.heic,.heif" multiple hidden>'
     : '<button type="button" class="chat-attach-btn" data-chat-drive-needed aria-disabled="true" aria-label="Attachments unavailable" title="The group host must connect Google Drive before attachments can be uploaded">＋</button>';
   return `<section class="chat-shell">
     <header class="chat-header">
@@ -231,7 +234,7 @@ document.addEventListener('click', ev => {
     return;
   }
   if (ev.target.closest('[data-chat-remove-attachment]')) {
-    chatSelectedFile = null;
+    chatSelectedFiles = [];
     const input = document.getElementById('chat-attachment');
     if (input) input.value = '';
     document.getElementById('chat-selected-attachment')?.replaceChildren();
@@ -242,15 +245,23 @@ document.addEventListener('click', ev => {
 document.addEventListener('change', ev => {
   const input = ev.target;
   if (input?.id !== 'chat-attachment') return;
-  const file = input.files?.[0] || null;
-  if (!file) return;
-  chatSelectedFile = file;
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  chatSelectedFiles = files;
   chatSelectedGroup = auth?.gid || '';
-  const box = document.getElementById('chat-selected-attachment');
-  if (box) box.innerHTML = '<span>📷 ' + esc(file.name) + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB</span><button type="button" class="chat-remove-attachment" data-chat-remove-attachment aria-label="Remove selected image">×</button>';
+  input.value = '';
+  renderSelectedChatAttachments();
 });
 
+function renderSelectedChatAttachments() {
+  const box = document.getElementById('chat-selected-attachment');
+  if (!box) return;
+  box.innerHTML = chatSelectedFiles.length
+    ? '<span>📷 ' + chatSelectedFiles.map(file => esc(file.name)).join(', ') + ' · ' + (chatSelectedFiles.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024).toFixed(2) + ' MB</span><button type="button" class="chat-remove-attachment" data-chat-remove-attachment aria-label="Remove selected images">×</button>'
+    : '';
+}
 function setChatUploadStatus(message, percent = null, isError = false) {
+  if (chatUploadStatusTimer) { clearTimeout(chatUploadStatusTimer); chatUploadStatusTimer = null; }
   chatUploadStatus = { message: message || '', percent, error: !!isError };
   const status = document.getElementById('chat-upload-status');
   if (!status) return;
@@ -362,8 +373,10 @@ document.addEventListener('input', ev => {
 document.addEventListener('submit', async ev => {
   const formEl = ev.target.closest('form[data-type="chat_send"]');
   if (!formEl) return;
-  const file = chatSelectedFile || formEl.querySelector('#chat-attachment')?.files?.[0] || null;
-  if (!file) {
+  const files = chatSelectedFiles.length
+    ? [...chatSelectedFiles]
+    : Array.from(formEl.querySelector('#chat-attachment')?.files || []);
+  if (!files.length) {
     if (!formEl.elements.text?.value.trim()) {
       ev.preventDefault(); ev.stopImmediatePropagation();
       $('#msg').textContent = 'Type a message or attach an image.';
@@ -375,49 +388,77 @@ document.addEventListener('submit', async ev => {
   const sendButton = formEl.querySelector('.chat-send-btn');
   const setBusy = busy => { chatUploadInProgress = busy; if (sendButton) { sendButton.disabled = busy; sendButton.setAttribute('aria-busy', String(busy)); } };
   const showError = message => setChatUploadStatus(message, null, true);
-  if (file.size > 10 * 1024 * 1024) { showError('Choose an image that is 10 MB or smaller.'); return; }
   if (!data.hasDrive) { showError('The group host must connect Google Drive before attachments can be uploaded.'); return; }
-  if (!formEl.elements.text?.value.trim() && !file) { showError('Type a message or attach an image.'); return; }
   setBusy(true);
-  setChatUploadStatus('Preparing image…', 0);
-  const extension = file.name.split('.').pop().toLowerCase();
-  const mimeByExtension = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif' };
-  const mime = file.type || mimeByExtension[extension];
-  if (!mime || !/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) {
-    setBusy(false);
-    showError('Supported formats: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC and HEIF.');
-    return;
-  }
+  const payload = Object.fromEntries(new FormData(formEl));
+  delete payload['chat-attachment'];
+  let sentCount = 0;
   try {
-    const payload = Object.fromEntries(new FormData(formEl)); delete payload['chat-attachment'];
-    let uploadFile = file, uploadName = file.name, uploadMime = mime;
-    if (/\.(heic|heif)$/i.test(file.name) || /image\/hei[cf]/i.test(mime)) {
-      if (typeof window.toUploadJpeg !== 'function') throw new Error('HEIC conversion is unavailable. Refresh the page and try again.');
-      const jpegData = await window.toUploadJpeg(file, 1200, 13000000);
-      const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(jpegData || '');
-      if (!match) throw new Error('HEIC conversion returned invalid JPEG data.');
-      const binary = atob(match[1]);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      uploadFile = new Blob([bytes], { type: 'image/jpeg' });
-      if (uploadFile.size > 10 * 1024 * 1024) throw new Error('The converted image is larger than 10 MB. Choose a smaller image.');
-      uploadName = file.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
-      uploadMime = 'image/jpeg';
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' is larger than 10 MB.');
+      const extension = file.name.split('.').pop().toLowerCase();
+      const mimeByExtension = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif' };
+      const mime = file.type || mimeByExtension[extension];
+      if (!mime || !/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) {
+        throw new Error(file.name + ': supported formats are JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC and HEIF.');
+      }
+
+      setChatUploadStatus('Preparing image ' + (index + 1) + ' of ' + files.length + '…', 0);
+      let uploadFile = file, uploadName = file.name, uploadMime = mime;
+      if (/\.(heic|heif)$/i.test(file.name) || /image\/hei[cf]/i.test(mime)) {
+        if (typeof window.toUploadJpeg !== 'function') throw new Error('HEIC conversion is unavailable. Refresh the page and try again.');
+        const jpegData = await window.toUploadJpeg(file, 1200, 13000000);
+        const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(jpegData || '');
+        if (!match) throw new Error('HEIC conversion returned invalid JPEG data.');
+        const binary = atob(match[1]);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        uploadFile = new Blob([bytes], { type: 'image/jpeg' });
+        if (uploadFile.size > 10 * 1024 * 1024) throw new Error(file.name + ' converts to an image larger than 10 MB.');
+        uploadName = file.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
+        uploadMime = 'image/jpeg';
+      }
+
+      const session = await api({ type: 'chat_media_start', name: uploadName, mime: uploadMime, size: uploadFile.size });
+      if (!session.uploadToken) throw new Error(session.error || 'Could not start the Google Drive upload for ' + file.name + '.');
+      const result = await uploadChatFile(session.uploadToken, uploadFile, uploadMime, percent =>
+        setChatUploadStatus('Uploading image ' + (index + 1) + ' of ' + files.length + '… ' + percent + '%', percent)
+      );
+      const messagePayload = index === 0 ? payload : { ...payload, text: '', replyTo: '' };
+      const sent = await api({ ...messagePayload, type: 'chat_media_finish', fileId: result.id, name: uploadName, mime: uploadMime, size: uploadFile.size });
+      if (sent.error) throw new Error(sent.error);
+
+      sentCount++;
+      chatSelectedFiles = files.slice(index + 1);
+      renderSelectedChatAttachments();
+      if (sentCount === 1) {
+        chatReplyTo = '';
+        if (formEl.elements.replyTo) formEl.elements.replyTo.value = '';
+        if (formEl.elements.text) formEl.elements.text.value = '';
+        payload.text = '';
+        payload.replyTo = '';
+      }
     }
-    const session = await api({ type: 'chat_media_start', name: uploadName, mime: uploadMime, size: uploadFile.size });
-    if (!session.uploadToken) throw new Error(session.error || 'Could not start the Google Drive upload.');
-    setChatUploadStatus('Uploading image…', 0);
-    const result = await uploadChatFile(session.uploadToken, uploadFile, uploadMime, percent => setChatUploadStatus('Uploading image… ' + percent + '%', percent));
-    const sent = await api({ ...payload, type: 'chat_media_finish', fileId: result.id, name: uploadName, mime: uploadMime, size: uploadFile.size });
-    if (sent.error) throw new Error(sent.error);
-    chatReplyTo = '';
-    chatSelectedFile = null;
+
+    chatSelectedFiles = [];
     formEl.reset();
-    document.getElementById('chat-selected-attachment')?.replaceChildren();
-    setChatUploadStatus('Image sent.', 100);
-    await request({ type: 'load' });
+    renderSelectedChatAttachments();
+    try { await request({ type: 'load' }); } catch { /* Uploads are already saved; a refresh can be retried separately. */ }
+    setChatUploadStatus(files.length === 1 ? 'Image sent.' : files.length + ' images sent.', 100);
+    chatUploadStatusTimer = setTimeout(() => {
+      chatUploadStatus = { message: '', percent: null, error: false };
+      const status = document.getElementById('chat-upload-status');
+      if (status) status.hidden = true;
+      chatUploadStatusTimer = null;
+    }, 3000);
   } catch (error) {
-    showError(error.message || 'That image could not be uploaded. Try again.');
+    chatSelectedFiles = files.slice(sentCount);
+    renderSelectedChatAttachments();
+    const detail = error.message || 'That image could not be uploaded. Try again.';
+    showError(sentCount
+      ? sentCount + ' of ' + files.length + ' images sent. Remaining images were kept selected. ' + detail
+      : detail);
   } finally {
     setBusy(false);
   }
@@ -433,7 +474,8 @@ render = () => {
   const wasChat = chatWasOpen;
   const currentGroup = auth?.gid || '';
   if (chatSelectedGroup && currentGroup !== chatSelectedGroup) {
-    chatSelectedFile = null;
+    chatSelectedFiles = [];
+    if (chatUploadStatusTimer) { clearTimeout(chatUploadStatusTimer); chatUploadStatusTimer = null; }
     chatUploadStatus = { message: '', percent: null, error: false };
   }
   chatSelectedGroup = currentGroup;
