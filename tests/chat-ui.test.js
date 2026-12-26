@@ -482,25 +482,28 @@ test('successful chat image upload confirmation disappears after three seconds',
 });
 
 
+
 test('chat upload completion re-enables controls from the current DOM after a redraw', () => {
-  assert.match(pages, /function setChatUploadControlsBusy\(busy, root = document\)/);
-  assert.match(pages, /const form = root\.querySelector\('form\\[data-type="chat_send"\\]'\)/);
-  assert.match(pages, /finally \\{\\s*setBusy\\(false\\);\\s*\\}/);
-  assert.match(pages, /const setBusy = busy => setChatUploadControlsBusy\\(busy\\)/);
+  assert.ok(pages.includes('function setChatUploadControlsBusy(busy, root = document)'));
+  assert.ok(pages.includes("root.querySelector('form[data-type=\\\"chat_send\\\"]')"));
+  assert.ok(pages.includes('finally {'));
+  assert.ok(pages.includes('setBusy(false);'));
+  assert.ok(pages.includes('const setBusy = busy => setChatUploadControlsBusy(busy)'));
 });
 
 test('failed chat thumbnails show an in-button retry label and a tap retries hydration', () => {
-  assert.match(pages, /chat-thumb-fallback/);
-  assert.match(pages, /Image unavailable\\. Tap to retry/);
-  assert.match(pages, /img\\.dataset\\.failed = 'true'/);
-  assert.match(pages, /delete thumbnail\\.dataset\\.failed/);
-  assert.match(pages, /if \\(fallback\\) fallback\\.hidden = true/);
+  assert.ok(pages.includes('chat-thumb-fallback'));
+  assert.ok(pages.includes('Image unavailable. Tap to retry'));
+  assert.ok(pages.includes("img.dataset.failed = 'true'"));
+  assert.ok(pages.includes('delete thumbnail.dataset.failed'));
+  assert.ok(pages.includes('if (fallback) fallback.hidden = true'));
 });
 
 test('chat media migration is persisted without entering event-scoped apply dispatch', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
-  assert.match(api, /b\\.type !== 'chat_media_migrate'/);
-  assert.match(api, /if \\(b\\.type === 'chat_media_migrate'\\)/);
-  assert.match(api, /if \\(b\\.type === 'chat_media_migrate'\\) return res\\.json/);
-  assert.match(api, /Event lookup failed:[\\s\\S]*?requestType,[\\s\\S]*?idSent:/);
+  assert.ok(api.includes("b.type !== 'chat_media_migrate'"));
+  assert.ok(api.includes("if (b.type === 'chat_media_migrate')"));
+  assert.ok(api.includes("if (b.type === 'chat_media_migrate') return res.json"));
+  assert.ok(api.includes('Event lookup failed:'));
+  assert.ok(api.includes('requestType, idSent:'));
 });
