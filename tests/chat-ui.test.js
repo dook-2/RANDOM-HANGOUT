@@ -423,7 +423,7 @@ test('chat media upload reports progress, disables Send, blocks duplicate submis
   assert.match(pages, /id="chat-upload-status"/);
   assert.match(pages, /data-chat-upload-progress/);
   assert.match(pages, /onProgress\(Math\.round\(end \/ file\.size \* 100\)\)/);
-  assert.match(pages, /sendButton\.disabled = busy/);
+  assert.match(pages, /sendButton\.disabled = chatUploadInProgress/);
   assert.match(pages, /if \(chatUploadInProgress\) return/);
   assert.match(pages, /const detail = error\.message/);
   assert.match(pages, /showError\(sentCount[\s\S]*?detail\)/);
