@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { authLink, exchange, cookie, readCookie, session, seal, unseal } from './_google-v2.js';
+import { InvalidSealedValueError } from './_seal-v2.js';
 
 export default async function handler(req, res) {
   const home = '/index-v2.html';
@@ -24,7 +25,14 @@ export default async function handler(req, res) {
         ? { scope: 'https://www.googleapis.com/auth/drive.file', access_type: 'offline', prompt: 'consent', state: nonce }
         : { scope: 'openid email profile', prompt: 'select_account', state: nonce }));
     }
-    const saved = unseal(readCookie(req, 'ho'));
+    const stateCookie = readCookie(req, 'ho');
+    if (!stateCookie) return res.status(400).send('Your sign-in session expired. Start again.');
+    let saved;
+    try { saved = unseal(stateCookie); }
+    catch (error) {
+      if (error instanceof InvalidSealedValueError) return res.status(400).send('Your sign-in session is invalid. Start again.');
+      throw error;
+    }
     if (!state || state !== saved.nonce) throw new Error('Bad state');
     const out = await exchange(String(code));
     const cookies = [cookie('ho', '', 0)];
@@ -63,6 +71,7 @@ export default async function handler(req, res) {
     res.setHeader('Set-Cookie', cookies);
     res.redirect(home);
   } catch (err) {
+    if (err instanceof InvalidSealedValueError) return res.status(400).send('Your sign-in session is invalid. Start again.');
     console.error(err);
     res.status(400).send('That did not work. Go back to the app and try again.');
   }

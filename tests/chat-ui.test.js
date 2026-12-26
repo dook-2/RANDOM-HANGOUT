@@ -423,7 +423,7 @@ test('chat media upload reports progress, disables Send, blocks duplicate submis
   assert.match(pages, /id="chat-upload-status"/);
   assert.match(pages, /data-chat-upload-progress/);
   assert.match(pages, /onProgress\(Math\.round\(end \/ file\.size \* 100\)\)/);
-  assert.match(pages, /sendButton\.disabled = busy/);
+  assert.match(pages, /sendButton\.disabled = chatUploadInProgress/);
   assert.match(pages, /if \(chatUploadInProgress\) return/);
   assert.match(pages, /const detail = error\.message/);
   assert.match(pages, /showError\(sentCount[\s\S]*?detail\)/);
@@ -479,4 +479,30 @@ test('successful chat image upload confirmation disappears after three seconds',
   assert.match(pages, /chatUploadStatusTimer = setTimeout\(\(\) => \{/);
   assert.match(pages, /\}, 3000\)/);
   assert.match(pages, /status\.hidden = true/);
+});
+
+
+
+test('chat upload completion re-enables controls from the current DOM after a redraw', () => {
+  assert.ok(pages.includes('function setChatUploadControlsBusy(busy, root = document)'));
+  assert.ok(pages.includes("root.querySelector('form[data-type="));
+  assert.ok(pages.includes('finally {'));
+  assert.ok(pages.includes('setBusy(false);'));
+  assert.ok(pages.includes('const setBusy = busy => setChatUploadControlsBusy(busy)'));
+});
+test('failed chat thumbnails show an in-button retry label and a tap retries hydration', () => {
+  assert.ok(pages.includes('chat-thumb-fallback'));
+  assert.ok(pages.includes('Image unavailable. Tap to retry'));
+  assert.ok(pages.includes("img.dataset.failed = 'true'"));
+  assert.ok(pages.includes('delete thumbnail.dataset.failed'));
+  assert.ok(pages.includes('if (fallback) fallback.hidden = true'));
+});
+
+test('chat media migration is persisted without entering event-scoped apply dispatch', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.ok(api.includes("b.type !== 'chat_media_migrate'"));
+  assert.ok(api.includes("if (b.type === 'chat_media_migrate')"));
+  assert.ok(api.includes("if (b.type === 'chat_media_migrate') return res.json"));
+  assert.ok(api.includes('Event lookup failed:'));
+  assert.ok(api.includes('requestType, idSent:'));
 });

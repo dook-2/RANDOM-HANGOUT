@@ -6,7 +6,8 @@ const auth = readFileSync(new URL('../api/auth-v2.js', import.meta.url), 'utf8')
 const google = readFileSync(new URL('../api/_google-v2.js', import.meta.url), 'utf8');
 
 test('OAuth callback requires the state cookie nonce to match the returned state', () => {
-  assert.match(auth, /const saved = unseal\(readCookie\(req, 'ho'\)\)/);
+  assert.match(auth, /const stateCookie = readCookie\(req, 'ho'\)/);
+  assert.match(auth, /saved = unseal\(stateCookie\)/);
   assert.match(auth, /if \(!state \|\| state !== saved\.nonce\)/);
 });
 
