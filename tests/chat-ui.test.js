@@ -431,5 +431,14 @@ test('chat image uploads use bounded same-origin chunks instead of browser-to-Dr
   assert.match(drive, /response\.status === 308/);
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
   assert.match(api, /b\.type === 'chat_media_upload_chunk'/);
-  assert.match(api, /uploadChatChunk\(uploadUrl/);
+  assert.match(api, /uploadChatChunk\(uploadSession\.uploadUrl/);
+});
+
+test('chat upload session tokens are sealed and bound to the authenticated member and group', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /seal\(\{ uploadUrl: upload\.uploadUrl, gid, sub: me\.sub, size, mime, exp:/);
+  assert.match(api, /unseal\(str\(b\.uploadToken, 4096\)\)/);
+  assert.match(api, /uploadSession\.gid !== gid \|\| uploadSession\.sub !== me\.sub/);
+  assert.match(api, /uploadSession\.exp <= Date\.now\(\)/);
+  assert.match(pages, /type: 'chat_media_upload_chunk', uploadToken/);
 });
