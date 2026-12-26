@@ -48,6 +48,9 @@ function profilePage() {
 
 let chatReplyTo = '';
 let chatWasOpen = false;
+let chatSelectedFile = null;
+let chatSelectedGroup = '';
+let chatUploadInProgress = false;
 const chatTime = p => {
   const raw = p?.at;
   if (raw === null || raw === undefined || raw === '') return 0;
@@ -81,6 +84,7 @@ function chatPage() {
   };
   const replying = messages.find(p => p.id === chatReplyTo);
   const replyingPreview = replying ? (replying.text || (replying.attachment?.name ? '📷 ' + replying.attachment.name : replying.attachment?.id ? '📷 Image' : 'Message')) : '';
+  const selectedAttachmentMarkup = chatSelectedFile ? '<span>📷 ' + esc(chatSelectedFile.name) + ' · ' + (chatSelectedFile.size / 1024 / 1024).toFixed(2) + ' MB</span><button type="button" class="chat-remove-attachment" data-chat-remove-attachment aria-label="Remove selected image">×</button>' : '';
   let previousDay = '', previousSender = '', previousTime = 0;
   const rows = messages.map((p, i) => {
     const mine = p.n === data.me, time = chatTime(p), day = chatDay(p);
@@ -146,7 +150,8 @@ function chatPage() {
         <textarea id="chat-compose-input" name="text" rows="1" maxlength="300" enterkeyhint="enter" placeholder="Message the group…" aria-label="Message the group"></textarea>
         <button class="chat-send-btn" type="submit" aria-label="Send message" title="Send message">➤</button>
       </form>
-      <div id="chat-selected-attachment" class="chat-selected-attachment" aria-live="polite"></div>
+      <div id="chat-selected-attachment" class="chat-selected-attachment" aria-live="polite">${selectedAttachmentMarkup}</div>
+      <div id="chat-upload-status" class="chat-upload-status" role="status" aria-live="polite" hidden><span data-chat-upload-message></span><progress data-chat-upload-progress max="100" value="0"></progress></div>
       <div class="chat-compose-hint"><span class="chat-hint-desktop">Enter for a new line · Ctrl/⌘ + Enter to send</span><span class="chat-hint-mobile">Return for a new line · Tap send to send</span></div>
     </div>
   </section>`;
@@ -225,29 +230,59 @@ document.addEventListener('click', ev => {
     return;
   }
   if (ev.target.closest('[data-chat-remove-attachment]')) {
+    chatSelectedFile = null;
     const input = document.getElementById('chat-attachment');
     if (input) input.value = '';
     document.getElementById('chat-selected-attachment')?.replaceChildren();
+    const status = document.getElementById('chat-upload-status');
+    if (status) status.hidden = true;
   }
 });
 document.addEventListener('change', ev => {
   const input = ev.target;
   if (input?.id !== 'chat-attachment') return;
-  const box = document.getElementById('chat-selected-attachment');
-  if (!box) return;
-  box.replaceChildren();
-  const file = input.files?.[0];
+  const file = input.files?.[0] || null;
   if (!file) return;
-  const label = document.createElement('span');
-  label.textContent = `📷 ${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB`;
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.className = 'chat-remove-attachment';
-  remove.dataset.chatRemoveAttachment = '';
-  remove.setAttribute('aria-label', 'Remove selected image');
-  remove.textContent = '×';
-  box.append(label, remove);
+  chatSelectedFile = file;
+  chatSelectedGroup = auth?.gid || '';
+  const box = document.getElementById('chat-selected-attachment');
+  if (box) box.innerHTML = '<span>📷 ' + esc(file.name) + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB</span><button type="button" class="chat-remove-attachment" data-chat-remove-attachment aria-label="Remove selected image">×</button>';
 });
+
+function setChatUploadStatus(message, percent = null, isError = false) {
+  const status = document.getElementById('chat-upload-status');
+  if (!status) return;
+  status.hidden = !message;
+  status.classList.toggle('error', !!isError);
+  const label = status.querySelector('[data-chat-upload-message]');
+  const progress = status.querySelector('[data-chat-upload-progress]');
+  if (label) label.textContent = message || '';
+  if (progress) {
+    progress.hidden = percent === null;
+    if (percent !== null) progress.value = Math.max(0, Math.min(100, percent));
+  }
+}
+function uploadChatFile(uploadUrl, file, mime, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', uploadUrl);
+    xhr.setRequestHeader('Content-Type', mime);
+    xhr.upload.addEventListener('progress', event => {
+      if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100));
+    });
+    xhr.addEventListener('load', () => {
+      if (xhr.status < 200 || xhr.status >= 300) return reject(new Error('Google Drive could not receive the attachment. Reconnect Drive and try again.'));
+      try {
+        const result = JSON.parse(xhr.responseText || '{}');
+        if (!result.id) return reject(new Error('Google Drive did not confirm the uploaded file.'));
+        resolve(result);
+      } catch { reject(new Error('Google Drive returned an invalid upload response.')); }
+    });
+    xhr.addEventListener('error', () => reject(new Error('The image upload connection failed. Check your connection and retry.')));
+    xhr.addEventListener('abort', () => reject(new Error('The image upload was cancelled.')));
+    xhr.send(file);
+  });
+}
 
 async function loadChatImageData(id) {
   if (chatImageCache.has(id)) return chatImageCache.get(id);
@@ -321,7 +356,7 @@ document.addEventListener('input', ev => {
 document.addEventListener('submit', async ev => {
   const formEl = ev.target.closest('form[data-type="chat_send"]');
   if (!formEl) return;
-  const file = formEl.querySelector('#chat-attachment')?.files?.[0];
+  const file = chatSelectedFile || formEl.querySelector('#chat-attachment')?.files?.[0] || null;
   if (!file) {
     if (!formEl.elements.text?.value.trim()) {
       ev.preventDefault(); ev.stopImmediatePropagation();
@@ -330,8 +365,15 @@ document.addEventListener('submit', async ev => {
     return;
   }
   ev.preventDefault(); ev.stopImmediatePropagation();
-  if (file.size > 10 * 1024 * 1024) { $('#msg').textContent = 'Choose an image that is 10 MB or smaller.'; return; }
-  if (!data.hasDrive) { $('#msg').textContent = 'The group host must connect Google Drive before attachments can be uploaded.'; return; }
+  if (chatUploadInProgress) return;
+  const sendButton = formEl.querySelector('.chat-send-btn');
+  const setBusy = busy => { chatUploadInProgress = busy; if (sendButton) { sendButton.disabled = busy; sendButton.setAttribute('aria-busy', String(busy)); } };
+  const showError = message => setChatUploadStatus(message, null, true);
+  if (file.size > 10 * 1024 * 1024) { showError('Choose an image that is 10 MB or smaller.'); return; }
+  if (!data.hasDrive) { showError('The group host must connect Google Drive before attachments can be uploaded.'); return; }
+  if (!formEl.elements.text?.value.trim() && !file) { showError('Type a message or attach an image.'); return; }
+  setBusy(true);
+  setChatUploadStatus('Preparing image…', 0);
   const extension = file.name.split('.').pop().toLowerCase();
   const mimeByExtension = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif' };
   const mime = file.type || mimeByExtension[extension];
@@ -342,24 +384,33 @@ document.addEventListener('submit', async ev => {
     if (/\.(heic|heif)$/i.test(file.name) || /image\/hei[cf]/i.test(mime)) {
       if (typeof window.toUploadJpeg !== 'function') throw new Error('HEIC conversion is unavailable. Refresh the page and try again.');
       const jpegData = await window.toUploadJpeg(file, 1200, 13000000);
-      uploadFile = await fetch(jpegData).then(response => response.blob());
+      const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(jpegData || '');
+      if (!match) throw new Error('HEIC conversion returned invalid JPEG data.');
+      const binary = atob(match[1]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      uploadFile = new Blob([bytes], { type: 'image/jpeg' });
       if (uploadFile.size > 10 * 1024 * 1024) throw new Error('The converted image is larger than 10 MB. Choose a smaller image.');
       uploadName = file.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
       uploadMime = 'image/jpeg';
     }
     const session = await api({ type: 'chat_media_start', name: uploadName, mime: uploadMime, size: uploadFile.size });
     if (!session.uploadUrl) throw new Error(session.error || 'Could not start the Google Drive upload.');
-    const uploaded = await fetch(session.uploadUrl, { method: 'PUT', headers: { 'Content-Type': uploadMime }, body: uploadFile });
-    if (!uploaded.ok) throw new Error('Google Drive could not receive the attachment. Reconnect Drive and try again.');
-    const result = await uploaded.json();
-    if (!result.id) throw new Error('Google Drive did not confirm the uploaded file.');
+    setChatUploadStatus('Uploading image…', 0);
+    const result = await uploadChatFile(session.uploadUrl, uploadFile, uploadMime, percent => setChatUploadStatus('Uploading image… ' + percent + '%', percent));
     const sent = await api({ ...payload, type: 'chat_media_finish', fileId: result.id, name: uploadName, mime: uploadMime, size: uploadFile.size });
     if (sent.error) throw new Error(sent.error);
     chatReplyTo = '';
+    chatSelectedFile = null;
     formEl.reset();
     document.getElementById('chat-selected-attachment')?.replaceChildren();
+    setChatUploadStatus('Image sent.', 100);
     await request({ type: 'load' });
-  } catch (error) { $('#msg').textContent = error.message || 'That image could not be uploaded. Try again.'; }
+  } catch (error) {
+    showError(error.message || 'That image could not be uploaded. Try again.');
+  } finally {
+    setBusy(false);
+  }
 }, true);
 document.addEventListener('submit', ev => {
   if (ev.target.matches('form[data-type="chat_send"]')) chatReplyTo = '';
@@ -370,6 +421,9 @@ render = () => {
   const box = $('#chat-scroll');
   const nearBottom = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 90;
   const wasChat = chatWasOpen;
+  const currentGroup = auth?.gid || '';
+  if (chatSelectedGroup && currentGroup !== chatSelectedGroup) chatSelectedFile = null;
+  chatSelectedGroup = currentGroup;
   renderBeforeChat();
   if (groupPage === 'chat' && !activeEvent) hydrateChatThumbnails();
   if (groupPage === 'chat' && !activeEvent) {
