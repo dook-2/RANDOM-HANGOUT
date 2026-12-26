@@ -396,9 +396,15 @@ test('multiple selected chat images survive redraws and clear only on removal, c
   assert.match(pages, /let chatSelectedFiles = \[\]/);
   assert.match(pages, /type="file" accept="image\/\*,\.heic,\.heif" multiple hidden/);
   assert.match(pages, /Array\.from\(input\.files \|\| \[\]\)/);
-  assert.match(pages, /chatSelectedFiles = files/);
-  assert.match(pages, /selectedAttachmentMarkup = chatSelectedFiles\.length/);
+  assert.match(pages, /chatSelectedFiles\.push\(file\)/);
+  assert.match(pages, /const existing = new Set\(chatSelectedFiles\.map/);
+  assert.match(pages, /function chatSelectionMarkup\(\)/);
+  assert.match(pages, /chat-selection-grid/);
+  assert.match(pages, /chat-selection-number/);
+  assert.match(pages, /data-chat-remove-selected=/);
+  assert.match(pages, /Tap \+ to add more images/);
   assert.match(pages, /if \(chatSelectedGroup && currentGroup !== chatSelectedGroup\) \{[\s\S]*?chatSelectedFiles = \[\]/);
+  assert.match(pages, /chatSelectedFiles\.forEach\(releaseChatPreviewUrl\)/);
   assert.match(pages, /chatSelectedFiles = \[\]/);
 });
 
