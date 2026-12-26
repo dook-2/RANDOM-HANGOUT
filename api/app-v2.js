@@ -34,6 +34,7 @@ export default async function handler(req, res) {
   const no = (status, error) => res.status(status).json({ error });
   if (req.method !== 'POST') return no(405, 'Use POST.');
   if (!isAllowedAppOrigin(req.headers.origin, process.env.APP_URL, process.env.VERCEL_URL, process.env.VERCEL_ENV)) return no(403, 'Request origin is not allowed.');
+  const appOrigin = new URL(req.headers.origin).origin;
   const me = session(req);
   if (!me) return no(401, 'Sign in with Google.');
   try {
@@ -206,7 +207,7 @@ export default async function handler(req, res) {
         const size = Number(b.size), mime = str(b.mime, 80), fileName = str(b.name, 100) || 'Chat image';
         if (!Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) return no(413, 'Chat attachments must be 10 MB or smaller.');
         if (!/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) return no(415, 'Choose a supported image: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC or HEIF.');
-        const upload = await (await useDrive()).startChatUpload(g.name, fileName, mime, size);
+        const upload = await (await useDrive()).startChatUpload(g.name, fileName, mime, size, appOrigin);
         if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
         return res.json({ uploadUrl: upload.uploadUrl });
       }
