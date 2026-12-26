@@ -1241,3 +1241,26 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
   `;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
 })();
+
+
+/* Chat media picker and upload-state affordances. */
+.chat-attach-btn{
+  width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;
+  border:1px solid var(--line);border-radius:50%;background:var(--bg);
+  color:var(--ink);font-size:25px;line-height:1;cursor:pointer;
+}
+.chat-attach-btn:hover:not(:disabled){border-color:var(--purple2);color:var(--purple2)}
+.chat-attach-btn:disabled{opacity:.4;cursor:not-allowed}
+.chat-selected-attachment:empty{display:none}
+.chat-selected-attachment{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 10px;margin:0 0 7px;border:1px solid var(--line);
+  border-radius:10px;background:var(--bg);color:var(--muted);font-size:12px;
+}
+.chat-selected-attachment span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-remove-attachment{
+  width:28px;height:28px;flex:0 0 28px;border:0;border-radius:50%;
+  background:transparent;color:var(--muted);font-size:20px;cursor:pointer;
+}
+.chat-remove-attachment:hover{background:var(--line);color:var(--ink)}
+.chat-attachment-link img[hidden]{display:none!important}
