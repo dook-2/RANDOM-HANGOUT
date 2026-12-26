@@ -1,6 +1,6 @@
 # Random Hangout production readiness
 
-Last reviewed: 2026-12-25
+Last reviewed: 2026-12-26
 
 This document tracks implementation and verification separately. A passing CI run is not evidence that authenticated, multi-account production workflows have passed.
 
@@ -61,6 +61,31 @@ This document tracks implementation and verification separately. A passing CI ru
 - [ ] Public route/static-asset smoke checks pass.
 - [ ] Authenticated two-account tests pass using dedicated test accounts and a non-production test group/database.
 - [ ] No unresolved high-severity security or data-integrity findings.
+
+## Verification evidence (2026-12-26)
+
+### Automated release checks
+- [x] PR #45 Validate workflow passed: JavaScript syntax, inline-script parsing, dependency installation, production dependency audit and all Node.js regression tests.
+- [x] PR #45 CodeQL JavaScript analysis completed successfully.
+- [x] The PR preview deployment for the validated commit reports READY.
+- [x] The current production deployment reports READY.
+
+### Public production smoke checks
+- [x] `/homepage`, `/manifest.json`, `/theme.js`, `/ui.js` and `/nav.js` return HTTP 200.
+- [x] `GET /api/app-v2` returns HTTP 405, as required for the POST-only API.
+- [x] Security response headers observed: enforced CSP, staged CSP report-only, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy and Permissions-Policy.
+- [x] The runtime-log query returned no warning/error entries for the last 30 minutes; this is not a substitute for traffic-backed monitoring.
+
+### Authenticated acceptance evidence
+- [x] User-confirmed Google sign-in, dashboard load, group selection, event creation and event workspace load on staging.
+- [x] User-confirmed guest RSVP persistence after refresh; the stored status is `going`.
+- [x] Source-level regression tests cover event-host check-in and reject check-in by an unrelated member.
+- [ ] Check-in persistence has not yet been confirmed in the authenticated staging session.
+- [ ] Two-account cross-user acceptance, account switching and mobile visual acceptance remain outstanding.
+
+### Release state
+- [ ] PR #45 is not merged; production deployment and production database remain unchanged by this phase.
+- [ ] Final merge/release approval and post-release authenticated smoke checks remain outstanding.
 
 ## CSP migration: staged approach
 
