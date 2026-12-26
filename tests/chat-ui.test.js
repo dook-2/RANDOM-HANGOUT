@@ -373,3 +373,37 @@ test('chat media upload start bypasses event-scoped mutations', () => {
   assert.match(api, /if \(b\.type === 'chat_media_start'\)/);
   assert.match(api, /if \(b\.type === 'chat_media_finish'\)/);
 });
+
+test('HEIC conversion decodes the JPEG data URL locally without a fetch round-trip', () => {
+  assert.match(pages, /const binary = atob\(match\[1\]\)/);
+  assert.match(pages, /new Uint8Array\(binary\.length\)/);
+  assert.match(pages, /new Blob\(\[bytes\], \{ type: 'image\/jpeg' \}\)/);
+  assert.doesNotMatch(pages, /fetch\(jpegData\)/);
+});
+
+test('Drive resumable session creation forwards only the already validated app Origin', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const drive = readFileSync(new URL('../api/_google-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /isAllowedAppOrigin\(req\.headers\.origin,[^\n]+\)[^\n]*\n  const appOrigin = new URL\(req\.headers\.origin\)\.origin/);
+  assert.match(api, /startChatUpload\(g\.name, fileName, mime, size, appOrigin\)/);
+  assert.match(drive, /async startChatUpload\(groupName, fileName, mime, size, appOrigin\)/);
+  assert.match(drive, /Origin: appOrigin/);
+});
+
+test('selected chat File survives redraws and is cleared only by remove, success or group switch', () => {
+  assert.match(pages, /let chatSelectedFile = null/);
+  assert.match(pages, /const file = chatSelectedFile \|\| formEl\.querySelector/);
+  assert.match(pages, /selectedAttachmentMarkup = chatSelectedFile/);
+  assert.match(pages, /if \(chatSelectedGroup && currentGroup !== chatSelectedGroup\) chatSelectedFile = null/);
+  assert.match(pages, /chatSelectedFile = null/);
+});
+
+test('chat media upload reports progress, disables Send, blocks duplicate submissions and retains failed drafts', () => {
+  assert.match(pages, /id="chat-upload-status"/);
+  assert.match(pages, /data-chat-upload-progress/);
+  assert.match(pages, /xhr\.upload\.addEventListener\('progress'/);
+  assert.match(pages, /sendButton\.disabled = busy/);
+  assert.match(pages, /if \(chatUploadInProgress\) return/);
+  assert.match(pages, /showError\(error\.message/);
+  assert.doesNotMatch(pages, /catch \(error\) \{[^}]*formEl\.reset\(\)/s);
+});
