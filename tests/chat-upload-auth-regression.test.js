@@ -25,7 +25,7 @@ test('sealed values round-trip and reject missing, malformed, tampered and non-o
 
 test('upload busy helper re-queries live controls after a composer redraw', () => {
   const helperStart = pages.indexOf('function setChatUploadControlsBusy(');
-  const helperEnd = pages.indexOf('\\n}', helperStart) + 2;
+  const helperEnd = pages.indexOf('\n}', helperStart) + 2;
   assert.ok(helperStart >= 0 && helperEnd > helperStart, 'live-DOM helper exists');
   const helper = pages.slice(helperStart, helperEnd);
   const makeControl = () => ({ disabled: false, attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } });
