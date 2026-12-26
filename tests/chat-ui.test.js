@@ -480,3 +480,37 @@ test('successful chat image upload confirmation disappears after three seconds',
   assert.match(pages, /\}, 3000\)/);
   assert.match(pages, /status\.hidden = true/);
 });
+
+
+test('chat header opens a WhatsApp-style group info screen with overview, members, media and settings', () => {
+  assert.match(pages, /data-page="chat-info"/);
+  assert.match(pages, /function chatInfoPage\(\)/);
+  assert.match(pages, /data-chat-info-tab="members"/);
+  assert.match(pages, /data-chat-info-tab="media"/);
+  assert.match(pages, /data-chat-info-tab="settings"/);
+  assert.match(pages, /groupSettingsPage\(\)/);
+  assert.match(index, /groupPage==='chat-info'\?chatInfoPage\(\)/);
+});
+
+test('chat image taps open a full-screen viewer and never initiate swipe reply', () => {
+  assert.match(pages, /function openChatImageViewer\(ids, index = 0\)/);
+  assert.match(pages, /data-chat-viewer-image/);
+  assert.match(pages, /data-chat-viewer-next/);
+  assert.match(pages, /ev\.target\.closest\('\[data-chat-attachment\],button/);
+  assert.match(pages, /data-chat-attachment=.*data-chat-gallery/);
+});
+
+test('consecutive images sent by the same member are rendered as a WhatsApp-style grid', () => {
+  assert.match(pages, /const chatImageGroups = new Map\(\)/);
+  assert.match(pages, /gap > 120000/);
+  assert.match(pages, /chat-media-grid count-/);
+  assert.match(pages, /chat-media-more/);
+  assert.match(theme, /\.chat-media-grid/);
+  assert.match(theme, /\.chat-media-more/);
+});
+
+test('group info shared-media thumbnails hydrate through the existing group-scoped media loader', () => {
+  assert.match(pages, /\.chat-shell img\[data-chat-thumb\]/);
+  assert.match(pages, /chatInfoTab === 'media'/);
+  assert.match(pages, /data-chat-gallery/);
+});
