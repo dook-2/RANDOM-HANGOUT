@@ -126,7 +126,7 @@ function chatPage() {
     </div>`;
   }).join('');
   const attachmentControl = data.hasDrive
-    ? '<button type="button" class="chat-attach-btn" data-chat-attach aria-label="Attach images" title="Attach images">＋</button><input id="chat-attachment" type="file" accept="image/*,.heic,.heif" multiple hidden>'
+    ? `<button type="button" class="chat-attach-btn" data-chat-attach aria-label="Attach images" title="Attach images" ${chatUploadInProgress ? 'disabled aria-disabled="true"' : ''}>＋</button><input id="chat-attachment" type="file" accept="image/*,.heic,.heif" multiple hidden>`
     : '<button type="button" class="chat-attach-btn" data-chat-drive-needed aria-disabled="true" aria-label="Attachments unavailable" title="The group host must connect Google Drive before attachments can be uploaded">＋</button>';
   return `<section class="chat-shell">
     <header class="chat-header">
@@ -234,12 +234,12 @@ document.addEventListener('click', ev => {
     return;
   }
   if (ev.target.closest('[data-chat-remove-attachment]')) {
+    if (chatUploadInProgress) return;
     chatSelectedFiles = [];
     const input = document.getElementById('chat-attachment');
     if (input) input.value = '';
     document.getElementById('chat-selected-attachment')?.replaceChildren();
-    const status = document.getElementById('chat-upload-status');
-    if (status) status.hidden = true;
+    setChatUploadStatus('', null);
   }
 });
 document.addEventListener('change', ev => {
