@@ -72,7 +72,7 @@ function setChatUploadControlsBusy(busy, root = document) {
   chatUploadInProgress = !!busy;
   const form = root.querySelector('form[data-type="chat_send"]');
   const sendButton = form?.querySelector('.chat-send-btn');
-  const attachButton = form?.querySelector('[data-chat-attach]');
+  const attachButton = form?.querySelector('.chat-attach-btn');
   if (sendButton) {
     sendButton.disabled = chatUploadInProgress;
     sendButton.setAttribute('aria-busy', String(chatUploadInProgress));
