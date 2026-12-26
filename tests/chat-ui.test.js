@@ -85,24 +85,27 @@ test('chat reply, edit and delete are exposed through the contextual menu while 
 });
 
 
-test('group chat exposes reactions, host pin controls, search and existing image attachments without an upload picker', () => {
+test('group chat exposes reactions, host pin controls, search and a Drive-aware image picker', () => {
   assert.match(pages, /data-chat-react=/);
   assert.match(pages, /data-chat-pin=/);
   assert.match(pages, /chat-pinned-banner/);
   assert.match(pages, /id="chat-search"/);
-  assert.match(pages, /const attachmentControl = ''/);
-  assert.doesNotMatch(pages, /<input type="file" id="chat-attachment"/);
+  assert.match(pages, /data-chat-attach/);
+  assert.match(pages, /id="chat-attachment" type="file" accept="image\/\*,\.heic,\.heif"/);
   assert.match(pages, /data-chat-attachment=/);
   assert.match(pages, /hydrateChatThumbnails\(\)/);
+  assert.match(pages, /data-chat-remove-attachment/);
 });
 
-test('dormant chat upload handler retains resumable Drive upload safeguards for later re-enablement', () => {
+test('chat upload handler sends verified Drive attachments and supports attachment-only messages', () => {
   assert.match(pages, /file\.size > 10 \* 1024 \* 1024/);
   assert.match(pages, /chat_media_start/);
   assert.match(pages, /chat_media_finish/);
   assert.match(pages, /method: 'PUT'.*body: uploadFile/s);
   assert.match(pages, /chat_media_chunk/);
-  assert.match(pages, /window\.toUploadJpeg\(file, 2000, 14000000\)/);
+  assert.match(pages, /window\.toUploadJpeg\(file, 1200, 13000000\)/);
+  assert.match(pages, /sent\.error/);
+  assert.match(pages, /Type a message or attach an image/);
   assert.doesNotMatch(pages, /toDataURL\('image\/jpeg'/);
 });
 
@@ -137,7 +140,15 @@ test('chat unread badges are rendered in desktop and mobile navigation', () => {
 
 test('chat search and attachment retrieval are wired to group-scoped API actions', () => {
   assert.match(pages, /type: 'chat_media_chunk'/);
+  assert.match(pages, /expectedBase64Length/);
+  assert.match(pages, /result\.size !== size/);
   assert.match(pages, /type: 'img', ref: id/);
+  const drive = readFileSync(new URL('../api/_google-v2.js', import.meta.url), 'utf8');
+  assert.match(drive, /contentRange: response\.headers\.get\('Content-Range'\)/);
+  assert.match(drive, /status: response\.status/);
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /range\.status !== 206/);
+  assert.match(api, /range\.bytes\.length !== length/);
   assert.match(pages, /loadChatImageData\(id\)/);
   assert.match(pages, /api\(\{ type: 'chat_seen' \}\)/);
   assert.match(pages, /request\(\{ type: 'chat_react'/);
