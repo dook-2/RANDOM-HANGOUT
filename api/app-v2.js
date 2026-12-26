@@ -204,10 +204,14 @@ export default async function handler(req, res) {
       }
       if (b.type === 'chat_media_upload_chunk') {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
-        const uploadUrl = typeof b.uploadUrl === 'string' ? b.uploadUrl.slice(0, 4096) : '';
+        let uploadSession;
+        try { uploadSession = unseal(str(b.uploadToken, 4096)); } catch { return no(400, 'The image upload session is invalid. Start the upload again.'); }
+        const mime = str(b.mime, 80), total = Number(b.total);
+        if (uploadSession.gid !== gid || uploadSession.sub !== me.sub || uploadSession.exp <= Date.now() ||
+            uploadSession.mime !== mime || uploadSession.size !== total) return no(403, 'The image upload session is not valid for this group or account.');
         const chunk = typeof b.chunk === 'string' ? b.chunk : '';
         if (chunk.length > 1400000) return no(413, 'Image upload chunks must be 1 MB or smaller.');
-        const result = await uploadChatChunk(uploadUrl, chunk, str(b.mime, 80), Number(b.offset), Number(b.total));
+        const result = await uploadChatChunk(uploadSession.uploadUrl, chunk, mime, Number(b.offset), total);
         return res.json(result);
       }
       if (b.type === 'chat_media_start') {
@@ -217,7 +221,8 @@ export default async function handler(req, res) {
         if (!/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) return no(415, 'Choose a supported image: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC or HEIF.');
         const upload = await (await useDrive()).startChatUpload(g.name, fileName, mime, size, appOrigin);
         if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
-        return res.json({ uploadUrl: upload.uploadUrl });
+        const uploadToken = seal({ uploadUrl: upload.uploadUrl, gid, sub: me.sub, size, mime, exp: Date.now() + 15 * 60 * 1000 });
+        return res.json({ uploadToken });
       }
       if (b.type === 'chat_media_finish') {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
