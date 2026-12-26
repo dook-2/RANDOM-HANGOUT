@@ -337,7 +337,7 @@ export default async function handler(req, res) {
           await sql`insert into hg2_img values (${gid}, ${id}, ${content}) on conflict do nothing`;
         }
         (e.files ??= []).push({ id, name: fileName, n: name, drive: !!config });
-      } else if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'chat_media_start') {
+      } else if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'chat_media_start' && b.type !== 'chat_media_migrate') {
         if (b.type === 'review' && !e?.rsvp.some(r => r.n === name && r.here)) throw new Error('Only checked-in members can leave a review.');
         if (b.type === 'pin_reset') throw new Error('PINs are not used here.');
         if (b.type === 'pay_add') {
@@ -377,6 +377,12 @@ export default async function handler(req, res) {
     }
     no(409, 'The group changed while you were saving. Refresh and retry.');
   } catch (err) {
+    if (String(err?.message || '') === 'That event no longer exists.') {
+      const rawType = req.body?.type;
+      const requestType = typeof rawType === 'string' && /^[a-z0-9_]{1,64}$/i.test(rawType) ? rawType : 'unknown';
+      const rawId = req.body?.id;
+      console.warn('Event lookup failed:', { requestType, idSent: rawId !== undefined && rawId !== null && String(rawId).trim() !== '' });
+    }
     console.error('Random Hangout API failure:', err);
     const known = /^(?:Only |Choose |Enter |That invitation|That event|That record|That entry|The message|Messages can only|You are not|You can |Type |Add |Select |Confirm |Keep |This action|Only checked-in|PINs are|The group changed|Photo space|Storage is full|That image|That file|That payment|Google Drive request failed|Google Drive did not create)/.test(String(err?.message || ''));
     no(known ? 400 : 500, known ? err.message : 'Something went wrong. Please retry. If the problem continues, contact the group host.');
