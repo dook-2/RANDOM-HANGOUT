@@ -101,8 +101,9 @@ test('chat upload handler sends verified Drive attachments and supports attachme
   assert.match(pages, /file\.size > 10 \* 1024 \* 1024/);
   assert.match(pages, /chat_media_start/);
   assert.match(pages, /chat_media_finish/);
-  assert.match(pages, /xhr\.open\('PUT', uploadUrl\)/);
-  assert.match(pages, /xhr\.send\(file\)/);
+  assert.match(pages, /file\.slice\(offset, end\)\.arrayBuffer\(\)/);
+  assert.match(pages, /type: 'chat_media_upload_chunk'/);
+  assert.doesNotMatch(pages, /xhr\.open\('PUT', uploadUrl\)/);
   assert.match(pages, /chat_media_chunk/);
   assert.match(pages, /window\.toUploadJpeg\(file, 1200, 13000000\)/);
   assert.match(pages, /sent\.error/);
@@ -412,9 +413,23 @@ test('invalid image formats show inline errors and release the Send lock', () =>
 test('chat media upload reports progress, disables Send, blocks duplicate submissions and retains failed drafts', () => {
   assert.match(pages, /id="chat-upload-status"/);
   assert.match(pages, /data-chat-upload-progress/);
-  assert.match(pages, /xhr\.upload\.addEventListener\('progress'/);
+  assert.match(pages, /onProgress\(Math\.round\(end \/ file\.size \* 100\)\)/);
   assert.match(pages, /sendButton\.disabled = busy/);
   assert.match(pages, /if \(chatUploadInProgress\) return/);
   assert.match(pages, /showError\(error\.message/);
   assert.doesNotMatch(pages, /catch \(error\) \{[^}]*formEl\.reset\(\)/s);
+});
+
+test('chat image uploads use bounded same-origin chunks instead of browser-to-Drive CORS requests', () => {
+  assert.match(pages, /file\.slice\(offset, end\)\.arrayBuffer\(\)/);
+  assert.match(pages, /type: 'chat_media_upload_chunk'/);
+  assert.doesNotMatch(pages, /xhr\.open\('PUT', uploadUrl\)/);
+  const drive = readFileSync(new URL('../api/_google-v2.js', import.meta.url), 'utf8');
+  assert.match(drive, /export async function uploadChatChunk/);
+  assert.match(drive, /target\.hostname !== 'www\.googleapis\.com'/);
+  assert.match(drive, /Content-Range/);
+  assert.match(drive, /response\.status === 308/);
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  assert.match(api, /b\.type === 'chat_media_upload_chunk'/);
+  assert.match(api, /uploadChatChunk\(uploadUrl/);
 });
