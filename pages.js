@@ -49,7 +49,24 @@ function profilePage() {
 let chatReplyTo = '';
 let chatWasOpen = false;
 let chatSelectedFiles = [];
+const chatPreviewUrls = new Map();
 let chatSelectedGroup = '';
+function chatPreviewUrl(file) {
+  if (!chatPreviewUrls.has(file)) chatPreviewUrls.set(file, URL.createObjectURL(file));
+  return chatPreviewUrls.get(file);
+}
+function releaseChatPreviewUrl(file) {
+  const url = chatPreviewUrls.get(file);
+  if (url) URL.revokeObjectURL(url);
+  chatPreviewUrls.delete(file);
+}
+function chatSelectionMarkup() {
+  if (!chatSelectedFiles.length) return '';
+  const tiles = chatSelectedFiles.map((file, index) =>
+    '<div class="chat-selection-tile"><img src="' + esc(chatPreviewUrl(file)) + '" alt="' + esc(file.name) + '"><span class="chat-selection-number">' + (index + 1) + '</span><button type="button" data-chat-remove-selected="' + index + '" aria-label="Remove ' + esc(file.name) + '">×</button></div>'
+  ).join('');
+  return '<div class="chat-selection-head"><strong>' + chatSelectedFiles.length + ' ' + (chatSelectedFiles.length === 1 ? 'image' : 'images') + ' selected</strong><button type="button" data-chat-clear-selection>Clear all</button></div><div class="chat-selection-grid">' + tiles + '</div><p class="chat-selection-hint">Tap + to add more images</p>';
+}
 let chatUploadInProgress = false;
 let chatUploadStatus = { message: '', percent: null, error: false };
 let chatUploadStatusTimer = null;
@@ -86,9 +103,7 @@ function chatPage() {
   };
   const replying = messages.find(p => p.id === chatReplyTo);
   const replyingPreview = replying ? (replying.text || (replying.attachment?.name ? '📷 ' + replying.attachment.name : replying.attachment?.id ? '📷 Image' : 'Message')) : '';
-  const selectedAttachmentMarkup = chatSelectedFiles.length
-    ? '<span>📷 ' + chatSelectedFiles.map(file => esc(file.name)).join(', ') + ' · ' + (chatSelectedFiles.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024).toFixed(2) + ' MB</span><button type="button" class="chat-remove-attachment" data-chat-remove-attachment aria-label="Remove selected images">×</button>'
-    : '';
+  const selectedAttachmentMarkup = chatSelectionMarkup();
   let previousDay = '', previousSender = '', previousTime = 0;
   const rows = messages.map((p, i) => {
     const mine = p.n === data.me, time = chatTime(p), day = chatDay(p);
@@ -233,12 +248,24 @@ document.addEventListener('click', ev => {
     document.getElementById('chat-attachment')?.click();
     return;
   }
-  if (ev.target.closest('[data-chat-remove-attachment]')) {
+  const removeSelected = ev.target.closest('[data-chat-remove-selected]');
+  if (removeSelected) {
     if (chatUploadInProgress) return;
+    const index = Number(removeSelected.dataset.chatRemoveSelected);
+    if (Number.isInteger(index) && index >= 0 && index < chatSelectedFiles.length) {
+      releaseChatPreviewUrl(chatSelectedFiles[index]);
+      chatSelectedFiles.splice(index, 1);
+      renderSelectedChatAttachments();
+    }
+    return;
+  }
+  if (ev.target.closest('[data-chat-clear-selection],[data-chat-remove-attachment]')) {
+    if (chatUploadInProgress) return;
+    chatSelectedFiles.forEach(releaseChatPreviewUrl);
     chatSelectedFiles = [];
     const input = document.getElementById('chat-attachment');
     if (input) input.value = '';
-    document.getElementById('chat-selected-attachment')?.replaceChildren();
+    renderSelectedChatAttachments();
     setChatUploadStatus('', null);
   }
 });
@@ -247,7 +274,11 @@ document.addEventListener('change', ev => {
   if (input?.id !== 'chat-attachment') return;
   const files = Array.from(input.files || []);
   if (!files.length) return;
-  chatSelectedFiles = files;
+  const existing = new Set(chatSelectedFiles.map(file => file.name + '|' + file.size + '|' + file.lastModified));
+  for (const file of files) {
+    const key = file.name + '|' + file.size + '|' + file.lastModified;
+    if (!existing.has(key)) { chatSelectedFiles.push(file); existing.add(key); }
+  }
   chatSelectedGroup = auth?.gid || '';
   input.value = '';
   renderSelectedChatAttachments();
@@ -256,9 +287,7 @@ document.addEventListener('change', ev => {
 function renderSelectedChatAttachments() {
   const box = document.getElementById('chat-selected-attachment');
   if (!box) return;
-  box.innerHTML = chatSelectedFiles.length
-    ? '<span>📷 ' + chatSelectedFiles.map(file => esc(file.name)).join(', ') + ' · ' + (chatSelectedFiles.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024).toFixed(2) + ' MB</span><button type="button" class="chat-remove-attachment" data-chat-remove-attachment aria-label="Remove selected images">×</button>'
-    : '';
+  box.innerHTML = chatSelectionMarkup();
 }
 function setChatUploadStatus(message, percent = null, isError = false) {
   if (chatUploadStatusTimer) { clearTimeout(chatUploadStatusTimer); chatUploadStatusTimer = null; }
@@ -430,6 +459,7 @@ document.addEventListener('submit', async ev => {
       if (sent.error) throw new Error(sent.error);
 
       sentCount++;
+      releaseChatPreviewUrl(file);
       chatSelectedFiles = files.slice(index + 1);
       renderSelectedChatAttachments();
       if (sentCount === 1) {
@@ -441,6 +471,7 @@ document.addEventListener('submit', async ev => {
       }
     }
 
+    chatSelectedFiles.forEach(releaseChatPreviewUrl);
     chatSelectedFiles = [];
     formEl.reset();
     renderSelectedChatAttachments();
