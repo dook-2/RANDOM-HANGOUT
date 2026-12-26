@@ -264,26 +264,30 @@ function setChatUploadStatus(message, percent = null, isError = false) {
     if (percent !== null) progress.value = Math.max(0, Math.min(100, percent));
   }
 }
-function uploadChatFile(uploadUrl, file, mime, onProgress) {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', uploadUrl);
-    xhr.setRequestHeader('Content-Type', mime);
-    xhr.upload.addEventListener('progress', event => {
-      if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100));
+async function uploadChatFile(uploadUrl, file, mime, onProgress) {
+  const chunkSize = 1024 * 1024;
+  let uploadedFile = null;
+  for (let offset = 0; offset < file.size; offset += chunkSize) {
+    const end = Math.min(offset + chunkSize, file.size);
+    const bytes = new Uint8Array(await file.slice(offset, end).arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    const result = await api({
+      type: 'chat_media_upload_chunk', uploadUrl, mime, offset, total: file.size,
+      chunk: btoa(binary)
     });
-    xhr.addEventListener('load', () => {
-      if (xhr.status < 200 || xhr.status >= 300) return reject(new Error('Google Drive could not receive the attachment. Reconnect Drive and try again.'));
-      try {
-        const result = JSON.parse(xhr.responseText || '{}');
-        if (!result.id) return reject(new Error('Google Drive did not confirm the uploaded file.'));
-        resolve(result);
-      } catch { reject(new Error('Google Drive returned an invalid upload response.')); }
-    });
-    xhr.addEventListener('error', () => reject(new Error('The image upload connection failed. Check your connection and retry.')));
-    xhr.addEventListener('abort', () => reject(new Error('The image upload was cancelled.')));
-    xhr.send(file);
-  });
+    if (result?.error) throw new Error(result.error);
+    if (end === file.size) {
+      if (!result?.complete || !result.file?.id) throw new Error('Google Drive did not confirm the uploaded image.');
+      uploadedFile = result.file;
+    } else if (result?.complete || result?.nextOffset !== end) {
+      throw new Error('Google Drive did not confirm the uploaded image chunk. Retry the upload.');
+    }
+    onProgress(Math.round(end / file.size * 100));
+  }
+  return uploadedFile;
 }
 
 async function loadChatImageData(id) {
