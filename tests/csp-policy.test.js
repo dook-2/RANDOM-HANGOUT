@@ -20,8 +20,8 @@ test('strict CSP is staged in report-only mode before enforcement', () => {
 });
 
 test('CSP permits the direct Google Drive resumable upload endpoint', () => {
-  assert.match(enforced, /connect-src 'self' https:\\/\\/www\\.googleapis\\.com/);
-  assert.match(reportOnly, /connect-src 'self' https:\\/\\/www\\.googleapis\\.com/);
+  assert.ok(enforced.includes("connect-src 'self' https://www.googleapis.com"));
+  assert.ok(reportOnly.includes("connect-src 'self' https://www.googleapis.com"));
 });
 
 test('report-only CSP does not replace the currently compatible enforced policy', () => {
