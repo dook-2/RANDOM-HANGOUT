@@ -6,12 +6,13 @@ const pages = readFileSync(new URL('../pages.js', import.meta.url), 'utf8');
 const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
 const ui = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
 const v2 = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
+const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
 
 test('group chat renders a messenger-style conversation header and member count', () => {
   assert.match(pages, /chat-header/);
   assert.match(pages, /groupName\(\)/);
   assert.match(pages, /members\.length/);
-  assert.match(pages, /data-page="members"/);
+  assert.match(pages, /class="chat-header-open" data-action="page" data-page="chat-info"/);
 });
 
 test('group chat renders day separators, sender identity, and grouped message bubbles', () => {
@@ -188,7 +189,7 @@ test('chat reactions are hidden until hover or long press and actions use a cont
 
 test('chat search is inside expandable chat settings rather than the header', () => {
   assert.match(pages, /class="chat-settings"/);
-  assert.match(pages, /<summary aria-label="Chat settings"/);
+  assert.match(pages, /<summary aria-label="Search chat"/);
   assert.match(pages, /chat-settings-panel[^]*id="chat-search"/);
   assert.doesNotMatch(pages, /chat-header-tools"><input type="search" id="chat-search"/);
 });
