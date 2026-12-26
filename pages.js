@@ -51,6 +51,7 @@ let chatWasOpen = false;
 let chatSelectedFile = null;
 let chatSelectedGroup = '';
 let chatUploadInProgress = false;
+let chatUploadStatus = { message: '', percent: null, error: false };
 const chatTime = p => {
   const raw = p?.at;
   if (raw === null || raw === undefined || raw === '') return 0;
@@ -148,10 +149,10 @@ function chatPage() {
           </div>
         </div>
         <textarea id="chat-compose-input" name="text" rows="1" maxlength="300" enterkeyhint="enter" placeholder="Message the group…" aria-label="Message the group"></textarea>
-        <button class="chat-send-btn" type="submit" aria-label="Send message" title="Send message">➤</button>
+        <button class="chat-send-btn" type="submit" aria-label="Send message" title="Send message" ${chatUploadInProgress ? 'disabled aria-busy="true"' : ''}>➤</button>
       </form>
       <div id="chat-selected-attachment" class="chat-selected-attachment" aria-live="polite">${selectedAttachmentMarkup}</div>
-      <div id="chat-upload-status" class="chat-upload-status" role="status" aria-live="polite" hidden><span data-chat-upload-message></span><progress data-chat-upload-progress max="100" value="0"></progress></div>
+      <div id="chat-upload-status" class="chat-upload-status${chatUploadStatus.error ? ' error' : ''}" role="status" aria-live="polite" ${chatUploadStatus.message ? '' : 'hidden'}><span data-chat-upload-message>${esc(chatUploadStatus.message)}</span><progress data-chat-upload-progress max="100" value="${chatUploadStatus.percent ?? 0}" ${chatUploadStatus.percent === null ? 'hidden' : ''}></progress></div>
       <div class="chat-compose-hint"><span class="chat-hint-desktop">Enter for a new line · Ctrl/⌘ + Enter to send</span><span class="chat-hint-mobile">Return for a new line · Tap send to send</span></div>
     </div>
   </section>`;
@@ -250,6 +251,7 @@ document.addEventListener('change', ev => {
 });
 
 function setChatUploadStatus(message, percent = null, isError = false) {
+  chatUploadStatus = { message: message || '', percent, error: !!isError };
   const status = document.getElementById('chat-upload-status');
   if (!status) return;
   status.hidden = !message;
@@ -422,7 +424,10 @@ render = () => {
   const nearBottom = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 90;
   const wasChat = chatWasOpen;
   const currentGroup = auth?.gid || '';
-  if (chatSelectedGroup && currentGroup !== chatSelectedGroup) chatSelectedFile = null;
+  if (chatSelectedGroup && currentGroup !== chatSelectedGroup) {
+    chatSelectedFile = null;
+    chatUploadStatus = { message: '', percent: null, error: false };
+  }
   chatSelectedGroup = currentGroup;
   renderBeforeChat();
   if (groupPage === 'chat' && !activeEvent) hydrateChatThumbnails();
