@@ -68,6 +68,20 @@ function chatSelectionMarkup() {
   return '<div class="chat-selection-head"><strong>' + chatSelectedFiles.length + ' ' + (chatSelectedFiles.length === 1 ? 'image' : 'images') + ' selected</strong><button type="button" data-chat-clear-selection>Clear all</button></div><div class="chat-selection-grid">' + tiles + '</div><p class="chat-selection-hint">Tap + to add more images</p>';
 }
 let chatUploadInProgress = false;
+function setChatUploadControlsBusy(busy, root = document) {
+  chatUploadInProgress = !!busy;
+  const form = root.querySelector('form[data-type="chat_send"]');
+  const sendButton = form?.querySelector('.chat-send-btn');
+  const attachButton = form?.querySelector('[data-chat-attach]');
+  if (sendButton) {
+    sendButton.disabled = chatUploadInProgress;
+    sendButton.setAttribute('aria-busy', String(chatUploadInProgress));
+  }
+  if (attachButton) {
+    attachButton.disabled = chatUploadInProgress;
+    attachButton.setAttribute('aria-disabled', String(chatUploadInProgress));
+  }
+}
 let chatUploadStatus = { message: '', percent: null, error: false };
 let chatUploadStatusTimer = null;
 const chatTime = p => {
@@ -116,7 +130,7 @@ function chatPage() {
     const sender = !mine && !sameGroup ? `<div class="msg-sender">${esc(p.n)}</div>` : '';
     const stamp = time ? new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const pinned = (data.chatPinned || []).includes(p.id);
-    const attachment = p.attachment?.id ? `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(p.attachment.id)}" aria-label="Open image ${esc(p.attachment.name || 'attachment')}"><img data-chat-thumb="${esc(p.attachment.id)}" alt="${esc(p.attachment.name || 'Chat image')}" loading="lazy" style="display:block;max-width:min(240px,100%);max-height:220px;object-fit:cover;border-radius:10px"></button>` : '';
+    const attachment = p.attachment?.id ? `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(p.attachment.id)}" aria-label="Open image ${esc(p.attachment.name || 'attachment')}"><img data-chat-thumb="${esc(p.attachment.id)}" alt="${esc(p.attachment.name || 'Chat image')}" loading="lazy" style="display:block;max-width:min(240px,100%);max-height:220px;object-fit:cover;border-radius:10px"><span class="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span></button>` : '';
     const reactionBar = !p.deleted ? reactions.map(emoji => { const users = p.reactions?.[emoji] || []; return `<button type="button" class="chat-reaction ${users.includes(data.me) ? 'selected' : ''}" data-chat-react="${esc(p.id)}" data-emoji="${emoji}" aria-label="React ${emoji}">${emoji}${users.length ? ' ' + users.length : ''}</button>`; }).join('') : '';
     const attachmentStamp = p.attachment?.id && stamp ? `<div class="msg-attachment-meta"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small></div>` : '';
     const pinButton = data.host && !p.deleted ? `<button type="button" class="chat-pin-action" data-chat-pin="${esc(p.id)}">${pinned ? '📌 Unpin' : '📌 Pin'}</button>` : '';
@@ -367,15 +381,16 @@ async function loadChatImageData(id) {
 function hydrateChatThumbnails() {
   document.querySelectorAll('#chat-scroll img[data-chat-thumb]').forEach(img => {
     const id = img.dataset.chatThumb;
-    if (img.dataset.loaded === 'true' || img.dataset.loading === 'true') return;
+    if (img.dataset.loaded === 'true' || img.dataset.loading === 'true' || img.dataset.failed === 'true') return;
     img.dataset.loading = 'true';
     loadChatImageData(id).then(src => {
       img.src = src;
       img.dataset.loaded = 'true';
     }).catch(() => {
       img.hidden = true;
-      const label = img.parentElement?.querySelector('span');
-      if (label) label.textContent = 'Image unavailable — select to retry';
+      img.dataset.failed = 'true';
+      const label = img.parentElement?.querySelector('.chat-thumb-fallback');
+      if (label) { label.textContent = 'Image unavailable. Tap to retry'; label.hidden = false; }
     }).finally(() => { delete img.dataset.loading; });
   });
 }
@@ -387,11 +402,20 @@ document.addEventListener('click', async ev => {
   const attachment = ev.target.closest('[data-chat-attachment]');
   if (attachment) {
     const box = document.getElementById('chat-attachment-preview');
+    const thumbnail = attachment.querySelector('img[data-chat-thumb]');
+    const fallback = attachment.querySelector('.chat-thumb-fallback');
     if (!box) return;
+    if (thumbnail) { delete thumbnail.dataset.failed; thumbnail.dataset.loading = 'true'; }
     try {
       const imageData = await loadChatImageData(attachment.dataset.chatAttachment);
+      if (thumbnail) { thumbnail.src = imageData; thumbnail.hidden = false; thumbnail.dataset.loaded = 'true'; delete thumbnail.dataset.failed; }
+      if (fallback) fallback.hidden = true;
       box.innerHTML = `<img src="${esc(imageData)}" alt="Group chat attachment" style="max-width:100%;max-height:260px;border-radius:12px">`;
-    } catch (error) { box.textContent = error.message || 'Image unavailable.'; }
+    } catch (error) {
+      if (thumbnail) { thumbnail.hidden = true; thumbnail.dataset.failed = 'true'; }
+      if (fallback) { fallback.textContent = 'Image unavailable. Tap to retry'; fallback.hidden = false; }
+      box.textContent = error.message || 'Image unavailable. Tap to retry';
+    } finally { if (thumbnail) delete thumbnail.dataset.loading; }
   }
 });
 document.addEventListener('input', ev => {
@@ -414,8 +438,7 @@ document.addEventListener('submit', async ev => {
   }
   ev.preventDefault(); ev.stopImmediatePropagation();
   if (chatUploadInProgress) return;
-  const sendButton = formEl.querySelector('.chat-send-btn');
-  const setBusy = busy => { chatUploadInProgress = busy; if (sendButton) { sendButton.disabled = busy; sendButton.setAttribute('aria-busy', String(busy)); } };
+  const setBusy = busy => setChatUploadControlsBusy(busy);
   const showError = message => setChatUploadStatus(message, null, true);
   if (!data.hasDrive) { showError('The group host must connect Google Drive before attachments can be uploaded.'); return; }
   setBusy(true);
