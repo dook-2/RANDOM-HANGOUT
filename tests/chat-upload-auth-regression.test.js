@@ -18,8 +18,9 @@ test('sealed values round-trip and reject missing, malformed, tampered and non-o
   const sealed = seal(value);
   const tampered = (sealed[0] === 'A' ? 'B' : 'A') + sealed.slice(1);
   assert.throws(() => unseal(tampered), InvalidSealedValueError);
-  assert.match(auth, /Your sign-in session expired\\. Start again\\./);
-  assert.match(auth, /Your sign-in session is invalid\\. Start again\\./);
+  assert.throws(() => unseal(seal(null)), InvalidSealedValueError);
+  assert.ok(auth.includes('Your sign-in session expired. Start again.'));
+  assert.ok(auth.includes('Your sign-in session is invalid. Start again.'));
 });
 
 test('upload busy helper queries fresh controls so a redraw cannot strand Send or Attach disabled', () => {
@@ -46,8 +47,8 @@ test('upload busy helper queries fresh controls so a redraw cannot strand Send o
 });
 
 test('event lookup diagnostics log only an allowlisted request type and id presence', () => {
-  assert.match(api, /Event lookup failed:/);
-  assert.match(api, /requestType, idSent:/);
+  assert.ok(api.includes('Event lookup failed:'));
+  assert.ok(api.includes('requestType, idSent:'));
   assert.match(api, /const requestType = typeof rawType === 'string' && \/\\^\\[a-z0-9_\\]\\{1,64\\}\\$\\/i\\.test\\(rawType\\) \? rawType : 'unknown'/);
   assert.doesNotMatch(api, /console\\.(?:warn|error)\\([^\\n]*req\\.body/);
 });
