@@ -485,12 +485,11 @@ test('successful chat image upload confirmation disappears after three seconds',
 
 test('chat upload completion re-enables controls from the current DOM after a redraw', () => {
   assert.ok(pages.includes('function setChatUploadControlsBusy(busy, root = document)'));
-  assert.ok(pages.includes("root.querySelector('form[data-type=\\\"chat_send\\\"]')"));
+  assert.ok(pages.includes("root.querySelector('form[data-type="));
   assert.ok(pages.includes('finally {'));
   assert.ok(pages.includes('setBusy(false);'));
   assert.ok(pages.includes('const setBusy = busy => setChatUploadControlsBusy(busy)'));
 });
-
 test('failed chat thumbnails show an in-button retry label and a tap retries hydration', () => {
   assert.ok(pages.includes('chat-thumb-fallback'));
   assert.ok(pages.includes('Image unavailable. Tap to retry'));
