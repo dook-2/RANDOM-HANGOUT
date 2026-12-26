@@ -132,7 +132,7 @@ function chatPage() {
     const stamp = time ? new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const pinned = (data.chatPinned || []).includes(p.id);
     const attachment = p.attachment?.id ? (imageGroup.length > 1
-      ? `<div class="chat-media-grid count-${Math.min(4, imageGroup.length)}" aria-label="${imageGroup.length} shared images">${imageGroup.slice(0, 4).map((item, index) => `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(imageGroup.map(image => image.attachment.id)))}" aria-label="Open image ${index + 1} of ${imageGroup.length}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared image ${index + 1}" loading="lazy">${index === 3 && imageGroup.length > 4 ? `<span class="chat-media-more">+${imageGroup.length - 4}</span>` : ''}</button>`).join('')}</div>`
+      ? `<div class="chat-media-grid count-${Math.min(4, imageGroup.length)}" aria-label="${imageGroup.length} shared images">${imageGroup.slice(0, 4).map((item, index) => `<button type="button" class="chat-attachment-link" ${index ? `id="chat-${esc(item.id)}"` : ''} data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(imageGroup.map(image => image.attachment.id)))}" aria-label="Open image ${index + 1} of ${imageGroup.length}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared image ${index + 1}" loading="lazy">${index === 3 && imageGroup.length > 4 ? `<span class="chat-media-more">+${imageGroup.length - 4}</span>` : ''}</button>`).join('')}</div>`
       : `<button type="button" class="chat-attachment-link single" data-chat-attachment="${esc(p.attachment.id)}" data-chat-gallery="${esc(JSON.stringify([p.attachment.id]))}" aria-label="Open image ${esc(p.attachment.name || 'attachment')}"><img data-chat-thumb="${esc(p.attachment.id)}" alt="${esc(p.attachment.name || 'Chat image')}" loading="lazy"></button>`) : '';
     const reactionBar = !p.deleted ? reactions.map(emoji => { const users = p.reactions?.[emoji] || []; return `<button type="button" class="chat-reaction ${users.includes(data.me) ? 'selected' : ''}" data-chat-react="${esc(p.id)}" data-emoji="${emoji}" aria-label="React ${emoji}">${emoji}${users.length ? ' ' + users.length : ''}</button>`; }).join('') : '';
     const attachmentStamp = p.attachment?.id && stamp ? `<div class="msg-attachment-meta"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small></div>` : '';
@@ -403,7 +403,7 @@ async function loadChatImageData(id) {
   finally { chatImageLoads.delete(id); }
 }
 function hydrateChatThumbnails() {
-  document.querySelectorAll('.chat-shell img[data-chat-thumb]').forEach(img => {
+  document.querySelectorAll('.chat-shell img[data-chat-thumb],.chat-info-shell img[data-chat-thumb]').forEach(img => {
     const id = img.dataset.chatThumb;
     if (img.dataset.loaded === 'true' || img.dataset.loading === 'true') return;
     img.dataset.loading = 'true';
