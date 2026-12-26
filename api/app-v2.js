@@ -175,7 +175,14 @@ export default async function handler(req, res) {
       }
       const members = await sql`select name, role from hg2_members where gid = ${gid} order by name`;
       d.members = Object.fromEntries(members.map(x => ['u:' + x.name.toLowerCase(), { name: x.name }]));
-      let config = g.drive ? unseal(g.drive) : null, store;
+      let config = null, store;
+      if (g.drive) {
+        try { config = unseal(g.drive); }
+        catch (error) {
+          if (process.env.VERCEL_ENV === 'production') throw error;
+          console.warn('Preview cannot decrypt inherited Drive credentials; the group host must reconnect Drive in this environment.');
+        }
+      }
       const useDrive = async () => store ||= await drive(config);
       const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
       const pay = d.events.flatMap(e => e.pays || []).find(p => p.receipt === b.ref);
@@ -343,7 +350,16 @@ export default async function handler(req, res) {
           alerts: d.alerts?.['u:' + name.toLowerCase()] || [] });
       }
       return res.json({ me: name, host, isOwner: g.owner === me.sub, groupRevision: Number(g.v) + (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' ? 1 : 0), group: g.name, events: view(d, name, host, me.sub), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
-        chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (g.invite_code_secret ? unseal(g.invite_code_secret).code : g.invite) : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
+        chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (() => {
+          if (g.invite_code_secret) {
+            try { return unseal(g.invite_code_secret).code; }
+            catch (error) {
+              if (process.env.VERCEL_ENV === 'production') throw error;
+              console.warn('Preview cannot decrypt the inherited invitation code; using the existing invitation link token.');
+            }
+          }
+          return g.invite;
+        })() : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
     no(409, 'The group changed while you were saving. Refresh and retry.');
   } catch (err) {
