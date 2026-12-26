@@ -1279,6 +1279,8 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
 })();
 
 
+(() => {
+  const css = `
 /* WhatsApp-style group information, shared media and image viewer. */
 .chat-header-open{display:flex;align-items:center;gap:11px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
 .chat-header-open:focus-visible{outline:3px solid #25d366;outline-offset:4px;border-radius:12px}
@@ -1352,3 +1354,6 @@ html[data-theme=dark] .chat-info-group-avatar{background:#263e38}
  .chat-viewer-nav{width:34px;height:46px;font-size:28px}
  .chat-image-viewer figure img{max-height:calc(100dvh - 125px)}
 }
+  `;
+  document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+})();
