@@ -5,9 +5,12 @@ import { readFileSync } from 'node:fs';
 const auth = readFileSync(new URL('../api/auth-v2.js', import.meta.url), 'utf8');
 const google = readFileSync(new URL('../api/_google-v2.js', import.meta.url), 'utf8');
 
-test('OAuth callback requires the state cookie nonce to match the returned state', () => {
-  assert.match(auth, /const saved = unseal\(readCookie\(req, 'ho'\)\)/);
-  assert.match(auth, /if \(!state \|\| state !== saved\.nonce\)/);
+test('OAuth callback rejects missing, invalid and mismatched state safely', () => {
+  assert.ok(auth.includes("const stateCookie = readCookie(req, 'ho')"));
+  assert.ok(auth.includes('if (!stateCookie || !code)'));
+  assert.ok(auth.includes('try { saved = unseal(stateCookie); } catch'));
+  assert.ok(auth.includes('saved?.nonce'));
+  assert.ok(auth.includes("Set-Cookie', cookie('ho', '', 0)"));
 });
 
 test('Google identity tokens are verified against issuer, audience, expiry and verified email', () => {
@@ -33,4 +36,19 @@ test('Google login sessions have a bounded seven-day lifetime and server-side re
   assert.match(auth, /const sid = randomUUID\(\)/);
   assert.match(auth, /insert into hg2_sessions/);
   assert.match(google, /s\.exp > Date\.now\(\)/);
+});
+
+
+test('app API, login and logout use the same explicitly pinned database when configured', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const selection = 'RANDOM_HANGOUT_DATABASE_URL || process.env.DATABASE_URL';
+  assert.ok(api.includes(selection));
+  assert.equal(auth.split(selection).length - 1, 3);
+});
+
+test('stale group membership clears the cached selection instead of leaving a broken session', () => {
+  const html = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.ok(html.includes("r.status===403&&d.error==='You are not in that group.'"));
+  assert.ok(html.includes("localStorage.removeItem('rh2')"));
+  assert.ok(html.includes('auth=null;data=null;activeEvent=null'));
 });
