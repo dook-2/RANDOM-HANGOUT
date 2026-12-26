@@ -80,6 +80,7 @@ function chatPage() {
     return `<button type="button" class="reply-preview" data-chat-jump="${esc(original.id)}"><strong>${esc(original.n)}</strong><span>${esc(preview.slice(0, 110))}${preview.length > 110 ? '…' : ''}</span></button>`;
   };
   const replying = messages.find(p => p.id === chatReplyTo);
+  const replyingPreview = replying ? (replying.text || (replying.attachment?.name ? '📷 ' + replying.attachment.name : replying.attachment?.id ? '📷 Image' : 'Message')) : '';
   let previousDay = '', previousSender = '', previousTime = 0;
   const rows = messages.map((p, i) => {
     const mine = p.n === data.me, time = chatTime(p), day = chatDay(p);
@@ -118,7 +119,7 @@ function chatPage() {
   }).join('');
   const attachmentControl = data.hasDrive
     ? '<button type="button" class="chat-attach-btn" data-chat-attach aria-label="Attach an image" title="Attach an image">＋</button><input id="chat-attachment" type="file" accept="image/*,.heic,.heif" hidden>'
-    : '<button type="button" class="chat-attach-btn" disabled aria-label="Attachments unavailable" title="The group host must connect Google Drive before attachments can be uploaded">＋</button>';
+    : '<button type="button" class="chat-attach-btn" data-chat-drive-needed aria-disabled="true" aria-label="Attachments unavailable" title="The group host must connect Google Drive before attachments can be uploaded">＋</button>';
   return `<section class="chat-shell">
     <header class="chat-header">
       <div class="chat-group-avatar" aria-hidden="true">👥</div>
@@ -131,7 +132,7 @@ function chatPage() {
     </div>
     <div id="chat-attachment-preview" class="chat-attachment-preview"></div>
     <div class="chat-compose">
-      ${replying ? `<div class="replying-to"><div><strong>Replying to ${esc(replying.n)}</strong><span>${esc(replying.text.slice(0, 110))}${replying.text.length > 110 ? '…' : ''}</span></div><button type="button" class="chat-cancel-reply" data-chat-cancel aria-label="Cancel reply">×</button></div>` : ''}
+      ${replying ? `<div class="replying-to"><div><strong>Replying to ${esc(replying.n)}</strong><span>${esc(replyingPreview.slice(0, 110))}${replyingPreview.length > 110 ? '…' : ''}</span></div><button type="button" class="chat-cancel-reply" data-chat-cancel aria-label="Cancel reply">×</button></div>` : ''}
       <form data-type="chat_send" data-id="" class="chat-send-form">
         <input type="hidden" name="replyTo" value="${esc(chatReplyTo)}">
         ${attachmentControl}
@@ -215,6 +216,10 @@ document.addEventListener('click', ev => {
 });
 const chatImageCache = new Map(), chatImageLoads = new Map();
 document.addEventListener('click', ev => {
+  if (ev.target.closest('[data-chat-drive-needed]')) {
+    $('#msg').textContent = 'The group host must connect Google Drive before attachments can be uploaded.';
+    return;
+  }
   if (ev.target.closest('[data-chat-attach]')) {
     document.getElementById('chat-attachment')?.click();
     return;
