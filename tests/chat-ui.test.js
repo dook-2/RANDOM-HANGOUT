@@ -398,6 +398,12 @@ test('selected chat File survives redraws and is cleared only by remove, success
   assert.match(pages, /chatSelectedFile = null/);
 });
 
+test('chat upload progress and Send disabled state survive periodic rerenders', () => {
+  assert.match(pages, /let chatUploadStatus = \{ message: '', percent: null, error: false \}/);
+  assert.match(pages, /chatUploadStatus\.message \? '' : 'hidden'/);
+  assert.match(pages, /chatUploadInProgress \? 'disabled aria-busy="true"'/);
+});
+
 test('chat media upload reports progress, disables Send, blocks duplicate submissions and retains failed drafts', () => {
   assert.match(pages, /id="chat-upload-status"/);
   assert.match(pages, /data-chat-upload-progress/);
