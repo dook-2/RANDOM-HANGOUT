@@ -101,7 +101,8 @@ test('chat upload handler sends verified Drive attachments and supports attachme
   assert.match(pages, /file\.size > 10 \* 1024 \* 1024/);
   assert.match(pages, /chat_media_start/);
   assert.match(pages, /chat_media_finish/);
-  assert.match(pages, /method: 'PUT'.*body: uploadFile/s);
+  assert.match(pages, /xhr\.open\('PUT', uploadUrl\)/);
+  assert.match(pages, /xhr\.send\(file\)/);
   assert.match(pages, /chat_media_chunk/);
   assert.match(pages, /window\.toUploadJpeg\(file, 1200, 13000000\)/);
   assert.match(pages, /sent\.error/);
@@ -394,7 +395,7 @@ test('selected chat File survives redraws and is cleared only by remove, success
   assert.match(pages, /let chatSelectedFile = null/);
   assert.match(pages, /const file = chatSelectedFile \|\| formEl\.querySelector/);
   assert.match(pages, /selectedAttachmentMarkup = chatSelectedFile/);
-  assert.match(pages, /if \(chatSelectedGroup && currentGroup !== chatSelectedGroup\) chatSelectedFile = null/);
+  assert.match(pages, /if \(chatSelectedGroup && currentGroup !== chatSelectedGroup\) \{[\s\S]*?chatSelectedFile = null/);
   assert.match(pages, /chatSelectedFile = null/);
 });
 
