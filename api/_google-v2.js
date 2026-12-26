@@ -56,7 +56,14 @@ export async function drive(config) {
       return `https://drive.google.com/drive/folders/${encodeURIComponent(target)}`;
     },
     async raw(id) { return Buffer.from(await (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`)).arrayBuffer()).toString('base64'); },
-    async rawRange(id, start, end) { return Buffer.from(await (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { headers: { Range: `bytes=${start}-${end}` } })).arrayBuffer()).toString('base64'); },
+    async rawRange(id, start, end) {
+      const response = await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { headers: { Range: `bytes=${start}-${end}` } });
+      return {
+        status: response.status,
+        contentRange: response.headers.get('Content-Range'),
+        bytes: Buffer.from(await response.arrayBuffer())
+      };
+    },
     async get(id, mime = 'image/jpeg') {
       const r = await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`);
       return `data:${mime};base64,` + Buffer.from(await r.arrayBuffer()).toString('base64');
