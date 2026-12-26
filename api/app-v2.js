@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
-import { session, drive, seal, unseal } from './_google-v2.js';
+import { session, drive, seal, unseal, uploadChatChunk } from './_google-v2.js';
 import { generateInviteCode, normalizeInvite, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
 import { requireHost, requireOwner, requireTransferConfirmation, requireNonOwnerTarget, requireOwnerMembership } from './_permissions-v2.js';
 import { anonymizeMemberData } from './_privacy-v2.js';
@@ -201,6 +201,14 @@ export default async function handler(req, res) {
           return no(502, 'Google Drive returned an incomplete image range. Select the image to retry.');
         }
         return res.json({ chunk: range.bytes.toString('base64'), mimeType: attachment.mimeType, size: total });
+      }
+      if (b.type === 'chat_media_upload_chunk') {
+        if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
+        const uploadUrl = typeof b.uploadUrl === 'string' ? b.uploadUrl.slice(0, 4096) : '';
+        const chunk = typeof b.chunk === 'string' ? b.chunk : '';
+        if (chunk.length > 1400000) return no(413, 'Image upload chunks must be 1 MB or smaller.');
+        const result = await uploadChatChunk(uploadUrl, chunk, str(b.mime, 80), Number(b.offset), Number(b.total));
+        return res.json(result);
       }
       if (b.type === 'chat_media_start') {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
