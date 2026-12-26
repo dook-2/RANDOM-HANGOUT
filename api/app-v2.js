@@ -323,7 +323,7 @@ export default async function handler(req, res) {
           await sql`insert into hg2_img values (${gid}, ${id}, ${content}) on conflict do nothing`;
         }
         (e.files ??= []).push({ id, name: fileName, n: name, drive: !!config });
-      } else if (b.type !== 'load' && b.type !== 'chat_poll') {
+      } else if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'chat_media_start') {
         if (b.type === 'review' && !e?.rsvp.some(r => r.n === name && r.here)) throw new Error('Only checked-in members can leave a review.');
         if (b.type === 'pin_reset') throw new Error('PINs are not used here.');
         if (b.type === 'pay_add') {
