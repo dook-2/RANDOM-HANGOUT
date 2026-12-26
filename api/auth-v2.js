@@ -3,7 +3,7 @@ import { neon } from '@neondatabase/serverless';
 import { authLink, exchange, cookie, readCookie, session, seal, unseal } from './_google-v2.js';
 
 export default async function handler(req, res) {
-  const home = '/index-v2.html';
+  const app = '/app';
   try {
     const { code, state, go, g } = req.query;
     if (go === 'logout') {
@@ -15,7 +15,7 @@ export default async function handler(req, res) {
         }
       } catch (error) { console.error('Session revocation failed:', error); }
       res.setHeader('Set-Cookie', cookie('hs', '', 0));
-      return res.redirect(home);
+      return res.redirect('/homepage');
     }
     if (go) {
       const nonce = randomBytes(16).toString('hex');
@@ -61,7 +61,7 @@ export default async function handler(req, res) {
       cookies.push(cookie('hs', seal({ sid, sub: id.sub, name: accountName, iat: issuedAt, exp: issuedAt + sessionLifetimeMs }), sessionLifetimeMs / 1000));
     }
     res.setHeader('Set-Cookie', cookies);
-    res.redirect(home);
+    res.redirect(app);
   } catch (err) {
     console.error(err);
     res.status(400).send('That did not work. Go back to the app and try again.');
