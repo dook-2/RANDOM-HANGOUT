@@ -505,6 +505,7 @@ render = () => {
   const wasChat = chatWasOpen;
   const currentGroup = auth?.gid || '';
   if (chatSelectedGroup && currentGroup !== chatSelectedGroup) {
+    chatSelectedFiles.forEach(releaseChatPreviewUrl);
     chatSelectedFiles = [];
     if (chatUploadStatusTimer) { clearTimeout(chatUploadStatusTimer); chatUploadStatusTimer = null; }
     chatUploadStatus = { message: '', percent: null, error: false };
