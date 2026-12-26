@@ -510,7 +510,7 @@ test('consecutive images sent by the same member are rendered as a WhatsApp-styl
 });
 
 test('group info shared-media thumbnails hydrate through the existing group-scoped media loader', () => {
-  assert.match(pages, /\.chat-shell img\[data-chat-thumb\]/);
+  assert.match(pages, /\.chat-info-shell img\[data-chat-thumb\]/);
   assert.match(pages, /chatInfoTab === 'media'/);
   assert.match(pages, /data-chat-gallery/);
 });
