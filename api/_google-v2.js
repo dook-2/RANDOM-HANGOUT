@@ -14,6 +14,48 @@ export function session(req) {
   try { const s = unseal(readCookie(req, 'hs')); return s.exp > Date.now() ? s : null; } catch { return null; }
 }
 
+// Upload one bounded chunk through the server so browser CORS does not block Drive.
+export async function uploadChatChunk(uploadUrl, base64, mime, offset, total) {
+  let target;
+  try { target = new URL(uploadUrl); } catch { throw new Error('Invalid Google Drive upload session.'); }
+  if (target.protocol !== 'https:' || target.hostname !== 'www.googleapis.com' ||
+      !target.pathname.startsWith('/upload/drive/v3/files') || !target.searchParams.has('upload_id')) {
+    throw new Error('Invalid Google Drive upload session.');
+  }
+  if (!Number.isInteger(total) || total < 1 || total > 10 * 1024 * 1024 ||
+      !Number.isInteger(offset) || offset < 0 || offset % (256 * 1024) !== 0 ||
+      !/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) {
+    throw new Error('Invalid image chunk metadata.');
+  }
+  if (typeof base64 !== 'string' || base64.length > 1400000 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)) {
+    throw new Error('Invalid image chunk data.');
+  }
+  const bytes = Buffer.from(base64, 'base64');
+  if (!bytes.length || bytes.toString('base64') !== base64 || bytes.length > 1024 * 1024 ||
+      offset + bytes.length > total) throw new Error('Invalid image chunk size.');
+  const end = offset + bytes.length;
+  const finalChunk = end === total;
+  if (!finalChunk && bytes.length !== 1024 * 1024) throw new Error('Image chunks must be 1 MB except for the final chunk.');
+  const response = await fetch(target, {
+    method: 'PUT',
+    headers: { 'Content-Type': mime, 'Content-Range': `bytes ${offset}-${end - 1}/${total}` },
+    body: bytes
+  });
+  if (response.status === 308) {
+    const range = /^bytes=0-(\d+)$/.exec(response.headers.get('Range') || '');
+    if (finalChunk || !range || Number(range[1]) !== end - 1) throw new Error('Google Drive did not confirm the uploaded image chunk.');
+    return { complete: false, nextOffset: end };
+  }
+  if (response.status === 200 || response.status === 201) {
+    if (!finalChunk) throw new Error('Google Drive completed the upload before all image data was sent.');
+    const file = await response.json();
+    if (!file?.id) throw new Error('Google Drive did not return the uploaded file ID.');
+    return { complete: true, file };
+  }
+  throw new Error(`Google Drive rejected the image chunk (HTTP ${response.status}).`);
+}
+
 // Drive, limited to files this app creates (drive.file).
 async function call(access, address, options = {}) {
   const r = await fetch(address, { ...options, headers: { Authorization: `Bearer ${access}`, ...options.headers } });
