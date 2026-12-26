@@ -187,8 +187,12 @@ export default async function handler(req, res) {
         if (!config) return no(409, 'The group host must reconnect Google Drive to load this attachment.');
         const offset = Number(b.offset), length = Number(b.length), total = Number(attachment.size);
         if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || offset % 3 !== 0 || length < 1 || length > 3 * 1024 * 1024 || offset + length > total) return no(400, 'Invalid attachment range.');
-        const chunk = await (await useDrive()).rawRange(b.ref, offset, offset + length - 1);
-        return res.json({ chunk, mimeType: attachment.mimeType, size: total });
+        const end = offset + length - 1;
+        const range = await (await useDrive()).rawRange(b.ref, offset, end);
+        if (range.status !== 206 || range.contentRange !== `bytes ${offset}-${end}/${total}` || range.bytes.length !== length) {
+          return no(502, 'Google Drive returned an incomplete image range. Select the image to retry.');
+        }
+        return res.json({ chunk: range.bytes.toString('base64'), mimeType: attachment.mimeType, size: total });
       }
       if (b.type === 'chat_media_start') {
         if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
