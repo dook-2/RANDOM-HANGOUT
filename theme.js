@@ -1245,7 +1245,7 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
   color:var(--ink);font-size:25px;line-height:1;cursor:pointer;
 }
 .chat-attach-btn:hover:not(:disabled){border-color:var(--purple2);color:var(--purple2)}
-.chat-attach-btn:disabled{opacity:.4;cursor:not-allowed}
+.chat-attach-btn:disabled,.chat-attach-btn[aria-disabled=true]{opacity:.4;cursor:not-allowed}
 .chat-selected-attachment:empty{display:none}
 .chat-selected-attachment{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
