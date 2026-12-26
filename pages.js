@@ -264,7 +264,7 @@ function setChatUploadStatus(message, percent = null, isError = false) {
     if (percent !== null) progress.value = Math.max(0, Math.min(100, percent));
   }
 }
-async function uploadChatFile(uploadUrl, file, mime, onProgress) {
+async function uploadChatFile(uploadToken, file, mime, onProgress) {
   const chunkSize = 1024 * 1024;
   let uploadedFile = null;
   for (let offset = 0; offset < file.size; offset += chunkSize) {
@@ -275,7 +275,7 @@ async function uploadChatFile(uploadUrl, file, mime, onProgress) {
       binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     }
     const result = await api({
-      type: 'chat_media_upload_chunk', uploadUrl, mime, offset, total: file.size,
+      type: 'chat_media_upload_chunk', uploadToken, mime, offset, total: file.size,
       chunk: btoa(binary)
     });
     if (result?.error) throw new Error(result.error);
@@ -405,9 +405,9 @@ document.addEventListener('submit', async ev => {
       uploadMime = 'image/jpeg';
     }
     const session = await api({ type: 'chat_media_start', name: uploadName, mime: uploadMime, size: uploadFile.size });
-    if (!session.uploadUrl) throw new Error(session.error || 'Could not start the Google Drive upload.');
+    if (!session.uploadToken) throw new Error(session.error || 'Could not start the Google Drive upload.');
     setChatUploadStatus('Uploading image…', 0);
-    const result = await uploadChatFile(session.uploadUrl, uploadFile, uploadMime, percent => setChatUploadStatus('Uploading image… ' + percent + '%', percent));
+    const result = await uploadChatFile(session.uploadToken, uploadFile, uploadMime, percent => setChatUploadStatus('Uploading image… ' + percent + '%', percent));
     const sent = await api({ ...payload, type: 'chat_media_finish', fileId: result.id, name: uploadName, mime: uploadMime, size: uploadFile.size });
     if (sent.error) throw new Error(sent.error);
     chatReplyTo = '';
