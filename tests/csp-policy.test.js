@@ -19,6 +19,11 @@ test('strict CSP is staged in report-only mode before enforcement', () => {
   assert.doesNotMatch(reportOnly, /'unsafe-inline'|'unsafe-eval'/);
 });
 
+test('CSP permits the direct Google Drive resumable upload endpoint', () => {
+  assert.match(enforced, /connect-src 'self' https:\\/\\/www\\.googleapis\\.com/);
+  assert.match(reportOnly, /connect-src 'self' https:\\/\\/www\\.googleapis\\.com/);
+});
+
 test('report-only CSP does not replace the currently compatible enforced policy', () => {
   assert.match(enforced, /script-src 'self' 'unsafe-inline'/);
   assert.match(enforced, /style-src 'self' 'unsafe-inline'/);
