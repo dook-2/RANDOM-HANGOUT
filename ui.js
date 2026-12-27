@@ -130,7 +130,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     const files = Array.isArray(e.files) ? e.files.filter(f => f && f.id) : [];
     return `<section class="panel"><h3>Photos</h3>
       ${photos.length ? `<div class="media-grid">${photos.map((p, i) => `<figure class="media-tile"><a data-thumb="${esc(p.id)}" data-download="event-photo-${i + 1}.jpg" tabindex="0" aria-label="Loading event photo ${i + 1}">Loading…</a><figcaption>Added by ${esc(p.n || 'A member')}</figcaption></figure>`).join('')}</div>` : '<p class="empty">No photos yet. Add the first one.</p>'}
-      <label class="upload">Add a photo<input type="file" accept="image/*,.heic,.heif" data-kind="Photo" data-id="${esc(e.id)}"></label></section>
+      <label class="upload">Add a photo (up to 10 MB)<input type="file" accept="image/*,.heic,.heif" data-kind="Photo" data-id="${esc(e.id)}"></label></section>
       <section class="panel"><h3>Files</h3>${files.map(f => `<div class="line"><span>${esc(f.name || 'File')} <small>${esc(f.n || 'A member')}</small></span><button type="button" class="btn light small" data-file="${esc(f.id)}" data-name="${esc(f.name || 'download')}">Download</button></div>`).join('') || '<p class="muted">No files yet.</p>'}
       <label class="upload">Add a file (up to 10 MB)<input type="file" id="doc" data-kind="File" data-id="${esc(e.id)}"></label></section>`;
   };
