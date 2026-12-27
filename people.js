@@ -36,9 +36,9 @@ function gamesTab(e) {
 
 function tasksTab(e) {
   const tasks = e.tasks || [];
-  // Only people on this event's RSVP list can be assigned. Declined RSVPs are excluded.
+  // Only guests who have responded Going or Maybe to this event can be assigned.
   const names = [...new Set((Array.isArray(e.rsvp) ? e.rsvp : [])
-    .filter(r => r && r.s !== 'no' && typeof r.n === 'string' && r.n.trim())
+    .filter(r => r && ['going', 'maybe'].includes(r.s) && typeof r.n === 'string' && r.n.trim())
     .map(r => r.n))].sort((a, b) => a.localeCompare(b));
   const who = now => {
     const selected = names.includes(now) ? now : '';
