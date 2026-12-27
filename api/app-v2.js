@@ -406,7 +406,7 @@ export default async function handler(req, res) {
       console.warn('Event lookup failed:', { requestType, idSent: rawId !== undefined && rawId !== null && String(rawId).trim() !== '' });
     }
     console.error('Random Hangout API failure:', err);
-    const known = /^(?:Only |Choose |Enter |That invitation|That event|That record|That entry|The message|Messages can only|You are not|You can |Type |Add |Select |Confirm |Keep |This action|Only checked-in|PINs are|The group changed|Photo space|Storage is full|That image|That file|That payment|Google Drive request failed|Google Drive did not create)/.test(String(err?.message || ''));
+    const known = /^(?:Only |Choose |Enter |That invitation|That event|That record|That entry|The message|Messages can only|You are not|You can |Type |Add |Select |Confirm |Keep |This action|Only checked-in|PINs are|The group changed|Date poll|Photo space|Storage is full|That image|That file|That payment|Google Drive request failed|Google Drive did not create)/.test(String(err?.message || ''));
     no(known ? 400 : 500, known ? err.message : 'Something went wrong. Please retry. If the problem continues, contact the group host.');
   }
 }

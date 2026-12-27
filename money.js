@@ -2,7 +2,6 @@ const day = s => s ? new Date(s).toLocaleString() : '';
 const table = (head, rows, empty) => rows.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><tr>${head.map(h => `<th style="padding:6px">${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td style="padding:6px;border-top:1px solid #ddd">${c}</td>`).join('')}</tr>`).join('')}</table></div>` : `<p class="muted">${empty}</p>`;
 const select = (name, label, options) => `<div class="field"><select name="${name}" aria-label="${label}">${options}</select></div>`;
 const hidden = '<input type="hidden" name="ref">';
-.payment-destination{display:grid;gap:7px;margin:0 0 15px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--hangout-mint,#e5f7ef)}.payment-destination>div{display:flex;flex-wrap:wrap;gap:10px}.payment-destination small{color:var(--muted)}
 const expenseCategories = ['Venue', 'Food & drinks', 'Transport', 'Supplies', 'Entertainment', 'Accommodation', 'Other'];
 const categorySelect = (value = 'Other') => select('category', 'Expense category', expenseCategories.map(c => `<option ${c === value ? 'selected' : ''}>${c}</option>`).join(''));
 
