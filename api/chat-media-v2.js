@@ -57,7 +57,7 @@ export default async function handler(req, res) {
       if (kind === 'Photo' && mime !== 'image/jpeg') return no(415, 'Photos must be converted to JPEG before upload.');
       if (kind === 'File' && !FILE_MIME.test(mime)) return no(415, 'The file type is not supported.');
       await sql`delete from hg2_media_uploads where created_at < now() - interval '24 hours'`;
-      const uploadId = randomUUID(), fileName = (str(b.name,100) || 'file').replace(/[\\\\/\\\\\\\\\\x00-\\\\x1f]/g, '_');
+      const uploadId = randomUUID(), fileName = (str(b.name,100) || 'file').replaceAll('/', '_').replaceAll('\\', '_').replace(/[\x00-\x1f]/g, '_');
       let uploadUrl = null;
       if (config) {
         const started = await (await useDrive()).startEventUpload(group.name, event, kind, fileName, mime, size, new URL(req.headers.origin).origin);
