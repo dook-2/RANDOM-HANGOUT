@@ -97,7 +97,7 @@ export function money(e, b, me, eventHost) {
 }
 
 export function summary(e, me, eventHost) {
-  const all = e.pays || [], pays = all.filter(p => !p.deleted), expenses = (e.expenses || []).filter(x => !x.deleted), by = s => sum(pays.filter(p => statusOf(p) === s), p => p.amt);
+  const all = e.pays || [], pays = all.filter(p => !p.deleted), visiblePays = pays.filter(p => eventHost || p.n === me), expenses = (e.expenses || []).filter(x => !x.deleted), by = s => sum(pays.filter(p => statusOf(p) === s), p => p.amt);
   return {
     lines: e.lines || [],
     removed: eventHost ? all.filter(p => p.deleted) : [],
@@ -113,6 +113,6 @@ export function summary(e, me, eventHost) {
       fundingGap: sum(e.lines || [], l => l.price * l.qty) - by('Confirmed'),
       contributionTarget: Number(e.contributionTarget) || 0
     },
-    pays: pays.map(p => { const full = eventHost || p.n === me; return { ...p, status: statusOf(p), txn: full ? p.txn : '', receipt: full ? p.receipt : '', history: eventHost ? p.history : [], audit: full ? p.audit : [] }; })
+    pays: visiblePays.map(p => { const full = eventHost || p.n === me; return { ...p, status: statusOf(p), txn: full ? p.txn : '', receipt: full ? p.receipt : '', history: eventHost ? p.history : [], audit: full ? p.audit : [] }; })
   };
 }
