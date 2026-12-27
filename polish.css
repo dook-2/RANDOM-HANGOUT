@@ -129,3 +129,51 @@ html body .task-edit-delete .btn {min-width:76px}
   html body .task-edit-actions .task-edit-delete {width:100%}
   html body .task-edit-actions .task-edit-delete .btn {width:100%;min-height:42px}
 }
+
+
+/* Global action-layout guard: controls must wrap instead of colliding with
+   neighbouring controls, labels, or content in any v2 section. */
+html body :is(.actions,.formactions,.top-actions,.panelhead,.event-top,.event-bottom,
+  .poll-card-head,.poll-host-actions,.poll-finalize-form,.rsvp-invite-prompt .actions,
+  .settings-legal-links,.settings-title,.line,.row) {
+  min-width:0;
+  flex-wrap:wrap!important;
+  row-gap:8px;
+  column-gap:8px;
+}
+html body :is(.actions,.formactions,.top-actions,.panelhead,.event-top,.event-bottom,
+  .poll-card-head,.poll-host-actions,.poll-finalize-form,.rsvp-invite-prompt .actions,
+  .line,.row) > :is(button,.btn,a,[data-action]) {
+  flex:0 1 auto;
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+html body :is(.actions,.formactions,.top-actions,.panelhead,.event-top,.event-bottom,
+  .poll-card-head,.poll-host-actions,.poll-finalize-form,.rsvp-invite-prompt .actions)
+  :is(button,.btn,a,[data-action]) {
+  max-width:100%;
+}
+html body button,
+html body .btn,
+html body [role="button"] {
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+html body form {min-width:0;max-width:100%}
+html body form .formactions {min-width:0;max-width:100%}
+html body .line {align-items:center}
+html body .line > :first-child {flex:1 1 160px;min-width:0}
+html body .line > :last-child {flex:0 1 auto;min-width:0;max-width:100%}
+html body .panelhead > :is(button,.btn,a,[data-action]) {margin-left:auto}
+@media(max-width:560px){
+  html body :is(.actions,.formactions,.top-actions,.panelhead,.event-top,.event-bottom,
+    .poll-card-head,.poll-host-actions,.poll-finalize-form,.rsvp-invite-prompt .actions,
+    .line,.row) {align-items:stretch}
+  html body :is(.actions,.formactions,.poll-host-actions,.poll-finalize-form,.rsvp-invite-prompt .actions)
+    > :is(button,.btn,a,[data-action]) {flex:1 1 100%;width:100%}
+  html body .line > :last-child {align-self:flex-start;margin-left:auto}
+  html body .top-actions {justify-content:flex-end}
+}
