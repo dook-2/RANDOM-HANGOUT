@@ -43,7 +43,7 @@ function chatOf(d) {
     .map((p, i) => ({ ...p, id: p.id || createHash('sha256').update(e.id + i + p.n + p.text).digest('hex').slice(0, 16) }))).sort((x, y) => (x.at || 0) - (y.at || 0));
 }
 
-function apply(d, b, me, host, senderId = '', groupId = '') {
+function apply(d, b, me, host, senderId = '', groupId = '', memberId = '') {
   if (b.type === 'load') return;
   if (b.type === 'rename') {
     if (!host) fail('Only hosts can rename the group.');
@@ -68,7 +68,7 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
       if (replyTo && !chat.some(p => p.id === replyTo)) fail('The message you are replying to no longer exists.');
       const attachment = b.attachment?.id ? { id: str(b.attachment.id, 200), name: str(b.attachment.name, 100) || 'Image', kind: 'image', ...(b.attachment.drive ? { drive: true, mimeType: str(b.attachment.mimeType, 80) || 'image/jpeg', size: Number(b.attachment.size) || 0 } : {}) } : null;
       if (!text && !attachment) fail('Type a message or attach an image.');
-      chat.push({ id: randomUUID(), n: me, senderId, groupId, text, at: Date.now(), ...(replyTo ? { replyTo } : {}), ...(attachment ? { attachment } : {}) });
+      chat.push({ id: randomUUID(), n: me, senderId, groupId, memberId: memberId || null, text, at: Date.now(), ...(replyTo ? { replyTo } : {}), ...(attachment ? { attachment } : {}) });
       d.chat = chat.slice(-500); d.chatRevision = (Number(d.chatRevision) || 0) + 1;
       (d.chatReads ??= {})['u:' + me.toLowerCase()] = Date.now();
       return;
@@ -125,7 +125,7 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
   const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');
   const eventHost = host || (!!senderId && e.hostSub === senderId);
   const needEventHost = () => eventHost || fail('Only hosts or this event’s host can do that.');
-  if (money(e, b, me, eventHost) || people(d, e, b, me, eventHost)) return;
+  if (money(e, b, me, eventHost, memberId) || people(d, e, b, me, eventHost)) return;
   const find = (list) => list.find(x => x.id === b.ref) || fail('That entry no longer exists.');
   const label = () => str(b.label) || fail('Enter a name first.');
   switch (b.type) {

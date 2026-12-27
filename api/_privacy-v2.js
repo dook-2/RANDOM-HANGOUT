@@ -45,22 +45,23 @@ export function renameMemberReferences(value, oldName, newName) {
   return visit(value);
 }
 
-export function anonymizeMemberData(value, subject, memberName, key = '') {
+export function anonymizeMemberData(value, subject, memberName, memberId = '', key = '') {
   if (typeof value === 'string') {
     if (SUBJECT_KEYS.has(key) && value === subject) return 'former-member';
-    if (MEMBER_NAME_KEYS.has(key) && value === memberName) return 'Former member';
+    if (['memberId', 'hostMemberId'].includes(key) && memberId && value === memberId) return null;
+    if (MEMBER_NAME_KEYS.has(key) && memberName && value === memberName) return 'Former member';
     return value;
   }
-  if (Array.isArray(value)) return value.map(item => ['orders', 'votes'].includes(key) && item === memberName ? 'Former member' : anonymizeMemberData(item, subject, memberName, key));
+  if (Array.isArray(value)) return value.map(item => ['orders', 'votes'].includes(key) && memberName && item === memberName ? 'Former member' : anonymizeMemberData(item, subject, memberName, memberId, key));
   if (!value || typeof value !== 'object') return value;
-  const out = {}, isDeletedMemberRecord = value.n === memberName;
+  const out = {}, isDeletedMemberRecord = !!memberName && value.n === memberName;
   for (const [childKey, childValue] of Object.entries(value)) {
     if (isDeletedMemberRecord && ['diet', 'allergies', 'foodPreferences'].includes(childKey)) continue;
     let nextKey = childKey;
-    if (key === 'profiles' && childKey === memberName) continue;
+    if (key === 'profiles' && memberName && childKey === memberName) continue;
     if (['alerts', 'chatReads'].includes(key) && childKey === 'u:' + memberName.toLowerCase()) continue;
-    if (key === 'reviews' && childKey === memberName) nextKey = 'Former member';
-    out[nextKey] = anonymizeMemberData(childValue, subject, memberName, childKey);
+    if (key === 'reviews' && memberName && childKey === memberName) nextKey = 'Former member';
+    out[nextKey] = anonymizeMemberData(childValue, subject, memberName, memberId, childKey);
   }
   return out;
 }

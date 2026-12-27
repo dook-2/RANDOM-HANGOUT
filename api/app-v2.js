@@ -1,12 +1,13 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
-import { session, drive, seal, unseal, uploadChatChunk } from './_google-v2.js';
+import { session, drive, seal, unseal } from './_google-v2.js';
 import { generateInviteCode, normalizeInvite, extractInviteCode, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
 import { requireHost, requireOwner, requireTransferConfirmation, requireNonOwnerTarget, requireOwnerMembership } from './_permissions-v2.js';
 import { anonymizeMemberData, collectMemberNames, renameMemberReferences } from './_privacy-v2.js';
 import { ensureScoreIds } from './_people.js';
 import { isAllowedAppOrigin } from './_origin-v2.js';
+import { loadNormalizedRecords, saveNormalizedRecords } from './_normalized-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const invite = generateInviteCode;
 const legacyInvite = () => randomBytes(24).toString('base64url');
@@ -53,6 +54,7 @@ export default async function handler(req, res) {
     await ensureSchema(sql);
     const [activeSession] = await sql`select 1 from hg2_sessions where sid = ${me.sid || ''} and sub = ${me.sub} and revoked_at is null and expires_at > now()`;
     if (!activeSession) return no(401, 'Your session has expired. Sign in again.');
+    if (String(b.type || '').startsWith('chat_media_')) return no(400, 'Use the dedicated chat media endpoint.');
 
     const username = str(b.username, 24), reservationId = randomUUID();
     const reserveUsername = async (gid, candidate, requestId) => {
@@ -65,15 +67,22 @@ export default async function handler(req, res) {
     };
     const addMember = async (gid, role, requestId = reservationId) => {
       if (!await reserveUsername(gid, username, requestId)) return false;
-      await sql`insert into hg2_members values (${gid}, ${me.sub}, ${username}, ${role}) on conflict (gid, sub) do nothing`;
+      const [identity] = await sql`insert into hg2_member_identities (gid, sub)
+        values (${gid}, ${me.sub})
+        on conflict (gid, sub) do update set sub = excluded.sub
+        returning member_id`;
+      await sql`insert into hg2_members (gid, sub, name, role, member_id)
+        values (${gid}, ${me.sub}, ${username}, ${role}, ${identity.member_id})
+        on conflict (gid, sub) do nothing`;
       return true;
     };
     if (b.type === 'delete_account') {
       if (b.confirm !== 'DELETE') return no(400, 'Explicit account deletion confirmation is required.');
-      const memberships = await sql`select gid, name from hg2_members where sub = ${me.sub}`;
+      const memberships = await sql`select gid, name, member_id from hg2_members where sub = ${me.sub}`;
+      const identities = await sql`select gid, member_id from hg2_member_identities where sub = ${me.sub}`;
       for (const member of memberships) {
-        const [group] = await sql`select owner, data from hg2_groups where id = ${member.gid}`;
-        if (!group) { await sql`delete from hg2_members where gid = ${member.gid} and sub = ${me.sub}`; continue; }
+        const [group] = await sql`select owner, data, v from hg2_groups where id = ${member.gid}`;
+        if (!group) { await sql`delete from hg2_members where gid = ${member.gid} and sub = ${me.sub}`; await sql`delete from hg2_member_identities where gid = ${member.gid} and sub = ${me.sub}`; continue; }
         if (group.owner === me.sub) {
           const [successor] = await sql`select sub from hg2_members where gid = ${member.gid} and sub <> ${me.sub} order by case when role = 'host' then 0 else 1 end, name limit 1`;
           if (!successor) {
@@ -85,10 +94,25 @@ export default async function handler(req, res) {
           await sql`update hg2_members set role = 'host' where gid = ${member.gid} and sub = ${successor.sub}`;
           await sql`update hg2_groups set owner = ${successor.sub} where id = ${member.gid}`;
         }
-        const cleaned = anonymizeMemberData(group.data || {}, me.sub, member.name);
+        const cleaned = anonymizeMemberData(group.data || {}, me.sub, member.name, member.member_id);
+        cleaned.chatRevision = (Number(cleaned.chatRevision) || 0) + 1;
         delete cleaned.members;
-        await sql`update hg2_groups set data = ${JSON.stringify({ ...cleaned, members: {} })}::jsonb, v = v + 1 where id = ${member.gid}`;
+        const persisted = await saveNormalizedRecords(sql, member.gid, group.v, { ...cleaned, members: {} });
+        if (!persisted.length) throw new Error('The group changed while deleting your account. Retry.');
         await sql`delete from hg2_members where gid = ${member.gid} and sub = ${me.sub}`;
+        await sql`delete from hg2_member_identities where gid = ${member.gid} and sub = ${me.sub}`;
+      }
+      for (const identity of identities) {
+        if (memberships.some(member => member.gid === identity.gid)) continue;
+        const [group] = await sql`select data, v from hg2_groups where id = ${identity.gid}`;
+        if (group) {
+          const cleaned = anonymizeMemberData(group.data || {}, me.sub, '', identity.member_id);
+          cleaned.chatRevision = (Number(cleaned.chatRevision) || 0) + 1;
+          delete cleaned.members;
+          const persisted = await saveNormalizedRecords(sql, identity.gid, group.v, { ...cleaned, members: {} });
+          if (!persisted.length) throw new Error('A group changed while deleting your account. Retry.');
+        }
+        await sql`delete from hg2_member_identities where gid = ${identity.gid} and sub = ${me.sub}`;
       }
       await sql`update hg2_sessions set revoked_at = now() where sub = ${me.sub} and revoked_at is null`;
       res.setHeader('Set-Cookie', 'hs=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
@@ -139,7 +163,7 @@ export default async function handler(req, res) {
     }
 
     // Everything below needs membership of the chosen group.
-    const [m] = await sql`select name, role from hg2_members where gid = ${str(b.gid)} and sub = ${me.sub}`;
+    const [m] = await sql`select name, role, member_id from hg2_members where gid = ${str(b.gid)} and sub = ${me.sub}`;
     if (!m) return no(403, 'You are not in that group.');
     const gid = str(b.gid), name = m.name, host = m.role === 'host';
     if (b.type === 'leave') {
@@ -187,14 +211,23 @@ export default async function handler(req, res) {
       return res.json({ done: true });
     }
 
-    let verifiedChatUpload = false;
     for (let attempt = 0; attempt < 5; attempt++) {
       if (b.type === 'change_check') {
         const [revision] = await sql`select v, data->'alerts' as alerts from hg2_groups where id = ${gid}`;
         return res.json({ unchanged: Number(b.since) === Number(revision.v), groupRevision: Number(revision.v), alerts: revision.alerts?.['u:' + name.toLowerCase()] || [] });
       }
       const [g] = await sql`select name, data, v, invite, expires, invite_code_secret, drive, owner from hg2_groups where id = ${gid}`;
-      const d = g.data;
+      if (!g) return no(404, 'Group not found.');
+      if (b.type === 'chat_poll' && Number(b.since) === (Number(g.data?.chatRevision) || 0)) {
+        const readAt = Number(g.data?.chatReads?.['u:' + name.toLowerCase()] || 0);
+        const [unread] = await sql`select count(*)::int as count from hg2_chat_messages
+          where gid = ${gid} and actor_name_snapshot is distinct from ${name}
+          and created_at > to_timestamp(${readAt} / 1000)`;
+        return res.json({ unchanged: true, chatRevision: Number(g.data?.chatRevision) || 0,
+          chatUnread: Number(unread?.count) || 0, chatPinned: g.data?.chatPinned || [],
+          alerts: g.data?.alerts?.['u:' + name.toLowerCase()] || [] });
+      }
+      const d = await loadNormalizedRecords(sql, gid, g.data);
       const scoresMigrated = ensureScoreIds(d);
       if (Object.prototype.hasOwnProperty.call(d, 'quote')) {
         delete d.quote;
@@ -216,56 +249,7 @@ export default async function handler(req, res) {
       const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
       const pay = d.events.flatMap(e => e.pays || []).find(p => p.receipt === b.ref);
       const chatAttachment = chatOf(d).find(p => p.attachment?.id === b.ref);
-      if (b.type === 'chat_media_chunk') {
-        const attachment = chatAttachment?.attachment;
-        if (!attachment?.drive) return no(404, 'Chat attachment not found.');
-        if (!config) return no(409, 'The group host must reconnect Google Drive to load this attachment.');
-        const offset = Number(b.offset), length = Number(b.length), total = Number(attachment.size);
-        if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || offset % 3 !== 0 || length < 1 || length > 3 * 1024 * 1024 || offset + length > total) return no(400, 'Invalid attachment range.');
-        const end = offset + length - 1;
-        const range = await (await useDrive()).rawRange(b.ref, offset, end);
-        if (range.status !== 206 || range.contentRange !== `bytes ${offset}-${end}/${total}` || range.bytes.length !== length) {
-          return no(502, 'Google Drive returned an incomplete image range. Select the image to retry.');
-        }
-        return res.json({ chunk: range.bytes.toString('base64'), mimeType: attachment.mimeType, size: total });
-      }
-      if (b.type === 'chat_media_upload_chunk') {
-        if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
-        let uploadSession;
-        try { uploadSession = unseal(str(b.uploadToken, 4096)); } catch { return no(400, 'The image upload session is invalid. Start the upload again.'); }
-        const mime = str(b.mime, 80), total = Number(b.total);
-        if (uploadSession.gid !== gid || uploadSession.sub !== me.sub || uploadSession.exp <= Date.now() ||
-            uploadSession.mime !== mime || uploadSession.size !== total) return no(403, 'The image upload session is not valid for this group or account.');
-        const chunk = typeof b.chunk === 'string' ? b.chunk : '';
-        if (chunk.length > 1400000) return no(413, 'Image upload chunks must be 1 MB or smaller.');
-        const result = await uploadChatChunk(uploadSession.uploadUrl, chunk, mime, Number(b.offset), total);
-        return res.json(result);
-      }
-      if (b.type === 'chat_media_start') {
-        if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
-        const size = Number(b.size), mime = str(b.mime, 80), fileName = str(b.name, 100) || 'Chat image';
-        if (!Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) return no(413, 'Chat attachments must be 10 MB or smaller.');
-        if (!/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) return no(415, 'Choose a supported image: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC or HEIF.');
-        const upload = await (await useDrive()).startChatUpload(g.name, fileName, mime, size, appOrigin);
-        if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
-        const uploadToken = seal({ uploadUrl: upload.uploadUrl, gid, sub: me.sub, size, mime, exp: Date.now() + 15 * 60 * 1000 });
-        return res.json({ uploadToken });
-      }
-      if (b.type === 'chat_media_finish') {
-        if (!config) return no(409, 'The group host must connect Google Drive before attachments can be uploaded.');
-        const fileId = str(b.fileId, 200), mime = str(b.mime, 80), size = Number(b.size);
-        if (!fileId || !Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024 || !/^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i.test(mime)) return no(400, 'Invalid chat attachment metadata or unsupported image format.');
-        const meta = await (await useDrive()).verifyChatUpload(fileId);
-        if (!meta || !meta.parents?.includes(config.folders.chatMedia) || Number(meta.size) !== size || meta.mimeType !== mime) return no(400, 'The uploaded file could not be verified in this group’s Chat Media folder.');
-        verifiedChatUpload = true;
-        b.type = 'chat_send';
-        b.attachment = { id: fileId, name: str(b.name, 100) || meta.name || 'Chat image', mimeType: mime, size, drive: true };
-      }
-      if (b.type === 'chat_send' && b.attachment?.id && !verifiedChatUpload) return no(403, 'Chat attachments must be verified in the group’s Chat Media folder.');
-      if (b.type === 'chat_media_migrate') {
-        if (!host) return no(403, 'Only a host can migrate existing chat attachments.');
-        if (!config) return no(409, 'Connect Google Drive before migrating existing chat attachments.');
-      }
+      if (b.type === 'chat_send' && b.attachment?.id) return no(403, 'Chat attachments must be uploaded through the dedicated chat media endpoint.');
       if (b.type === 'img') {
         if (!photo && !pay && !chatAttachment) return no(404, 'Image not found.');
         if (pay && !host && pay.n !== name && !d.events.some(event => event.hostSub === me.sub && (event.pays || []).some(record => record.receipt === b.ref))) return no(403, 'Only the event host or the payment submitter can view that receipt.');
@@ -301,34 +285,12 @@ export default async function handler(req, res) {
           (d.profiles ??= {})[name] = profile;
         }
         const moved = renameMemberReferences(d, name, next);
+        moved.chatRevision = (Number(moved.chatRevision) || 0) + 1;
         delete moved.members;
-        const saved = await sql`update hg2_groups set data = ${JSON.stringify({ ...moved, members: {} })}::jsonb, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
+        const saved = await saveNormalizedRecords(sql, gid, g.v, { ...moved, members: {} });
         if (!saved.length) continue;
         await sql`update hg2_members set name = ${next} where gid = ${gid} and sub = ${me.sub}`;
         return res.json({ done: true });
-      }
-      const migratedChatRows = [];
-      let migratedChatCount = 0;
-      if (b.type === 'chat_media_migrate') {
-        const helper = await useDrive();
-        for (const message of chatOf(d)) {
-          const attachment = message.attachment;
-          if (!attachment?.id || attachment.drive) continue;
-          const [row] = await sql`select data from hg2_img where gid = ${gid} and id = ${attachment.id}`;
-          const match = row?.data && /^data:(image\/[\w.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(row.data);
-          if (!match) continue;
-          try {
-            const uploaded = await helper.uploadChat(g.name, match[2], `chat-${attachment.id}-${str(attachment.name, 60) || 'image'}`, match[1]);
-            const verified = await helper.verifyChatUpload(uploaded.id);
-            const decodedSize = Math.floor(match[2].length * 3 / 4) - (match[2].endsWith('==') ? 2 : match[2].endsWith('=') ? 1 : 0);
-            if (!verified?.id || !verified.parents?.includes(config.folders.chatMedia) || Number(verified.size) !== decodedSize || verified.mimeType !== match[1]) continue;
-            message.attachment = { id: verified.id, name: attachment.name || verified.name, kind: 'image', drive: true, mimeType: verified.mimeType, size: Number(verified.size) };
-            migratedChatCount++;
-            const usedElsewhere = d.events.some(event => [...(event.photos || []), ...(event.files || [])].some(item => item.id === attachment.id) || (event.pays || []).some(item => item.receipt === attachment.id));
-            if (!usedElsewhere) migratedChatRows.push(attachment.id);
-          } catch { /* Keep the database copy if an upload or verification fails. */ }
-        }
-        if (migratedChatCount) d.chatRevision = (Number(d.chatRevision) || 0) + 1;
       }
       const before = snapshot(d);
       const keep = async (e, img, kind) => {
@@ -358,24 +320,22 @@ export default async function handler(req, res) {
           await sql`insert into hg2_img values (${gid}, ${id}, ${content}) on conflict do nothing`;
         }
         (e.files ??= []).push({ id, name: fileName, n: name, drive: !!config });
-      } else if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'chat_media_start' && b.type !== 'chat_media_migrate') {
+      } else if (b.type !== 'load' && b.type !== 'chat_poll') {
         if (b.type === 'review' && !e?.rsvp.some(r => r.n === name && r.here)) throw new Error('Only checked-in members can leave a review.');
         if (b.type === 'pin_reset') throw new Error('PINs are not used here.');
         if (b.type === 'pay_add') {
           b.receipt = ''; b.drive = false;
           if (b.img && e) { const saved = await keep(e, String(b.img), 'Receipt'); b.receipt = saved.id; b.drive = saved.drive; }
         }
-        apply(d, b, name, host, me.sub, gid);
+        apply(d, b, name, host, me.sub, gid, m.member_id);
       }
       alertChanges(d, before);
-      if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' || scoresMigrated) {
-        const saved = await sql`update hg2_groups set data = ${JSON.stringify(d)}::jsonb, name = ${d.name || g.name}, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
+      if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' || scoresMigrated) {
+        const saved = await saveNormalizedRecords(sql, gid, g.v, d);
         if (!saved.length) continue;
       }
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
-      if (migratedChatRows.length) for (const oldId of migratedChatRows) await sql`delete from hg2_img where gid = ${gid} and id = ${oldId}`;
-      if (b.type === 'chat_media_migrate') return res.json({ done: true, migrated: migratedChatCount });
-      const messages = chatOf(d), readAt = Number(d.chatReads?.['u:' + name.toLowerCase()] || 0);
+            const messages = chatOf(d), readAt = Number(d.chatReads?.['u:' + name.toLowerCase()] || 0);
       const chatUnread = messages.filter(p => p.n !== name && (Number(p.at) || Date.parse(p.at) || 0) > readAt).length;
       const chatRevision = Number(d.chatRevision) || 0;
       if (b.type === 'chat_poll') {
@@ -384,7 +344,7 @@ export default async function handler(req, res) {
           ...(unchanged ? {} : { chat: messages.map(({ senderId, groupId, ...message }) => message) }),
           alerts: d.alerts?.['u:' + name.toLowerCase()] || [] });
       }
-      return res.json({ me: name, host, isOwner: g.owner === me.sub, groupRevision: Number(g.v) + (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' || scoresMigrated ? 1 : 0), group: g.name, events: view(d, name, host, me.sub), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
+      return res.json({ me: name, host, isOwner: g.owner === me.sub, groupRevision: Number(g.v) + (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' || scoresMigrated ? 1 : 0), group: g.name, events: view(d, name, host, me.sub), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
         chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (() => {
           if (g.invite_code_secret) {
             try { return unseal(g.invite_code_secret).code; }

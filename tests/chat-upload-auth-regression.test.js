@@ -6,6 +6,7 @@ import { seal, unseal, InvalidSealedValueError } from '../api/_seal-v2.js';
 
 const pages = readFileSync(new URL('../pages.js', import.meta.url), 'utf8');
 const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+const chatMedia = readFileSync(new URL('../api/chat-media-v2.js', import.meta.url), 'utf8');
 const auth = readFileSync(new URL('../api/auth-v2.js', import.meta.url), 'utf8');
 
 test('sealed values round-trip and reject missing, malformed, tampered and non-object payloads', () => {
@@ -58,31 +59,12 @@ test('event lookup diagnostics expose only an allowlisted request type and id pr
 });
 
 
-test('chat upload verification survives one forced optimistic-concurrency conflict', () => {
-  const declaration = 'let verifiedChatUpload = false;';
-  const retryLoop = 'for (let attempt = 0; attempt < 5; attempt++) {';
-  const declarationAt = api.indexOf(declaration);
-  const retryAt = api.indexOf(retryLoop);
-  assert.ok(declarationAt >= 0 && declarationAt < retryAt, 'verification state is request-scoped, outside the retry loop');
-  assert.equal(api.indexOf(declaration, retryAt), -1, 'verification state is not recreated on retry');
-
-  const guardAt = api.indexOf("if (b.type === 'chat_send' && b.attachment?.id && !verifiedChatUpload)");
-  assert.ok(guardAt > retryAt, 'the chat-send guard uses the retained verification state');
-  const guardEnd = api.indexOf('\n', guardAt);
-  const guard = api.slice(guardAt, guardEnd);
-  const context = { no: () => false };
-  const retrySource = `function retryAfterConflict() {
-    ${declaration}
-    verifiedChatUpload = true; // chat_media_finish verified the Drive file
-    let attempts = 0;
-    for (let attempt = 0; attempt < 5; attempt++) {
-      if (attempts++ === 0) continue; // force the first optimistic update to conflict
-      const b = { type: 'chat_send', attachment: { id: 'verified-drive-file' } };
-      ${guard}
-      return true;
-    }
-    return false;
-  }
-  retryAfterConflict();`;
-  assert.equal(vm.runInNewContext(retrySource, context), true, 'the retry accepts the already verified attachment instead of returning 403');
+test('chat upload verification and message persistence are isolated in the dedicated endpoint', () => {
+  assert.match(chatMedia, /b\.type === 'chat_media_finish'/);
+  assert.match(chatMedia, /verifyChatUpload\(fileId\)/);
+  assert.match(chatMedia, /apply\(d, message, name, host, me\.sub, gid, member\.member_id\)/);
+  assert.match(chatMedia, /saveNormalizedRecords\(sql, gid, group\.v, d\)/);
+  assert.match(chatMedia, /if \(!saved\.length\) return no\(409/);
+  assert.match(api, /b\.type === 'chat_send' && b\.attachment\?\.id/);
+  assert.doesNotMatch(api, /verifiedChatUpload/);
 });

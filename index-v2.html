@@ -98,7 +98,8 @@ const remindBtn=e=>e.when?`<button class="btn light small" data-action="remind" 
 function soon(){return data.events.filter(e=>{const d=new Date(e.when)-Date.now();return d>0&&d<3*864e5&&!['cancelled','completed'].includes(e.status)}).map(e=>`<section class="panel">⏰ Coming up: <strong>${esc(e.title)}</strong>, ${dateParts(e.when).full}</section>`).join('')}
 function addReminder(e){const t=e.when.replace(/[-:]/g,'')+'00',ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:hangout','BEGIN:VEVENT','UID:'+e.id,'DTSTAMP:'+t,'DTSTART:'+t,'SUMMARY:'+e.title,'LOCATION:'+e.venue,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Tomorrow','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'),l=document.createElement('a');l.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));l.download='hangout.ics';l.click()}
 let driveLinks={};
-const api=body=>fetch('/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth})}).then(r=>r.json());
+const CHAT_MEDIA_TYPES=new Set(['chat_media_chunk','chat_media_upload_chunk','chat_media_start','chat_media_finish','chat_media_migrate']);
+const api=body=>fetch(CHAT_MEDIA_TYPES.has(body.type)?'/api/chat-media-v2':'/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth})}).then(r=>r.json());
 function announcements(){return `<section class="panel"><h3>Announcements</h3>${(data.announcements||[]).map(x=>line(`<div><strong>${esc(x.text)}</strong><small>${esc(x.n)}, ${x.at}</small></div>`,data.host?btn('unannounce','','Remove',`data-ref="${x.id}"`):'')).join('')||'<p class="muted">No announcements yet.</p>'}${data.host?form('announce','',input('label','New announcement'),'Post'):''}</section>`}
 const pics={};let loadingPics=false;
 const photosOf=e=>(e.photos||[]).filter(p=>p.kind==='Photo');
