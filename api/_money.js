@@ -10,7 +10,7 @@ function audit(record, action, by, at, details = {}) {
   (record.audit ??= []).push({ id: randomUUID(), action, by, at, ...details });
 }
 
-export function money(e, b, me, eventHost) {
+export function money(e, b, me, eventHost, memberId = '') {
   const needHost = () => eventHost || fail('Only hosts or this event’s host can do that.');
   const find = list => list.find(x => x.id === b.ref) || fail('That record no longer exists.');
   const stamp = () => new Date().toISOString();
@@ -54,7 +54,7 @@ export function money(e, b, me, eventHost) {
       const amt = amount(b.amt, 'amount') || fail('Enter the amount you paid.'), txn = str(b.txn, 60), receipt = b.receipt || '';
       if (method !== 'Cash' && !txn && !receipt) fail('Add a transaction reference or a receipt image.');
       const at = stamp();
-      const p = { id: randomUUID(), n: me, amt, method, txn, receipt, drive: !!b.drive, at, ok: false, status: 'Pending Confirmation',
+      const p = { id: randomUUID(), n: me, memberId: memberId || null, amt, method, txn, receipt, drive: !!b.drive, at, ok: false, status: 'Pending Confirmation',
         history: [{ by: me, at, to: 'Pending Confirmation' }], audit: [] };
       audit(p, 'submitted', me, at, { amount: amt, method, transactionReference: txn, receiptRef: receipt || null });
       e.pays.push(p);

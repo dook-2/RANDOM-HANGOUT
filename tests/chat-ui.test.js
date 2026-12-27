@@ -7,6 +7,7 @@ const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
 const ui = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
 const v2 = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
 const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+const chatMedia = readFileSync(new URL('../api/chat-media-v2.js', import.meta.url), 'utf8');
 
 test('group chat renders a messenger-style conversation header and member count', () => {
   assert.match(pages, /chat-header/);
@@ -127,11 +128,11 @@ test('group chat mobile layout includes safe-area-aware composer and compact nar
 
 test('chat API persists attachment metadata and calculates unread messages', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
-  assert.match(api, /b\.type === 'chat_media_finish'/);
-  assert.match(api, /verifiedChatUpload/);
+  assert.match(chatMedia, /b\.type === 'chat_media_finish'/);
+  assert.match(chatMedia, /verifyChatUpload\(fileId\)/);
   assert.match(api, /chatUnread/);
   assert.match(api, /chatPinned: d\.chatPinned/);
-  assert.match(api, /chatAttachment/);
+  assert.match(chatMedia, /chatOf\(d\)\.find\(message => message\.attachment\?\.id === b\.ref\)/);
 });
 
 
@@ -150,8 +151,8 @@ test('chat search and attachment retrieval are wired to group-scoped API actions
   assert.match(drive, /contentRange: response\.headers\.get\('Content-Range'\)/);
   assert.match(drive, /status: response\.status/);
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
-  assert.match(api, /range\.status !== 206/);
-  assert.match(api, /range\.bytes\.length !== length/);
+  assert.match(chatMedia, /range\.status !== 206/);
+  assert.match(chatMedia, /range\.bytes\.length !== length/);
   assert.match(pages, /loadChatImageData\(id\)/);
   assert.match(pages, /api\(\{ type: 'chat_seen' \}\)/);
   assert.match(pages, /request\(\{ type: 'chat_react'/);
@@ -195,11 +196,11 @@ test('chat search is inside expandable chat settings rather than the header', ()
 });
 
 test('Drive attachments are group-scoped, capped at 10 MB and migrated only after verification', () => {
-  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const api = chatMedia;
   const auth = readFileSync(new URL('../api/auth-v2.js', import.meta.url), 'utf8');
   assert.match(api, /size > 10 \* 1024 \* 1024/);
-  assert.match(api, /meta\.parents\?\.includes\(config\.folders\.chatMedia\)/);
-  assert.match(api, /if \(!m\) return no\(403/);
+  assert.match(api, /meta\.parents\?\.includes\(config\.folders\?\.chatMedia\)/);
+  assert.match(api, /if \(!member\) return no\(403/);
   assert.match(api, /verifyChatUpload/);
   assert.match(api, /verified\.mimeType !== match\[1\]/);
   assert.ok(api.includes('delete from hg2_img where gid = ${gid} and id = ${oldId}'));
@@ -372,9 +373,9 @@ test('chat composer includes a categorized native emoji picker with cursor-aware
 
 test('chat media upload start bypasses event-scoped mutations', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
-  assert.match(api, /b\.type !== 'chat_media_start'/);
-  assert.match(api, /if \(b\.type === 'chat_media_start'\)/);
-  assert.match(api, /if \(b\.type === 'chat_media_finish'\)/);
+  assert.match(api, /startsWith\('chat_media_'\)/);
+  assert.match(chatMedia, /if \(b\.type === 'chat_media_start'\)/);
+  assert.match(chatMedia, /if \(b\.type === 'chat_media_finish'\)/);
 });
 
 test('HEIC conversion decodes the JPEG data URL locally without a fetch round-trip', () => {
@@ -385,10 +386,10 @@ test('HEIC conversion decodes the JPEG data URL locally without a fetch round-tr
 });
 
 test('Drive resumable session creation forwards only the already validated app Origin', () => {
-  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const api = chatMedia;
   const drive = readFileSync(new URL('../api/_google-v2.js', import.meta.url), 'utf8');
-  assert.match(api, /isAllowedAppOrigin\(req\.headers\.origin,[^\n]+\)[^\n]*\n  const appOrigin = new URL\(req\.headers\.origin\)\.origin/);
-  assert.match(api, /startChatUpload\(g\.name, fileName, mime, size, appOrigin\)/);
+  assert.match(api, /isAllowedAppOrigin\(req\.headers\.origin,[\s\S]*?\)\) \{/);
+  assert.match(api, /startChatUpload\(group\.name, fileName, mime, size, new URL\(req\.headers\.origin\)\.origin\)/);
   assert.match(drive, /async startChatUpload\(groupName, fileName, mime, size, appOrigin\)/);
   assert.match(drive, /Origin: appOrigin/);
 });
@@ -440,13 +441,13 @@ test('chat image uploads use bounded same-origin chunks instead of browser-to-Dr
   assert.match(drive, /target\.hostname !== 'www\.googleapis\.com'/);
   assert.match(drive, /Content-Range/);
   assert.match(drive, /response\.status === 308/);
-  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const api = chatMedia;
   assert.match(api, /b\.type === 'chat_media_upload_chunk'/);
   assert.match(api, /uploadChatChunk\(uploadSession\.uploadUrl/);
 });
 
 test('chat upload session tokens are sealed and bound to the authenticated member and group', () => {
-  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const api = chatMedia;
   assert.match(api, /seal\(\{ uploadUrl: upload\.uploadUrl, gid, sub: me\.sub, size, mime, exp:/);
   assert.match(api, /unseal\(str\(b\.uploadToken, 4096\)\)/);
   assert.match(api, /uploadSession\.gid !== gid \|\| uploadSession\.sub !== me\.sub/);
@@ -459,7 +460,7 @@ test('chat images hide the visible filename while retaining attachment metadata 
   assert.match(pages, /data-chat-attachment=.*aria-label="Open image \$\{esc\(p\.attachment\.name \|\| 'attachment'\)\}"/);
   assert.match(pages, /alt="\$\{esc\(p\.attachment\.name \|\| 'Chat image'\)\}"/);
   assert.doesNotMatch(pages, /<span>\$\{esc\(p\.attachment\.name/);
-  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const api = chatMedia;
   assert.match(api, /name: str\(b\.name/);
 });
 
@@ -501,9 +502,10 @@ test('failed chat thumbnails show an in-button retry label and a tap retries hyd
 
 test('chat media migration is persisted without entering event-scoped apply dispatch', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
-  assert.ok(api.includes("b.type !== 'chat_media_migrate'"));
-  assert.ok(api.includes("if (b.type === 'chat_media_migrate')"));
-  assert.ok(api.includes("if (b.type === 'chat_media_migrate') return res.json"));
+  assert.ok(api.includes("startsWith('chat_media_')"));
+  assert.ok(chatMedia.includes("if (b.type === 'chat_media_migrate')"));
+  assert.ok(chatMedia.includes('saveNormalizedRecords(sql, gid, group.v, d)'));
+  assert.ok(chatMedia.includes('delete from hg2_img where gid = ${gid} and id = ${oldId}'));
   assert.ok(api.includes('Event lookup failed:'));
   assert.ok(api.includes('requestType, idSent:'));
 });
