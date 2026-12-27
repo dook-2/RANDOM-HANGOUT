@@ -12,7 +12,7 @@ test('group chat renders a messenger-style conversation header and member count'
   assert.match(pages, /chat-header/);
   assert.match(pages, /groupName\(\)/);
   assert.match(pages, /members\.length/);
-  assert.match(pages, /data-page="members"/);
+  assert.match(pages, /class="chat-header-open" data-action="page" data-page="chat-info"/);
 });
 
 test('group chat renders day separators, sender identity, and grouped message bubbles', () => {
