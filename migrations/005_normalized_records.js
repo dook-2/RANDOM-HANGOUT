@@ -28,12 +28,12 @@ export async function up(sql) {
   await sql`insert into hg2_member_identities (gid, sub, member_id)
     select gid, sub, member_id from hg2_members
     on conflict (gid, sub) do nothing`;
-  await sql`do $ begin
+  await sql`do $$ begin
     if not exists (select 1 from pg_constraint where conrelid = 'hg2_members'::regclass and conname = 'hg2_members_identity_fk') then
       alter table hg2_members add constraint hg2_members_identity_fk
         foreign key (gid, sub) references hg2_member_identities(gid, sub) on delete cascade;
     end if;
-  end $`;
+  end $$`;
   await sql`insert into hg2_member_identities (gid, sub)
     select g.id, refs.sub
     from hg2_groups g
