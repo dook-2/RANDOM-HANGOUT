@@ -48,6 +48,42 @@ export default async function handler(req, res) {
     }
     const useDrive = async () => store ||= await drive(config);
 
+    if (b.type === 'event_media_read_chunk') {
+      const ref = str(b.ref, 200), kind = b.kind === 'File' ? 'File' : 'Photo';
+      const event = d.events.find(item => (kind === 'File' ? item.files || [] : item.photos || []).some(media => media.id === ref));
+      const media = event && (kind === 'File' ? event.files || [] : event.photos || []).find(item => item.id === ref);
+      if (!event || !media) return no(404, 'Event media not found.');
+      const offset = Number(b.offset), length = Number(b.length);
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset % MEDIA_CHUNK !== 0 ||
+          !Number.isSafeInteger(length) || length < 1 || length > MEDIA_CHUNK) return no(400, 'Invalid event media range.');
+      let bytes, total, mime = kind === 'Photo' ? 'image/jpeg' : str(media.mime, 100) || 'application/octet-stream';
+      if (media.drive) {
+        if (!config) return no(409, 'Reconnect Google Drive to retrieve this event media.');
+        const helper = await useDrive(), meta = await helper.verifyEventUpload(ref, event, kind);
+        if (!meta) return no(404, 'The event media could not be verified in its Drive folder.');
+        total = Number(meta.size); mime = meta.mimeType || mime;
+        const expected = Math.min(length, total - offset);
+        if (!Number.isSafeInteger(total) || total < 1 || offset >= total || expected !== length) return no(416, 'The requested event media range is outside the file.');
+        const range = await helper.rawRange(ref, offset, offset + length - 1);
+        if (range.status !== 206 || range.contentRange !== `bytes ${offset}-${offset + length - 1}/${total}` || range.bytes.length !== length) {
+          return no(502, 'Google Drive returned an incomplete event media range. Retry the download.');
+        }
+        bytes = range.bytes;
+      } else {
+        const [row] = await sql`select data from hg2_img where gid=${gid} and id=${ref}`;
+        if (!row?.data) return no(404, 'Event media data not found.');
+        const encoded = kind === 'Photo' ? /^data:image\\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(row.data)?.[1] : row.data;
+        if (!encoded) return no(400, 'Stored event media has an invalid format.');
+        const all = Buffer.from(encoded, 'base64');
+        if (!all.length || all.toString('base64') !== encoded) return no(400, 'Stored event media failed its integrity check.');
+        total = all.length;
+        const expected = Math.min(length, total - offset);
+        if (offset >= total || expected !== length) return no(416, 'The requested event media range is outside the file.');
+        bytes = all.subarray(offset, offset + length);
+      }
+      return res.json({ chunk: bytes.toString('base64'), offset, size: total, mimeType: mime, nextOffset: offset + bytes.length });
+    }
+
     if (b.type === 'event_media_start') {
       const event = d.events.find(item => item.id === str(b.id, 100));
       const kind = b.kind === 'Photo' ? 'Photo' : b.kind === 'File' ? 'File' : '';
