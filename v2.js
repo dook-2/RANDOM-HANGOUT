@@ -132,10 +132,7 @@ request = async payload => {
     $('#msg').textContent = 'The shared event is not available in this group.';
     return;
   }
-  const result = await post({ type: 'rsvp', gid: pending.gid, id: pending.eventId, status: pending.status || 'going' });
-  try { sessionStorage.removeItem('rh2-rsvp'); } catch {}
-  if (result.error) { $('#msg').textContent = result.error; return; }
-  data = result;
+  window.rhPendingRSVP = pending;
   activeEvent = pending.eventId;
   section = 'overview';
   render();
