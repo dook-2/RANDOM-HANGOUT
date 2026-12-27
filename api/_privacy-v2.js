@@ -31,7 +31,7 @@ export function renameMemberReferences(value, oldName, newName) {
   const oldKey = 'u:' + oldName.toLowerCase(), newKey = 'u:' + newName.toLowerCase();
   const visit = (node, key = '', parent = '') => {
     if (typeof node === 'string') return (MEMBER_NAME_KEYS.has(key) || MEMBER_ARRAY_KEYS.has(parent) || parent === 'reactions') && node === oldName ? newName : node;
-    if (Array.isArray(node)) return node.map(item => visit(item, '', key));
+    if (Array.isArray(node)) return node.map(item => visit(item, '', parent === 'reactions' ? 'reactions' : key));
     if (!node || typeof node !== 'object') return node;
     const out = {};
     for (const [childKey, child] of Object.entries(node)) {
