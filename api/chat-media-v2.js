@@ -22,6 +22,10 @@ export default async function handler(req, res) {
   try {
     const b = req.body || {}, gid = str(b.gid, 100), sql = neon(process.env.DATABASE_URL);
     if (!gid) return no(400, 'Choose a group first.');
+    const [activeSession] = await sql`select 1 from hg2_sessions where sid = ${me.sid || ''} and sub = ${me.sub} and revoked_at is null and expires_at > now()`;
+    if (!activeSession) return no(401, 'Your session has expired. Sign in again.');
+    const [member] = await sql`select name, role, member_id from hg2_members where gid = ${gid} and sub = ${me.sub}`;
+    if (!member) return no(403, 'You are not in that group.');
     await sql`create table if not exists hg2_media_uploads (
       id text primary key, gid text not null, sub text not null, event_id text not null,
       kind text not null, name text not null, mime text not null, size bigint not null,
@@ -30,10 +34,6 @@ export default async function handler(req, res) {
     )`;
     await sql`alter table hg2_media_uploads add column if not exists drive_file_id text`;
     await sql`alter table hg2_media_uploads add column if not exists upload_url text`;
-    const [activeSession] = await sql`select 1 from hg2_sessions where sid = ${me.sid || ''} and sub = ${me.sub} and revoked_at is null and expires_at > now()`;
-    if (!activeSession) return no(401, 'Your session has expired. Sign in again.');
-    const [member] = await sql`select name, role, member_id from hg2_members where gid = ${gid} and sub = ${me.sub}`;
-    if (!member) return no(403, 'You are not in that group.');
     const [group] = await sql`select name, data, v, drive from hg2_groups where id = ${gid}`;
     if (!group) return no(404, 'Group not found.');
     const d = await loadNormalizedRecords(sql, gid, group.data);
