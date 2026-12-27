@@ -62,10 +62,10 @@ export default async function handler(req, res) {
         const helper = await useDrive(), meta = await helper.verifyEventUpload(ref, event, kind);
         if (!meta) return no(404, 'The event media could not be verified in its Drive folder.');
         total = Number(meta.size); mime = meta.mimeType || mime;
-        const expected = Math.min(length, total - offset);
-        if (!Number.isSafeInteger(total) || total < 1 || offset >= total || expected !== length) return no(416, 'The requested event media range is outside the file.');
-        const range = await helper.rawRange(ref, offset, offset + length - 1);
-        if (range.status !== 206 || range.contentRange !== `bytes ${offset}-${offset + length - 1}/${total}` || range.bytes.length !== length) {
+        const actualLength = Math.min(length, total - offset);
+        if (!Number.isSafeInteger(total) || total < 1 || offset >= total || actualLength < 1) return no(416, 'The requested event media range is outside the file.');
+        const range = await helper.rawRange(ref, offset, offset + actualLength - 1);
+        if (range.status !== 206 || range.contentRange !== `bytes ${offset}-${offset + actualLength - 1}/${total}` || range.bytes.length !== actualLength) {
           return no(502, 'Google Drive returned an incomplete event media range. Retry the download.');
         }
         bytes = range.bytes;
@@ -77,9 +77,9 @@ export default async function handler(req, res) {
         const all = Buffer.from(encoded, 'base64');
         if (!all.length || all.toString('base64') !== encoded) return no(400, 'Stored event media failed its integrity check.');
         total = all.length;
-        const expected = Math.min(length, total - offset);
-        if (offset >= total || expected !== length) return no(416, 'The requested event media range is outside the file.');
-        bytes = all.subarray(offset, offset + length);
+        const actualLength = Math.min(length, total - offset);
+        if (offset >= total || actualLength < 1) return no(416, 'The requested event media range is outside the file.');
+        bytes = all.subarray(offset, offset + actualLength);
       }
       return res.json({ chunk: bytes.toString('base64'), offset, size: total, mimeType: mime, nextOffset: offset + bytes.length });
     }
