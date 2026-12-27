@@ -82,6 +82,20 @@ export async function drive(config) {
       const body = `--x\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ name: fileName, parents: [target] })}\r\n--x\r\nContent-Type: ${mime}\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64}\r\n--x--`;
       return (await (await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,parents', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=x' }, body })).json());
     },
+    async startEventUpload(groupName, event, kind, fileName, mime, size, appOrigin) {
+      const top = { Receipt: 'Receipts', File: 'Files' }[kind] || 'Gallery';
+      const root = await folder('root', `The Random Hangout - ${groupName}`);
+      const master = await folder(top, top, root);
+      const target = await folder(`${top}:${event.id}`, `${event.title} [${event.id.slice(0, 8)}]`, master);
+      const response = await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,parents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size), Origin: appOrigin },
+        body: JSON.stringify({ name: fileName, parents: [target] })
+      });
+      const uploadUrl = response.headers.get('Location');
+      if (!uploadUrl) throw new Error('Google Drive did not create an event media upload session.');
+      return { uploadUrl };
+    },
     async verifyChatUpload(id) { return (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=id,name,mimeType,size,parents`)).json(); },
     async verifyEventUpload(id, event, kind) {
       const top = { Receipt: 'Receipts', File: 'Files' }[kind] || 'Gallery';
@@ -89,6 +103,41 @@ export async function drive(config) {
       if (!parent) return null;
       const meta = await this.verifyChatUpload(id);
       return meta?.parents?.includes(parent) ? meta : null;
+    },
+    async uploadEventChunk(uploadUrl, base64, mime, offset, total) {
+      let target;
+      try { target = new URL(uploadUrl); } catch { throw new Error('Invalid Google Drive event upload session.'); }
+      if (target.protocol !== 'https:' || target.hostname !== 'www.googleapis.com' ||
+          !target.pathname.startsWith('/upload/drive/v3/files') || !target.searchParams.has('upload_id')) {
+        throw new Error('Invalid Google Drive event upload session.');
+      }
+      if (!Number.isSafeInteger(total) || total < 1 || total > 10 * 1024 * 1024 ||
+          !Number.isSafeInteger(offset) || offset < 0 || offset % (768 * 1024) !== 0 ||
+          !/^[\\w.+-]+\\/[\\w.+-]+$/.test(mime)) throw new Error('Invalid event media chunk metadata.');
+      if (typeof base64 !== 'string' || base64.length > 1100000 ||
+          !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)) {
+        throw new Error('Invalid event media chunk data.');
+      }
+      const bytes = Buffer.from(base64, 'base64');
+      if (!bytes.length || bytes.toString('base64') !== base64 || bytes.length > 768 * 1024 ||
+          offset + bytes.length > total || (offset + bytes.length < total && bytes.length !== 768 * 1024)) {
+        throw new Error('Invalid event media chunk size.');
+      }
+      const end = offset + bytes.length, finalChunk = end === total;
+      const response = await fetch(target, { method: 'PUT',
+        headers: { 'Content-Type': mime, 'Content-Range': `bytes ${offset}-${end - 1}/${total}` }, body: bytes });
+      if (response.status === 308) {
+        const range = /^bytes=0-(\\d+)$/.exec(response.headers.get('Range') || '');
+        if (finalChunk || !range || Number(range[1]) !== end - 1) throw new Error('Google Drive did not confirm the event media chunk.');
+        return { complete: false, nextOffset: end };
+      }
+      if (response.status === 200 || response.status === 201) {
+        if (!finalChunk) throw new Error('Google Drive completed the event media upload before all chunks arrived.');
+        const file = await response.json();
+        if (!file?.id) throw new Error('Google Drive did not return the uploaded event media ID.');
+        return { complete: true, nextOffset: end, file };
+      }
+      throw new Error(`Google Drive rejected the event media chunk (HTTP ${response.status}).`);
     },
     async upload(groupName, event, kind, base64, fileName, mime = 'image/jpeg') {
       const top = { Receipt: 'Receipts', File: 'Files' }[kind] || 'Gallery';
