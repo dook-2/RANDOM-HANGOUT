@@ -177,3 +177,44 @@ html body .panelhead > :is(button,.btn,a,[data-action]) {margin-left:auto}
   html body .line > :last-child {align-self:flex-start;margin-left:auto}
   html body .top-actions {justify-content:flex-end}
 }
+
+
+/* Prefer compact side-by-side actions over stacking on narrow screens. */
+html body :is(.actions,.formactions,.top-actions,.poll-host-actions,.poll-finalize-form,
+  .rsvp-invite-prompt .actions) {
+  display:flex;
+  flex-wrap:nowrap!important;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px;
+  min-width:0;
+}
+html body :is(.actions,.formactions,.top-actions,.poll-host-actions,.poll-finalize-form,
+  .rsvp-invite-prompt .actions) > :is(button,.btn,a,[data-action]) {
+  flex:0 1 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:100%;
+  padding-inline:clamp(7px,1.8vw,12px);
+  font-size:clamp(11px,2.7vw,14px);
+  line-height:1.2;
+  white-space:nowrap!important;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+html body .formactions .btn {min-height:36px}
+html body .actions .btn {min-height:36px}
+@media(max-width:560px){
+  html body :is(.actions,.formactions,.top-actions,.poll-host-actions,.poll-finalize-form,
+    .rsvp-invite-prompt .actions) {gap:5px;align-items:center}
+  html body :is(.actions,.formactions,.top-actions,.poll-host-actions,.poll-finalize-form,
+    .rsvp-invite-prompt .actions) > :is(button,.btn,a,[data-action]) {
+    padding-inline:7px;
+    font-size:12px;
+    min-height:34px;
+  }
+  html body .task-edit-actions {grid-template-columns:minmax(0,1fr) auto!important}
+  html body .task-edit-actions .formactions {display:flex;flex-wrap:nowrap!important;width:auto}
+  html body .task-edit-actions .formactions .btn,
+  html body .task-edit-delete .btn {width:auto;min-height:36px}
+}
