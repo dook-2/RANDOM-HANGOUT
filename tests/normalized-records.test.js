@@ -55,6 +55,11 @@ test('chat media endpoint retains session, group membership, origin and Drive ve
   assert.match(app, /startsWith\('chat_media_'\)/);
 });
 
+test('normalized migration uses valid PostgreSQL dollar quoting for its membership constraint', () => {
+  assert.match(migration, /do \\$\\$ begin[\\s\\S]*?end \\$\\$/);
+  assert.doesNotMatch(migration, /do \\$ begin/);
+});
+
 test('normalized migration is additive and preserves the legacy JSON mirror', () => {
   assert.match(migration, /on conflict \(gid, event_id\) do nothing/);
   assert.match(migration, /on conflict \(gid, message_id\) do nothing/);
