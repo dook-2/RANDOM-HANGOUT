@@ -1,6 +1,19 @@
 const post = body => fetch('/api/app-v2', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, ...await r.json() }));
-const enter = gid => { auth = { gid }; try { localStorage.setItem('rh2', JSON.stringify(auth)); } catch {} data = null; request({ type: 'load' }); };
-if (location.hash.startsWith('#join=')) try { sessionStorage.setItem('rh2-join', decodeURIComponent(location.hash.slice(6))); } catch {}
+const readPendingRSVP = () => { try { return JSON.parse(sessionStorage.getItem('rh2-rsvp') || 'null'); } catch { return null; } };
+const savePendingRSVP = value => { try { sessionStorage.setItem('rh2-rsvp', JSON.stringify(value)); } catch {} };
+const enter = gid => {
+  auth = { gid };
+  const pending = readPendingRSVP();
+  if (pending && !pending.gid) savePendingRSVP({ ...pending, gid });
+  try { localStorage.setItem('rh2', JSON.stringify(auth)); } catch {}
+  data = null; request({ type: 'load' });
+};
+try {
+  const fragment = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const code = fragment.get('join'), eventId = fragment.get('event'), rsvp = fragment.get('rsvp');
+  if (code) sessionStorage.setItem('rh2-join', code);
+  if (code && eventId && rsvp === 'going') savePendingRSVP({ eventId, status: 'going' });
+} catch {}
 
 login = async () => {
   const footer = document.querySelector('.footer'); if (footer) { footer.textContent = ''; footer.hidden = true; }
@@ -10,8 +23,20 @@ login = async () => {
   let code = '';
   try { code = sessionStorage.getItem('rh2-join') || ''; } catch {}
   if (me.status === 401) return void ($('#app').innerHTML = `<div class="login welcome-login" style="max-width:820px"><div class="welcome-hero"><span class="welcome-kicker">🎲 YOUR GROUP, YOUR KIND OF FUN</span><h2>Plan hangouts without the group-chat chaos</h2><p>Bring everyone together to plan, contribute and make memories.</p></div><div class="field invite-prefill-field"><label for="rh-invite-before-signin">Invitation code <span class="muted">(optional)</span></label><input id="rh-invite-before-signin" type="text" maxlength="64" autocomplete="off" placeholder="bowling-chess-darts-47" value="${esc(code)}"><small>Got a code? Enter it here, or open your invitation link and we’ll fill it in.</small></div><p><a class="btn primary google-signin" href="/api/auth-v2?go=login" data-google-login>Continue with Google</a></p><div class="welcome-features"><div class="panel"><h3>🗓️ Plan</h3><p>RSVPs, tasks and who brings what.</p></div><div class="panel"><h3>💸 Split</h3><p>Contributions, receipts and expenses.</p></div><div class="panel"><h3>🎉 Play</h3><p>Record winners and climb the leaderboard.</p></div></div><p class="muted">Create a group or join friends after signing in.</p><p><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div>`);
+  const pendingRSVP = readPendingRSVP();
+  if (code && pendingRSVP && me.status === 200) {
+    const resolved = await post({ type: 'invite_check', label: code });
+    if (resolved.gid && resolved.member) {
+      savePendingRSVP({ ...pendingRSVP, gid: resolved.gid });
+      try { sessionStorage.removeItem('rh2-join'); } catch {}
+      enter(resolved.gid);
+      return;
+    }
+    if (resolved.gid && !resolved.member) savePendingRSVP({ ...pendingRSVP, gid: resolved.gid });
+    if (resolved.error) $('#msg').textContent = resolved.error;
+  }
   if (me.error) return box(`<p>${esc(me.error)}</p>`);
-  box(`<h2>Welcome back</h2><h3>My groups</h3>${me.groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
+  box(`<h2>Welcome back</h2><h3>My groups</h3>${pendingRSVP?.gid ? '<p class="muted">Join the group linked to this event to RSVP.</p>' : me.groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
   <form data-group-form="join"><div class="field"><label for="join-invite-code">Invitation code or link</label><input id="join-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="bowling-chess-darts-47" value="${esc(code)}" required></div>${input('username', 'Your username in this group')}<button class="btn primary">Join group</button></form>
   <form data-group-form="create">${input('label', 'New group name')}${input('username', 'Your username in this group')}<button class="btn light">Create group</button></form>
   <p><a href="/api/auth-v2?go=logout">Sign out of Google</a></p>`);
@@ -25,7 +50,11 @@ document.addEventListener('submit', async ev => {
   const out = await post({ type, ...Object.fromEntries(new FormData(ev.target)) });
   if (!out.gid) return void ($('#msg').textContent = out.error);
   try { sessionStorage.removeItem('rh2-join'); } catch {}
-  if (type === 'join') history.replaceState(null, '', location.pathname + location.search);
+  if (type === 'join') {
+    const pending = readPendingRSVP();
+    if (pending) savePendingRSVP({ ...pending, gid: out.gid });
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   enter(out.gid);
 }, true);
 
@@ -42,6 +71,12 @@ document.addEventListener('click', async ev => {
     if (kind === 'drive') return void (location.href = '/api/auth-v2?go=drive&g=' + encodeURIComponent(auth.gid));
     if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/homepage#join=' + encodeURIComponent(data.invite)).then(() => b.textContent = 'Copied');
     if (kind === 'copycode') return navigator.clipboard.writeText(data.invite || '').then(() => b.textContent = 'Copied');
+    if (kind === 'whatsapp') {
+      const link = location.origin + '/homepage#join=' + encodeURIComponent(data.invite || '');
+      const message = 'Join our Random Hangout group: ' + link;
+      window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
+      return;
+    }
     const target = document.querySelector('#member-management-target')?.value || b.dataset.ref || '';
     if (['cohost_add', 'cohost_remove', 'transfer', 'remove'].includes(kind) && !target) { $('#msg').textContent = 'Choose a group member first.'; return; }
     if (kind === 'transfer' && !confirm('Transfer group ownership to ' + target + '? They will become the group owner. This cannot be undone.')) return;
@@ -76,7 +111,7 @@ membersPage = () => {
 
 const oldGroupSettings = groupSettingsPage;
 groupSettingsPage = () => {
-  const invitePanel = data.host ? `<section class="panel invite-management"><h3>Invitations</h3><p class="sub">Share a code or link. Previous invitations continue working until they expire.</p><div class="invite-code-display"><span>GROUP INVITATION CODE</span><strong>${esc(data.invite || 'Unavailable')}</strong><small>${data.inviteExpires ? 'Expires ' + new Date(data.inviteExpires).toLocaleDateString() : 'Invite expiry applies'}</small></div><div class="formactions"><button class="btn light small" data-manage="copycode">Copy code</button><button class="btn light small" data-manage="copy">Copy invite link</button><button class="btn light small" data-manage="newlink">Regenerate code</button></div></section><section class="panel"><h3>Google Drive</h3><p class="sub">Chat attachments are stored in this group’s Chat Media folder in the connected Drive.</p><button class="btn light small" data-manage="drive">${data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive'}</button></section>` : '';
+  const invitePanel = data.host ? `<section class="panel invite-management"><h3>Invitations</h3><p class="sub">Share a code or link. Previous invitations continue working until they expire.</p><div class="invite-code-display"><span>GROUP INVITATION CODE</span><strong>${esc(data.invite || 'Unavailable')}</strong><small>${data.inviteExpires ? 'Expires ' + new Date(data.inviteExpires).toLocaleDateString() : 'Invite expiry applies'}</small></div><div class="formactions"><button class="btn light small" data-manage="copycode">Copy code</button><button class="btn light small" data-manage="copy">Copy invite link</button><button class="btn light small" data-manage="whatsapp">Share on WhatsApp</button><button class="btn light small" data-manage="newlink">Regenerate code</button></div></section><section class="panel"><h3>Google Drive</h3><p class="sub">Chat attachments are stored in this group’s Chat Media folder in the connected Drive.</p><button class="btn light small" data-manage="drive">${data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive'}</button></section>` : '';
   const page = oldGroupSettings();
   const marker = '<section class="panel"><h3>Group membership</h3>';
   const at = page.indexOf(marker);
@@ -87,6 +122,22 @@ if (sessionStorage.getItem('rh2-join')) {
   auth = null; data = null;
   try { localStorage.removeItem('rh2'); } catch {}
 }
+const requestBeforeRSVP = request;
+request = async payload => {
+  await requestBeforeRSVP(payload);
+  if (payload.type !== 'load') return;
+  const pending = readPendingRSVP();
+  if (!pending || !pending.gid || pending.gid !== auth?.gid || !data) return;
+  if (!(data.events || []).some(event => event.id === pending.eventId)) {
+    try { sessionStorage.removeItem('rh2-rsvp'); } catch {}
+    $('#msg').textContent = 'The shared event is not available in this group.';
+    return;
+  }
+  window.rhPendingRSVP = pending;
+  activeEvent = pending.eventId;
+  section = 'overview';
+  render();
+};
 if (auth) request({ type: 'load' }); else login();
 
 document.addEventListener('input', ev => {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GAME_WORDS, generateInviteCode, normalizeInvite, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from '../api/_invite-v2.js';
+import { GAME_WORDS, generateInviteCode, normalizeInvite, extractInviteCode, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from '../api/_invite-v2.js';
 
 test('invite vocabulary contains at least 100 unique URL-safe game words', () => {
   assert.ok(new Set(GAME_WORDS).size >= 100);
@@ -47,7 +47,7 @@ test('API preserves unexpired replaced links and codes in a hashed history table
 test('API applies the tested server-side invite attempt limit before lookup', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
   assert.match(api, /inviteAttemptLimitReached\(rate\.attempts\)/);
-  assert.ok(api.indexOf('inviteAttemptLimitReached(rate.attempts)') < api.indexOf('select id from hg2_groups where expires > now()'));
+  assert.ok(api.indexOf('inviteAttemptLimitReached(rate.attempts)') < api.indexOf('select id, name from hg2_groups where expires > now()'));
 });
 
 
@@ -73,5 +73,22 @@ test('API applies the hashed network limiter before invitation lookup', () => {
   assert.match(api, /req\.headers\['x-vercel-forwarded-for'\]/);
   assert.match(api, /inviteIpAttemptLimitReached\(ipRate\.attempts\)/);
   assert.match(api, /delete from hg2_invite_ip_attempts where window_start < now\(\) - interval '1 day'/);
-  assert.ok(api.indexOf('inviteIpAttemptLimitReached(ipRate.attempts)') < api.indexOf('select id from hg2_groups where expires > now()'));
+  assert.ok(api.indexOf('inviteIpAttemptLimitReached(ipRate.attempts)') < api.indexOf('select id, name from hg2_groups where expires > now()'));
+});
+
+
+test('invite parser extracts only the group code from event RSVP links', () => {
+  const link = 'https://random-hangout.vercel.app/homepage#join=bowling-chess-darts-47&event=event-123&rsvp=going';
+  assert.equal(extractInviteCode(link), 'bowling-chess-darts-47');
+  assert.equal(normalizeInvite(link), 'bowling-chess-darts-47');
+});
+
+test('API resolves invitation membership before allowing event RSVP handoff', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const resolveAt = api.indexOf("if (b.type === 'invite_check' || b.type === 'join')");
+  const memberGateAt = api.indexOf('// Everything below needs membership of the chosen group.');
+  assert.ok(resolveAt > 0 && resolveAt < memberGateAt);
+  assert.match(api, /select 1 from hg2_members where gid = \$\{g\.id\} and sub = \$\{me\.sub\}/);
+  assert.match(api, /return res\.json\(\{ gid: g\.id, group: g\.name, member: !!membership \}\)/);
+  assert.match(api, /inviteIpAttemptLimitReached\(ipRate\.attempts\)/);
 });

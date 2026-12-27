@@ -119,7 +119,7 @@ function apply(d, b, me, host, senderId = '', groupId = '') {
   if (b.type === 'event') {
     const title = str(b.title) || 'Game night';
     d.events.push({ id: randomUUID(), title, hostSub: senderId, hostName: me, when: str(b.when), venue: str(b.venue),
-      fee: num(b.fee), cap: num(b.cap), rsvp: [], notes: str(b.notes, 400), status: 'planning', tasks: (b.template ? ['Confirm venue', 'Send invites', 'Plan food'] : []).map(label => ({ id: randomUUID(), label, assignee: '', due: '', done: false })), items: [], menu: [], pays: [], expenses: [], scores: [] });
+      payToNumber: str(b.payToNumber, 30), payToName: str(b.payToName, 80), fee: num(b.fee), cap: num(b.cap), rsvp: [], notes: str(b.notes, 400), status: 'planning', tasks: (b.template ? ['Confirm venue', 'Send invites', 'Plan food'] : []).map(label => ({ id: randomUUID(), label, assignee: '', due: '', done: false })), items: [], menu: [], pays: [], expenses: [], scores: [] });
     return;
   }
   const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');

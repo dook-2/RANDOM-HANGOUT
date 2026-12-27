@@ -94,3 +94,30 @@ test('anonymous poll results expose counts but never voter identities', () => {
   assert.equal(view.opts[1].count,1);
   assert.deepEqual(view.opts[1].votes,[]);
 });
+
+
+test('finalising a date poll sets the event date to the selected date-time', () => {
+  const e = { ...event(), when: '' };
+  extra({ events: [e] }, e, { type: 'poll', question: 'When should we meet?', pollType: 'date', options: '2027-01-02T18:00,2027-01-03T16:30' }, 'Host', true);
+  const p = e.polls[0];
+  extra({ events: [e] }, e, { type: 'poll_finalize', ref: p.id, opt: '1' }, 'Host', true);
+  assert.equal(e.when, '2027-01-03T16:30');
+  assert.equal(p.finalizedOption, 1);
+  assert.equal(p.closed, true);
+});
+
+test('date poll finalisation rejects non-date options and leaves the event date unchanged', () => {
+  const e = { ...event(), when: '2027-01-01T12:00' };
+  extra({ events: [e] }, e, { type: 'poll', question: 'Pick a day', pollType: 'date', options: 'Friday,Saturday' }, 'Host', true);
+  const p = e.polls[0];
+  assert.throws(() => extra({ events: [e] }, e, { type: 'poll_finalize', ref: p.id, opt: '0' }, 'Host', true), /valid date or date and time/);
+  assert.equal(e.when, '2027-01-01T12:00');
+  assert.equal(p.finalizedOption, null);
+});
+
+test('finalising a non-date poll does not alter the event date', () => {
+  const e = { ...event(), when: '2027-01-01T12:00' };
+  extra({ events: [e] }, e, { type: 'poll', question: 'Pick an activity', pollType: 'single', options: 'Beach,Park' }, 'Host', true);
+  extra({ events: [e] }, e, { type: 'poll_finalize', ref: e.polls[0].id, opt: '1' }, 'Host', true);
+  assert.equal(e.when, '2027-01-01T12:00');
+});

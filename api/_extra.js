@@ -43,6 +43,8 @@ export function extra(d, e, b, me, eventHost, senderId = '') {
       if (b.about) e.about = str(b.about, 400);
       if (b.map) e.map = str(b.map, 300);
       for (const k of ['fee', 'cap']) if (b[k] !== '' && b[k] != null) e[k] = num(b[k]);
+      if (b.payToNumber != null) e.payToNumber = str(b.payToNumber, 30);
+      if (b.payToName != null) e.payToName = str(b.payToName, 80);
       break;
     case 'copy':
       needHost();
@@ -97,6 +99,11 @@ export function extra(d, e, b, me, eventHost, senderId = '') {
       const p = e.polls.find(x => x.id === b.ref) || fail('Poll not found.');
       const option = Number(b.opt);
       if (!Number.isInteger(option) || option < 0 || option >= p.opts.length) fail('Choose a valid winning option.');
+      if (p.type === 'date') {
+        const selectedDate = p.opts[option]?.label;
+        if (!selectedDate || !Number.isFinite(Date.parse(selectedDate))) fail('Date poll options must contain a valid date or date and time.');
+        e.when = selectedDate;
+      }
       p.closed = true; p.closedAt ||= new Date().toISOString(); p.closedBy ||= me; p.finalizedOption = option; p.finalizedBy = me; p.finalizedAt = new Date().toISOString();
       break;
     }
