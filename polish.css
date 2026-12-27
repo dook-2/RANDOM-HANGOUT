@@ -48,3 +48,42 @@ html body .empty{border:2px dashed var(--line);border-radius:16px;padding:24px;t
 html body .empty::before{content:"🎲";display:block;font-size:30px}
 
 @media(max-width:540px){html body .panel{padding:14px}html body .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Keep primary and secondary text in a clear hierarchy in compact list rows. */
+html body .panel .line strong{font-size:14px!important;line-height:1.3}
+html body .panel .line small,
+html body .panel .line .muted{font-size:12px!important;line-height:1.35}
+
+/* Task editor: separate the form actions from Delete so they cannot overlap. */
+html body details.task-edit{display:grid;gap:9px;margin:8px 0 2px}
+html body details.task-edit>summary{justify-self:end;margin:0}
+html body .task-edit-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;min-width:0}
+html body .task-edit-actions form{display:grid;gap:9px;min-width:0;margin:0}
+html body .task-edit-fields{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(130px,.8fr);gap:8px;min-width:0}
+html body .task-edit-fields .field{min-width:0;margin:0}
+html body .task-edit-fields input,
+html body .task-edit-fields select{width:100%;min-width:0}
+html body .task-edit-actions .formactions{justify-content:flex-start}
+html body .task-edit-delete{display:flex;align-items:flex-end;min-width:0}
+html body .task-edit-delete .btn{white-space:nowrap}
+
+/* The contribution summary remains a real table on all screen sizes.
+   Phones can scroll it horizontally rather than reflowing cells into cards. */
+@media(max-width:560px){
+  html body .money-contribution-table-wrap{overflow-x:auto!important}
+  html body .money-contribution-table{display:table!important;width:100%!important;min-width:390px}
+  html body .money-contribution-table thead{position:static!important;width:auto!important;height:auto!important;padding:0!important;margin:0!important;overflow:visible!important;clip:auto!important;white-space:normal!important}
+  html body .money-contribution-table tbody{display:table-row-group!important;width:auto!important}
+  html body .money-contribution-table tbody tr{display:table-row!important;padding:0!important;border:0!important}
+  html body .money-contribution-table th,
+  html body .money-contribution-table td{display:table-cell!important;padding:9px 8px!important;white-space:nowrap;text-align:left!important}
+  html body .money-contribution-table td::before{content:none!important}
+  html body .money-contribution-table td.money-actions-cell{display:table-cell!important;text-align:right!important}
+  html body .money-contribution-table td:first-child{display:table-cell!important;grid-column:auto!important;padding:9px 8px!important;font-size:12px!important}
+  html body .money-contribution-table tbody tr:last-child td{border-bottom:0}
+  html body .task-edit-fields{grid-template-columns:minmax(0,1fr)}
+  html body .task-edit-actions{grid-template-columns:minmax(0,1fr)}
+  html body .task-edit-actions .formactions .btn,
+  html body .task-edit-delete .btn{width:100%;min-height:42px}
+}
