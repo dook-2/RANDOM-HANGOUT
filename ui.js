@@ -125,26 +125,58 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     ${went ? `<details class="add"><summary>${mine ? 'Edit my review' : 'Leave a review'}</summary>${form('review', e.id, stars + fields, 'Publish review')}</details>` : '<p class="muted">Members who are checked in can leave a review.</p>'}</section>`;
   };
 
-  window.mediaPage = e => `<section class="panel"><h3>Photos</h3>${(e.photos || []).map((p, i) => `<button class="btn light small" data-action="img" data-ref="${p.id}">Photo ${i + 1} by ${esc(p.n)}</button>`).join(' ')}<div id="pic"></div><label>Add a photo <input type="file" accept="image/*" data-kind="Photo" data-id="${e.id}"></label></section>
-    <section class="panel"><h3>Files</h3>${(e.files || []).map(f => line(`${esc(f.name)} <small>${esc(f.n)}</small>`, `<button class="btn light small" data-file="${f.id}" data-name="${esc(f.name)}">Download</button>`)).join('') || '<p class="muted">No files yet.</p>'}
-    <label>Add a file (up to 3 MB) <input type="file" id="doc" data-id="${e.id}"></label></section>`;
+  window.mediaPage = e => {
+    const photos = (Array.isArray(e.photos) ? e.photos : []).filter(p => p && p.id);
+    const files = Array.isArray(e.files) ? e.files.filter(f => f && f.id) : [];
+    return `<section class="panel"><h3>Photos</h3>
+      ${photos.length ? `<div class="media-grid">${photos.map((p, i) => `<figure class="media-tile"><a data-thumb="${esc(p.id)}" data-download="event-photo-${i + 1}.jpg" tabindex="0" aria-label="Loading event photo ${i + 1}">Loading…</a><figcaption>Added by ${esc(p.n || 'A member')}</figcaption></figure>`).join('')}</div>` : '<p class="empty">No photos yet. Add the first one.</p>'}
+      <label class="upload">Add a photo (up to 10 MB)<input type="file" accept="image/*,.heic,.heif" data-kind="Photo" data-id="${esc(e.id)}"></label></section>
+      <section class="panel"><h3>Files</h3>${files.map(f => `<div class="line"><span>${esc(f.name || 'File')} <small>${esc(f.n || 'A member')}</small></span><button type="button" class="btn light small" data-file="${esc(f.id)}" data-name="${esc(f.name || 'download')}">Download</button></div>`).join('') || '<p class="muted">No files yet.</p>'}
+      <label class="upload">Add a file (up to 10 MB)<input type="file" id="doc" data-kind="File" data-id="${esc(e.id)}"></label></section>`;
+  };
 
-  // Capture phase keeps the photo handler away from other files.
-  document.addEventListener('change', ev => {
-    const f = ev.target, file = f.files?.[0];
-    if (f.id !== 'doc' || !file) return;
-    ev.stopImmediatePropagation();
-    if (file.size > 3e6) return void ($('#msg').textContent = 'That file is larger than 3 MB.');
-    const reader = new FileReader();
-    reader.onload = () => request({ type: 'file_add', id: f.dataset.id, name: file.name, mime: file.type, content: reader.result.split(',')[1] });
-    reader.readAsDataURL(file);
-  }, true);
+  // Load only the thumbnails rendered in the active event Media tab.
+  // Successful responses are cached; failed requests can retry on the next render.
+  const mediaThumbCache = new Map();
+  async function loadMediaThumbs() {
+    const anchors = [...document.querySelectorAll('#app a[data-thumb]:not([data-thumb-loaded])')];
+    await Promise.all(anchors.map(async a => {
+      const id = a.dataset.thumb;
+      if (!mediaThumbCache.has(id)) {
+        mediaThumbCache.set(id, window.loadEventPhoto(id).catch(error => {
+          mediaThumbCache.delete(id);
+          throw error;
+        }));
+      }
+      try {
+        const src = await mediaThumbCache.get(id);
+        if (!a.isConnected) return;
+        const img = new Image();
+        img.src = src;
+        img.alt = 'Event photo';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        a.href = src;
+        a.download = a.dataset.download || 'event-photo.jpg';
+        a.title = 'Download photo';
+        a.dataset.thumbLoaded = '1';
+        a.setAttribute('aria-label', 'Download event photo');
+        a.replaceChildren(img);
+      } catch {
+        if (a.isConnected) {
+          a.textContent = 'Image unavailable';
+          a.setAttribute('aria-label', 'Event photo unavailable');
+        }
+      }
+    }));
+  }
+
+  // Event file uploads use the shared chunked media transport in index-v2.html.
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-file]');
     if (!b) return;
-    const out = await api({ type: 'file_get', ref: b.dataset.file });
-    if (!out.content) return void ($('#msg').textContent = out.error || 'File not found.');
-    Object.assign(document.createElement('a'), { href: 'data:application/octet-stream;base64,' + out.content, download: b.dataset.name }).click();
+    try { await window.downloadEventMedia(b.dataset.file, b.dataset.name, 'File'); }
+    catch (error) { $('#msg').textContent = error.message || 'File download failed.'; }
   });
 
   let filterEvent = '', open = false;
@@ -168,6 +200,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   render = () => {
     open = !!$('#app [aria-label=Filter]')?.parentElement.open;
     oldRender();
+    if (activeEvent && section === 'media') void loadMediaThumbs();
     const side = $('#app .sidebar'), tabs = $('#app .tabs');
     $('#app .mobile-bottom-nav')?.remove();
     if (!$('#app .login')) {
