@@ -98,8 +98,25 @@ const remindBtn=e=>e.when?`<button class="btn light small" data-action="remind" 
 function soon(){return data.events.filter(e=>{const d=new Date(e.when)-Date.now();return d>0&&d<3*864e5&&!['cancelled','completed'].includes(e.status)}).map(e=>`<section class="panel">⏰ Coming up: <strong>${esc(e.title)}</strong>, ${dateParts(e.when).full}</section>`).join('')}
 function addReminder(e){const t=e.when.replace(/[-:]/g,'')+'00',ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:hangout','BEGIN:VEVENT','UID:'+e.id,'DTSTAMP:'+t,'DTSTART:'+t,'SUMMARY:'+e.title,'LOCATION:'+e.venue,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Tomorrow','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'),l=document.createElement('a');l.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));l.download='hangout.ics';l.click()}
 let driveLinks={};
-const CHAT_MEDIA_TYPES=new Set(['chat_media_chunk','chat_media_upload_chunk','chat_media_start','chat_media_finish','chat_media_migrate']);
-const api=body=>fetch(CHAT_MEDIA_TYPES.has(body.type)?'/api/chat-media-v2':'/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth})}).then(r=>r.json());
+const CHAT_MEDIA_TYPES=new Set(['chat_media_chunk','chat_media_upload_chunk','chat_media_start','chat_media_finish','chat_media_migrate','event_media_start','event_media_chunk','event_media_finish']);
+const api=async body=>{const r=await fetch(CHAT_MEDIA_TYPES.has(body.type)?'/api/chat-media-v2':'/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Media request failed.');return d};
+const MEDIA_CHUNK_BYTES=768*1024;
+const bytesToBase64=bytes=>{let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary)};
+window.uploadEventMedia=async(file,eventId,kind,fileName,mime)=>{
+ if(!file||file.size<1||file.size>10*1024*1024)throw new Error('Event photos and files must be 10 MB or smaller.');
+ const started=await api({type:'event_media_start',id:eventId,kind,name:fileName||file.name||'file',mime:mime||file.type||'application/octet-stream',size:file.size});
+ for(let offset=0;offset<file.size;offset+=MEDIA_CHUNK_BYTES){
+  const end=Math.min(file.size,offset+MEDIA_CHUNK_BYTES),bytes=new Uint8Array(await file.slice(offset,end).arrayBuffer());
+  const part=await api({type:'event_media_chunk',uploadToken:started.uploadToken,offset,chunk:bytesToBase64(bytes)});
+  if(part.nextOffset!==end)throw new Error('The server did not confirm the uploaded chunk. Retry the upload.');
+  $('#msg').textContent='Uploading… '+Math.round(end/file.size*100)+'%';
+ }
+ const finished=await api({type:'event_media_finish',uploadToken:started.uploadToken});
+ if(!finished.done)throw new Error('The server could not save this media. Retry the upload.');
+ await request({type:'load'});
+ $('#msg').textContent=kind==='Photo'?'Photo uploaded.':'File uploaded.';
+ return finished;
+};
 function announcements(){return `<section class="panel"><h3>Announcements</h3>${(data.announcements||[]).map(x=>line(`<div><strong>${esc(x.text)}</strong><small>${esc(x.n)}, ${x.at}</small></div>`,data.host?btn('unannounce','','Remove',`data-ref="${x.id}"`):'')).join('')||'<p class="muted">No announcements yet.</p>'}${data.host?form('announce','',input('label','New announcement'),'Post'):''}</section>`}
 const pics={};let loadingPics=false;
 const photosOf=e=>(e.photos||[]).filter(p=>p.kind==='Photo');
@@ -173,15 +190,23 @@ const HEIC_LIB='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js
 let heicLoader;
 const loadHeic=()=>{if(window.heic2any)return Promise.resolve();if(heicLoader)return heicLoader;heicLoader=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=HEIC_LIB;script.async=true;script.onload=()=>window.heic2any?resolve():reject(new Error('The HEIC converter did not initialize.'));script.onerror=()=>{script.remove();heicLoader=null;reject(new Error('Could not load the HEIC converter.'))};document.head.append(script)});return heicLoader};
 const decodeImage=async blob=>{const url=URL.createObjectURL(blob);try{const img=new Image();img.src=url;await img.decode();return img}finally{URL.revokeObjectURL(url)}};
-window.toUploadJpeg=async(file,maxSide=1200,maxDataUriLength=900000)=>{if(file.size>25e6)throw new Error('Choose an image under 25 MB.');let img;try{img=await decodeImage(file)}catch(error){if(!/\.(heic|heif)$/i.test(file.name)&&!/hei[cf]/i.test(file.type))throw new Error('This image format is not supported by your browser.');await loadHeic();const converted=await window.heic2any({blob:file,toType:'image/jpeg',quality:.9});img=await decodeImage(Array.isArray(converted)?converted[0]:converted)}const w=img.naturalWidth||maxSide,h=img.naturalHeight||maxSide;let scale=Math.min(1,maxSide/Math.max(w,h));for(let i=0;i<6;i++,scale*=.8){const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Image conversion is unavailable in this browser.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const output=canvas.toDataURL('image/jpeg',.75);if(output.length<=maxDataUriLength)return output}throw new Error('This image is too detailed to upload.')};
+window.toUploadJpeg=async(file,maxSide=1200,maxDataUriLength=14*1024*1024)=>{if(file.size>10*1024*1024)throw new Error('Choose a photo under 10 MB.');let img;try{img=await decodeImage(file)}catch(error){if(!/\.(heic|heif)$/i.test(file.name)&&!/hei[cf]/i.test(file.type))throw new Error('This image format is not supported by your browser.');await loadHeic();const converted=await window.heic2any({blob:file,toType:'image/jpeg',quality:.9});img=await decodeImage(Array.isArray(converted)?converted[0]:converted)}const w=img.naturalWidth||maxSide,h=img.naturalHeight||maxSide;let scale=Math.min(1,maxSide/Math.max(w,h));for(let i=0;i<6;i++,scale*=.8){const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Image conversion is unavailable in this browser.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const output=canvas.toDataURL('image/jpeg',.75);if(output.length<=maxDataUriLength)return output}throw new Error('This image is too detailed to upload.')};
 document.addEventListener('change',async ev=>{const f=ev.target;if(f.type!=='file'||!f.files[0]||f.dataset.kind!=='Photo')return;
  f.parentElement.nextElementSibling?.matches('.preview')&&f.parentElement.nextElementSibling.remove();
  const box=document.createElement('div');box.className='preview';f.parentElement.after(box);
  try{const img=await window.toUploadJpeg(f.files[0]);box.innerHTML=`<img src="${img}" alt="Preview" style="display:block;max-width:100%;max-height:260px;margin:8px 0"><button type="button" class="btn primary small">Upload photo</button> <button type="button" class="btn light small">Cancel</button><p role="status"></p>`;
   const [send,cancel]=box.querySelectorAll('button'),note=box.querySelector('p');
   cancel.onclick=()=>{f.value='';box.remove()};
-  send.onclick=async()=>{send.disabled=cancel.disabled=true;note.textContent='Uploading…';await request({type:'upload',id:f.dataset.id,kind:f.dataset.kind,img});if(box.isConnected){note.textContent=$('#msg').textContent||'Upload failed. Try again.';send.disabled=cancel.disabled=false}else $('#msg').textContent='Uploaded.'};
+  send.onclick=async()=>{send.disabled=cancel.disabled=true;note.textContent='Uploading…';try{const jpeg=await fetch(img).then(response=>response.blob());if(jpeg.size>10*1024*1024)throw new Error('The converted photo is larger than 10 MB.');await window.uploadEventMedia(jpeg,f.dataset.id,'Photo','event-photo.jpg','image/jpeg');if(box.isConnected)box.remove()}catch(error){note.textContent=error.message||'Photo upload failed.';send.disabled=cancel.disabled=false}};
  }catch(error){box.textContent=error.message||'That image could not be read.'}});
+document.addEventListener('change',async ev=>{
+ const input=ev.target,file=input.files?.[0];
+ if(input.id!=='doc'||!file)return;
+ if(file.size>10*1024*1024){$('#msg').textContent='That file is larger than 10 MB.';input.value='';return}
+ input.disabled=true;$('#msg').textContent='Uploading file…';
+ try{await window.uploadEventMedia(file,input.dataset.id,'File',file.name,file.type||'application/octet-stream')}
+ catch(error){$('#msg').textContent=error.message||'File upload failed.';input.disabled=false}
+});
 navigator.serviceWorker?.register('/sw.js');
 
 
