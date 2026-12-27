@@ -1,6 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
-import { session, drive, seal, unseal, uploadChatChunk, uploadEventChunk } from './_google-v2.js';
+import { session, drive, seal, unseal, uploadChatChunk } from './_google-v2.js';
 import { apply, chatOf } from './_core-v2.js';
 import { loadNormalizedRecords, saveNormalizedRecords } from './_normalized-v2.js';
 import { isAllowedAppOrigin } from './_origin-v2.js';
@@ -9,7 +9,7 @@ const str = (value, max = 80) => String(value ?? '').trim().slice(0, max);
 const IMAGE_MIME = /^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i;
 const MEDIA_LIMIT = 10 * 1024 * 1024;
 const MEDIA_CHUNK = 768 * 1024;
-const FILE_MIME = /^[\\w.+-]+\\/[\\w.+-]+$/;
+const FILE_MIME = /^[\w.+-]+\/[\w.+-]+$/;
 
 export default async function handler(req, res) {
   const no = (status, error) => res.status(status).json({ error });
@@ -88,7 +88,7 @@ export default async function handler(req, res) {
       }
       let driveFileId = null;
       if (stage.upload_url) {
-        const result = await uploadEventChunk(stage.upload_url, chunk, stage.mime, offset, Number(stage.size));
+        const result = await (await useDrive()).uploadEventChunk(stage.upload_url, chunk, stage.mime, offset, Number(stage.size));
         if (result.nextOffset !== offset + bytes.length) return no(502, 'Google Drive did not confirm the uploaded chunk.');
         driveFileId = result.file?.id || null;
       }
