@@ -72,7 +72,7 @@ export default async function handler(req, res) {
       } else {
         const [row] = await sql`select data from hg2_img where gid=${gid} and id=${ref}`;
         if (!row?.data) return no(404, 'Event media data not found.');
-        const encoded = kind === 'Photo' ? /^data:image\\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(row.data)?.[1] : row.data;
+        const encoded = kind === 'Photo' ? /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(row.data)?.[1] : row.data;
         if (!encoded) return no(400, 'Stored event media has an invalid format.');
         const all = Buffer.from(encoded, 'base64');
         if (!all.length || all.toString('base64') !== encoded) return no(400, 'Stored event media failed its integrity check.');
