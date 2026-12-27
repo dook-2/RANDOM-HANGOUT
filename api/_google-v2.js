@@ -43,7 +43,7 @@ export async function uploadChatChunk(uploadUrl, base64, mime, offset, total) {
     body: bytes
   });
   if (response.status === 308) {
-    const range = /^bytes=0-(\d+)$/.exec(response.headers.get('Range') || '');
+        const range = /^bytes=0-(\d+)$/.exec(response.headers.get('Range') || '');
     if (finalChunk || !range || Number(range[1]) !== end - 1) throw new Error('Google Drive did not confirm the uploaded image chunk.');
     return { complete: false, nextOffset: end };
   }
@@ -127,7 +127,7 @@ export async function drive(config) {
       const response = await fetch(target, { method: 'PUT',
         headers: { 'Content-Type': mime, 'Content-Range': `bytes ${offset}-${end - 1}/${total}` }, body: bytes });
       if (response.status === 308) {
-        const range = /^bytes=0-(\\d+)$/.exec(response.headers.get('Range') || '');
+        const range = /^bytes=0-(\d+)$/.exec(response.headers.get('Range') || '');
         if (finalChunk || !range || Number(range[1]) !== end - 1) throw new Error('Google Drive did not confirm the event media chunk.');
         return { complete: false, nextOffset: end };
       }
