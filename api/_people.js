@@ -2,6 +2,15 @@ import { randomUUID } from 'node:crypto';
 const str = (v, n = 80) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, n);
 const fail = m => { throw new Error(m); };
 const DEFAULTS = ['Uno', 'Jenga', 'Monopoly', 'Cards', 'Tic-tac-toe', 'Connect 4', '30 Seconds'];
+export function ensureScoreIds(d) {
+  let changed = false;
+  for (const event of d.events || []) {
+    event.scores ??= [];
+    for (const score of event.scores) if (!score.id) { score.id = randomUUID(); changed = true; }
+  }
+  return changed;
+}
+
 export function gameList(d) {
   const seen = new Map();
   [...DEFAULTS, ...(d.games || []), ...d.events.flatMap(e => e.games || [])].forEach(g => seen.has(str(g).toLowerCase()) || seen.set(str(g).toLowerCase(), str(g)));
@@ -12,6 +21,7 @@ export function people(d, e, b, me, eventHost) {
   const find = (list, ref = b.ref) => list.find(x => x.id === ref) || fail('That record no longer exists.');
   const own = who => eventHost || who === me || fail('You can only change your own entries.');
   e.items ??= []; e.scores ??= [];
+  e.scores.forEach(score => { if (!score.id) score.id = randomUUID(); });
   e.items.forEach(i => i.claims ??= i.by ? [{ id: randomUUID(), n: i.by, qty: '' }] : []);
   switch (b.type) {
     case 'guest_del': {
@@ -77,8 +87,8 @@ export function people(d, e, b, me, eventHost) {
       e.scores.push({ id: randomUUID(), game, winner, by: me }); break;
     }
     case 'win_del': {
-      const s = e.scores[Number(b.ref)] || fail('That result no longer exists.');
-      own(s.by); e.scores.splice(Number(b.ref), 1); break;
+      const s = find(e.scores);
+      own(s.by); e.scores = e.scores.filter(score => score !== s); break;
     }
     default: return false;
   }

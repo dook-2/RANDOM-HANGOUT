@@ -290,7 +290,21 @@ document.addEventListener('click', ev => {
   if (jump) { document.getElementById('chat-' + jump.dataset.chatJump)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   if (!ev.target.closest('.chat-context-menu,.msg')) document.querySelectorAll('.msg.context-open').forEach(x => x.classList.remove('context-open'));
 });
+const CHAT_IMAGE_CACHE_MAX_ENTRIES = 6, CHAT_IMAGE_CACHE_MAX_BYTES = 18 * 1024 * 1024;
 const chatImageCache = new Map(), chatImageLoads = new Map();
+let chatImageCacheBytes = 0;
+function cacheChatImage(id, src) {
+  const bytes = Math.ceil(src.length * 0.75);
+  if (bytes > CHAT_IMAGE_CACHE_MAX_BYTES) return src;
+  const previous = chatImageCache.get(id);
+  if (previous) { chatImageCacheBytes -= previous.bytes; chatImageCache.delete(id); }
+  chatImageCache.set(id, { src, bytes }); chatImageCacheBytes += bytes;
+  while (chatImageCache.size > CHAT_IMAGE_CACHE_MAX_ENTRIES || chatImageCacheBytes > CHAT_IMAGE_CACHE_MAX_BYTES) {
+    const oldest = chatImageCache.keys().next().value, removed = chatImageCache.get(oldest);
+    chatImageCache.delete(oldest); chatImageCacheBytes -= removed.bytes;
+  }
+  return src;
+}
 document.addEventListener('click', ev => {
   if (ev.target.closest('[data-chat-drive-needed]')) {
     $('#msg').textContent = 'The group host must connect Google Drive before attachments can be uploaded.';
@@ -383,7 +397,7 @@ async function uploadChatFile(uploadToken, file, mime, onProgress) {
 }
 
 async function loadChatImageData(id) {
-  if (chatImageCache.has(id)) return chatImageCache.get(id);
+  if (chatImageCache.has(id)) { const cached = chatImageCache.get(id); chatImageCache.delete(id); chatImageCache.set(id, cached); return cached.src; }
   if (chatImageLoads.has(id)) return chatImageLoads.get(id);
   const task = (async () => {
     const item = data.chat?.find(message => message.attachment?.id === id)?.attachment;
@@ -409,8 +423,7 @@ async function loadChatImageData(id) {
       imageData = result.img || '';
       if (!imageData) throw new Error(result.error || 'Image unavailable.');
     }
-    chatImageCache.set(id, imageData);
-    return imageData;
+    return cacheChatImage(id, imageData);
   })();
   chatImageLoads.set(id, task);
   try { return await task; }

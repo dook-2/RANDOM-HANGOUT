@@ -5,6 +5,7 @@ import { session, drive, seal, unseal, uploadChatChunk } from './_google-v2.js';
 import { generateInviteCode, normalizeInvite, extractInviteCode, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
 import { requireHost, requireOwner, requireTransferConfirmation, requireNonOwnerTarget, requireOwnerMembership } from './_permissions-v2.js';
 import { anonymizeMemberData, collectMemberNames, renameMemberReferences } from './_privacy-v2.js';
+import { ensureScoreIds } from './_people.js';
 import { isAllowedAppOrigin } from './_origin-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const invite = generateInviteCode;
@@ -194,6 +195,7 @@ export default async function handler(req, res) {
       }
       const [g] = await sql`select name, data, v, invite, expires, invite_code_secret, drive, owner from hg2_groups where id = ${gid}`;
       const d = g.data;
+      const scoresMigrated = ensureScoreIds(d);
       if (Object.prototype.hasOwnProperty.call(d, 'quote')) {
         delete d.quote;
         const [migrated] = await sql`update hg2_groups set data = ${JSON.stringify({ ...d, members: {} })}::jsonb, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
@@ -366,7 +368,7 @@ export default async function handler(req, res) {
         apply(d, b, name, host, me.sub, gid);
       }
       alertChanges(d, before);
-      if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start') {
+      if (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' || scoresMigrated) {
         const saved = await sql`update hg2_groups set data = ${JSON.stringify(d)}::jsonb, name = ${d.name || g.name}, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
         if (!saved.length) continue;
       }
@@ -382,7 +384,7 @@ export default async function handler(req, res) {
           ...(unchanged ? {} : { chat: messages.map(({ senderId, groupId, ...message }) => message) }),
           alerts: d.alerts?.['u:' + name.toLowerCase()] || [] });
       }
-      return res.json({ me: name, host, isOwner: g.owner === me.sub, groupRevision: Number(g.v) + (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' ? 1 : 0), group: g.name, events: view(d, name, host, me.sub), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
+      return res.json({ me: name, host, isOwner: g.owner === me.sub, groupRevision: Number(g.v) + (b.type !== 'load' && b.type !== 'chat_poll' && b.type !== 'change_check' && b.type !== 'chat_media_start' || scoresMigrated ? 1 : 0), group: g.name, events: view(d, name, host, me.sub), members: members.map(x => x.name), roles: host ? Object.fromEntries(members.map(x => [x.name, x.role])) : {},
         chat: messages.map(({ senderId, groupId, ...message }) => message), chatUnread, chatPinned: d.chatPinned || [], chatRevision, profiles: d.profiles || {}, announcements: d.announcements || [], games: gameList(d), alerts: d.alerts?.['u:' + name.toLowerCase()] || [], invite: host ? (() => {
           if (g.invite_code_secret) {
             try { return unseal(g.invite_code_secret).code; }
