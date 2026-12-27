@@ -143,10 +143,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     await Promise.all(anchors.map(async a => {
       const id = a.dataset.thumb;
       if (!mediaThumbCache.has(id)) {
-        mediaThumbCache.set(id, api({ type: 'img', ref: id }).then(result => {
-          if (!result || result.error || !result.img) throw new Error(result?.error || 'Image unavailable');
-          return result.img;
-        }).catch(error => {
+        mediaThumbCache.set(id, window.loadEventPhoto(id).catch(error => {
           mediaThumbCache.delete(id);
           throw error;
         }));
@@ -178,9 +175,8 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-file]');
     if (!b) return;
-    const out = await api({ type: 'file_get', ref: b.dataset.file });
-    if (!out.content) return void ($('#msg').textContent = out.error || 'File not found.');
-    Object.assign(document.createElement('a'), { href: 'data:application/octet-stream;base64,' + out.content, download: b.dataset.name }).click();
+    try { await window.downloadEventMedia(b.dataset.file, b.dataset.name, 'File'); }
+    catch (error) { $('#msg').textContent = error.message || 'File download failed.'; }
   });
 
   let filterEvent = '', open = false;
