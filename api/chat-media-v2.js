@@ -1,6 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
-import { session, drive, seal, unseal, uploadChatChunk } from './_google-v2.js';
+import { session, drive, seal, unseal, uploadChatChunk, uploadEventChunk } from './_google-v2.js';
 import { apply, chatOf } from './_core-v2.js';
 import { loadNormalizedRecords, saveNormalizedRecords } from './_normalized-v2.js';
 import { isAllowedAppOrigin } from './_origin-v2.js';
@@ -25,10 +25,11 @@ export default async function handler(req, res) {
     await sql`create table if not exists hg2_media_uploads (
       id text primary key, gid text not null, sub text not null, event_id text not null,
       kind text not null, name text not null, mime text not null, size bigint not null,
-      uploaded bigint not null default 0, data text not null default '', drive_file_id text,
+      uploaded bigint not null default 0, data text not null default '', drive_file_id text, upload_url text,
       created_at timestamptz not null default now()
     )`;
     await sql`alter table hg2_media_uploads add column if not exists drive_file_id text`;
+    await sql`alter table hg2_media_uploads add column if not exists upload_url text`;
     const [activeSession] = await sql`select 1 from hg2_sessions where sid = ${me.sid || ''} and sub = ${me.sub} and revoked_at is null and expires_at > now()`;
     if (!activeSession) return no(401, 'Your session has expired. Sign in again.');
     const [member] = await sql`select name, role, member_id from hg2_members where gid = ${gid} and sub = ${me.sub}`;
@@ -56,9 +57,15 @@ export default async function handler(req, res) {
       if (kind === 'Photo' && mime !== 'image/jpeg') return no(415, 'Photos must be converted to JPEG before upload.');
       if (kind === 'File' && !FILE_MIME.test(mime)) return no(415, 'The file type is not supported.');
       await sql`delete from hg2_media_uploads where created_at < now() - interval '24 hours'`;
-      const uploadId = randomUUID();
-      await sql`insert into hg2_media_uploads (id,gid,sub,event_id,kind,name,mime,size) values
-        (${uploadId},${gid},${me.sub},${event.id},${kind},${str(b.name,100) || 'file'},${mime},${size})`;
+      const uploadId = randomUUID(), fileName = (str(b.name,100) || 'file').replace(/[\\\\/\\\\\\\\\\x00-\\\\x1f]/g, '_');
+      let uploadUrl = null;
+      if (config) {
+        const started = await (await useDrive()).startEventUpload(group.name, event, kind, fileName, mime, size, new URL(req.headers.origin).origin);
+        uploadUrl = started.uploadUrl;
+        if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
+      }
+      await sql`insert into hg2_media_uploads (id,gid,sub,event_id,kind,name,mime,size,upload_url) values
+        (${uploadId},${gid},${me.sub},${event.id},${kind},${fileName},${mime},${size},${uploadUrl})`;
       return res.json({ uploadToken: seal({ uploadId, gid, sub: me.sub, exp: Date.now() + 30 * 60 * 1000 }), chunkSize: MEDIA_CHUNK });
     }
 
@@ -66,7 +73,7 @@ export default async function handler(req, res) {
       let token;
       try { token = unseal(str(b.uploadToken, 4096)); } catch { return no(400, 'The upload session is invalid. Start the upload again.'); }
       if (token.gid !== gid || token.sub !== me.sub || token.exp <= Date.now()) return no(403, 'The upload session has expired or belongs to another account.');
-      const [stage] = await sql`select id,size,uploaded from hg2_media_uploads where id=${token.uploadId} and gid=${gid} and sub=${me.sub}`;
+      const [stage] = await sql`select id,size,uploaded,mime,upload_url from hg2_media_uploads where id=${token.uploadId} and gid=${gid} and sub=${me.sub}`;
       if (!stage) return no(404, 'The upload session was not found. Start the upload again.');
       const offset = Number(b.offset), chunk = typeof b.chunk === 'string' ? b.chunk : '';
       if (!Number.isSafeInteger(offset) || offset !== Number(stage.uploaded) || offset % MEDIA_CHUNK !== 0 ||
@@ -79,7 +86,16 @@ export default async function handler(req, res) {
           (offset + bytes.length < Number(stage.size) && bytes.length !== MEDIA_CHUNK)) {
         return no(400, 'The upload chunk has an invalid size.');
       }
-      const [updated] = await sql`update hg2_media_uploads set data = data || ${chunk}, uploaded = uploaded + ${bytes.length}
+      let driveFileId = null;
+      if (stage.upload_url) {
+        const result = await uploadEventChunk(stage.upload_url, chunk, stage.mime, offset, Number(stage.size));
+        if (result.nextOffset !== offset + bytes.length) return no(502, 'Google Drive did not confirm the uploaded chunk.');
+        driveFileId = result.file?.id || null;
+      }
+      const [updated] = await sql`update hg2_media_uploads set
+        data = case when upload_url is null then data || ${chunk} else data end,
+        uploaded = uploaded + ${bytes.length},
+        drive_file_id = coalesce(${driveFileId}, drive_file_id)
         where id = ${token.uploadId} and uploaded = ${offset} and uploaded + ${bytes.length} <= size returning uploaded`;
       if (!updated) return no(409, 'The upload changed. Retry the current chunk.');
       return res.json({ nextOffset: Number(updated.uploaded), complete: Number(updated.uploaded) === Number(stage.size) });
@@ -92,24 +108,22 @@ export default async function handler(req, res) {
       const [stage] = await sql`select * from hg2_media_uploads where id=${token.uploadId} and gid=${gid} and sub=${me.sub}`;
       if (!stage) return no(404, 'The upload session was not found. Start the upload again.');
       if (Number(stage.uploaded) !== Number(stage.size)) return no(409, 'The upload is incomplete. Continue uploading its remaining chunks.');
-      const content = String(stage.data || ''), bytes = Buffer.from(content, 'base64');
-      if (!content || bytes.length !== Number(stage.size) || bytes.toString('base64') !== content) return no(400, 'The uploaded file failed its integrity check.');
+      const content = String(stage.data || '');
+      let id, isDrive = false;
       const event = d.events.find(item => item.id === stage.event_id);
       if (!event) return no(404, 'The event no longer exists.');
-      let id, isDrive = false;
-      if (config) {
-        const helper = await useDrive();
+      if (stage.upload_url) {
+        if (!config) return no(409, 'Reconnect Google Drive to finish saving this event media.');
         id = stage.drive_file_id;
-        if (!id) {
-          id = await helper.upload(group.name, event, stage.kind, content, stage.name, stage.mime);
-          await sql`update hg2_media_uploads set drive_file_id=${id} where id=${stage.id}`;
-        }
-        const verified = await helper.verifyEventUpload(id, event, stage.kind);
+        if (!id) return no(409, 'Google Drive has not confirmed the completed upload. Retry the final chunk.');
+        const verified = await (await useDrive()).verifyEventUpload(id, event, stage.kind);
         if (!verified || Number(verified.size) !== Number(stage.size) || verified.mimeType !== stage.mime) {
           return no(502, 'Google Drive could not verify the uploaded event media. Retry the final step.');
         }
         isDrive = true;
       } else {
+        const bytes = Buffer.from(content, 'base64');
+        if (!content || bytes.length !== Number(stage.size) || bytes.toString('base64') !== content) return no(400, 'The uploaded file failed its integrity check.');
         const [{ n }] = await sql`select count(*)::int as n from hg2_img where gid=${gid}`;
         if (Number(n) >= 100) return no(507, 'Group media storage is full. A host can connect Google Drive.');
         id = createHash('sha256').update(gid + ':' + stage.event_id + ':' + stage.kind + ':' + content).digest('hex').slice(0,24);
