@@ -70,16 +70,21 @@ export default async function handler(req, res) {
         }
         bytes = range.bytes;
       } else {
-        const [row] = await sql`select data from hg2_img where gid=${gid} and id=${ref}`;
-        if (!row?.data) return no(404, 'Event media data not found.');
-        const encoded = kind === 'Photo' ? /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(row.data)?.[1] : row.data;
-        if (!encoded) return no(400, 'Stored event media has an invalid format.');
-        const all = Buffer.from(encoded, 'base64');
-        if (!all.length || all.toString('base64') !== encoded) return no(400, 'Stored event media failed its integrity check.');
-        total = all.length;
+        const prefixLength = kind === 'Photo' ? 'data:image/jpeg;base64,'.length : 0;
+        const [meta] = await sql`select length(data)::int as data_length, right(data,2) as suffix
+          from hg2_img where gid=${gid} and id=${ref}`;
+        if (!meta) return no(404, 'Event media data not found.');
+        const encodedLength = Number(meta.data_length) - prefixLength;
+        const padding = String(meta.suffix || '').endsWith('==') ? 2 : String(meta.suffix || '').endsWith('=') ? 1 : 0;
+        total = Math.floor(encodedLength / 4) * 3 - padding;
         const actualLength = Math.min(length, total - offset);
-        if (offset >= total || actualLength < 1) return no(416, 'The requested event media range is outside the file.');
-        bytes = all.subarray(offset, offset + actualLength);
+        if (!Number.isSafeInteger(total) || total < 1 || offset >= total || actualLength < 1) return no(416, 'The requested event media range is outside the file.');
+        const startChar = prefixLength + Math.floor(offset / 3) * 4 + 1;
+        const charLength = Math.ceil(actualLength / 3) * 4;
+        const [row] = await sql`select substring(data from ${startChar} for ${charLength}) as chunk
+          from hg2_img where gid=${gid} and id=${ref}`;
+        bytes = Buffer.from(String(row?.chunk || ''), 'base64');
+        if (bytes.length !== actualLength) return no(400, 'Stored event media failed its integrity check.');
       }
       return res.json({ chunk: bytes.toString('base64'), offset, size: total, mimeType: mime, nextOffset: offset + bytes.length });
     }
@@ -141,10 +146,10 @@ export default async function handler(req, res) {
       let token;
       try { token = unseal(str(b.uploadToken, 4096)); } catch { return no(400, 'The upload session is invalid. Start the upload again.'); }
       if (token.gid !== gid || token.sub !== me.sub || token.exp <= Date.now()) return no(403, 'The upload session has expired or belongs to another account.');
-      const [stage] = await sql`select * from hg2_media_uploads where id=${token.uploadId} and gid=${gid} and sub=${me.sub}`;
+      const [stage] = await sql`select id,event_id,kind,name,mime,size,uploaded,drive_file_id,upload_url from hg2_media_uploads
+        where id=${token.uploadId} and gid=${gid} and sub=${me.sub}`;
       if (!stage) return no(404, 'The upload session was not found. Start the upload again.');
       if (Number(stage.uploaded) !== Number(stage.size)) return no(409, 'The upload is incomplete. Continue uploading its remaining chunks.');
-      const content = String(stage.data || '');
       let id, isDrive = false;
       const event = d.events.find(item => item.id === stage.event_id);
       if (!event) return no(404, 'The event no longer exists.');
@@ -158,15 +163,15 @@ export default async function handler(req, res) {
         }
         isDrive = true;
       } else {
-        const bytes = Buffer.from(content, 'base64');
-        if (!content || bytes.length !== Number(stage.size) || bytes.toString('base64') !== content) return no(400, 'The uploaded file failed its integrity check.');
         const [{ n }] = await sql`select count(*)::int as n from hg2_img where gid=${gid}`;
         if (Number(n) >= 100) return no(507, 'Group media storage is full. A host can connect Google Drive.');
-        id = createHash('sha256').update(gid + ':' + stage.event_id + ':' + stage.kind + ':' + content).digest('hex').slice(0,24);
-        const stored = stage.kind === 'Photo' ? 'data:image/jpeg;base64,' + content : content;
-        await sql`insert into hg2_img (gid,id,data) values (${gid},${id},${stored}) on conflict (gid,id) do nothing`;
+        id = randomUUID();
+        const prefix = stage.kind === 'Photo' ? 'data:image/jpeg;base64,' : '';
+        await sql`insert into hg2_img (gid,id,data)
+          select gid,${id},${prefix} || data from hg2_media_uploads where id=${stage.id} and uploaded=size
+          on conflict (gid,id) do nothing`;
       }
-      if (stage.kind === 'Photo') (event.photos ??= []).push({ id, drive: isDrive, n: name, kind: 'Photo' });
+      if (stage.kind === 'Photo') (event.photos ??= []).push({ id, drive: isDrive, n: name, kind: 'Photo', size: Number(stage.size), mime: 'image/jpeg' });
       else (event.files ??= []).push({ id, name: stage.name, n: name, drive: isDrive, mime: stage.mime, size: Number(stage.size) });
       const saved = await saveNormalizedRecords(sql, gid, group.v, d);
       if (!saved.length) return no(409, 'The event changed while the media was being saved. Retry the final step.');
