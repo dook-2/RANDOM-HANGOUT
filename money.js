@@ -1,5 +1,5 @@
 const day = s => s ? new Date(s).toLocaleString() : '';
-const table = (head, rows, empty) => rows.length ? `<div class="money-table-wrap"><table class="money-table"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${head[i] ? ` data-label="${head[i]}"` : ' class="money-actions-cell"'}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted money-empty">${empty}</p>`;
+const table = (head, rows, empty, className = '') => rows.length ? `<div class="money-table-wrap${className ? ` ${className}-wrap` : ''}"><table class="money-table${className ? ` ${className}` : ''}"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${head[i] ? ` data-label="${head[i]}"` : ' class="money-actions-cell"'}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted money-empty">${empty}</p>`;
 const select = (name, label, options) => `<div class="field"><select name="${name}" aria-label="${label}">${options}</select></div>`;
 const hidden = '<input type="hidden" name="ref">';
 const expenseCategories = ['Venue', 'Food & drinks', 'Transport', 'Supplies', 'Entertainment', 'Accommodation', 'Other'];
@@ -51,7 +51,7 @@ function moneyTab(e) {
       <div>${p.receipt ? `<button class="btn light small" data-action="receipt" data-ref="${p.receipt}">View receipt</button> ` : ''}${h && p.status === 'Pending Confirmation' ? btn('pay_review', id, 'Confirm', `data-ref="${p.id}" data-status="Confirmed"`) + ' ' + btn('pay_review', id, 'Reject', `data-ref="${p.id}" data-status="Rejected" data-reason="1"`) : ''}${h ? paymentEdit(p, id) : ''}${h && p.status === 'Rejected' ? ' ' + btn('pay_del', id, 'Delete', `data-ref="${p.id}" data-sure="1"`) : ''}</div></div>`).join('') || '<p class="muted">No payments submitted yet.</p>'}
     <div id="receipt"></div><form id="payform" data-id="${id}">${input('amt', 'Amount paid (GH₵)', 'number')}${select('method', 'Payment method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'].map(m => `<option>${m}</option>`).join(''))}${input('txn', 'Transaction reference')}<label>Receipt image <input type="file" id="proof" accept="image/*"></label><button class="btn primary small">Submit payment</button></form>
   </section>
-  <section class="panel"><h3>Contribution status by member</h3>${table(['Member', 'Confirmed', 'Status'], owing, 'No invited members yet.')}</section>`;
+  <section class="panel"><h3>Contribution status by member</h3>${table(['Member', 'Confirmed', 'Status'], owing, 'No invited members yet.', 'money-contribution-table')}</section>`;
 }
 
 // Capture phase, so these run before the page's own handlers.
