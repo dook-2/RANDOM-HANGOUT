@@ -244,3 +244,99 @@ html body .actions .btn {min-height:36px}
     min-width:0;
   }
 }
+
+
+/* Event and group galleries: constrain photos to consistent thumbnail tiles. */
+html body .media-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(132px,1fr));
+  gap:12px;
+  align-items:start;
+}
+html body .media-tile {
+  min-width:0;
+  margin:0;
+}
+html body .media-tile > a,
+html body #app [id^="pic"] {
+  display:block;
+  width:100%;
+  aspect-ratio:1 / 1;
+  overflow:hidden;
+  border-radius:12px;
+  background:color-mix(in srgb,var(--purple2) 7%,var(--surface));
+}
+html body .media-tile > a {
+  color:var(--muted);
+  text-decoration:none;
+}
+html body .media-tile > a img,
+html body #app [id^="pic"] img {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%;
+  object-fit:cover;
+  object-position:center;
+}
+html body .media-tile figcaption {
+  margin-top:6px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.35;
+}
+
+/* Poll host controls: give the final-decision field and submit action a
+   dedicated aligned row instead of letting global action rules distort it. */
+html body .poll-host-actions {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(240px,2fr) minmax(0,1fr);
+  align-items:end;
+  gap:10px;
+}
+html body .poll-host-actions > .btn {
+  justify-self:stretch;
+  align-self:end;
+  white-space:normal!important;
+}
+html body .poll-host-actions .poll-finalize-form {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:end;
+  justify-content:stretch;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  margin:0;
+}
+html body .poll-finalize-form .field {
+  width:100%;
+  min-width:0;
+  margin:0;
+}
+html body .poll-finalize-form select {
+  width:100%;
+  min-width:0;
+}
+html body .poll-finalize-form > .btn {
+  align-self:end;
+  white-space:normal!important;
+}
+@media(max-width:680px) {
+  html body .media-grid {
+    grid-template-columns:repeat(auto-fill,minmax(112px,1fr));
+    gap:9px;
+  }
+  html body .poll-host-actions {
+    grid-template-columns:minmax(0,1fr);
+    align-items:stretch;
+  }
+  html body .poll-host-actions .poll-finalize-form {
+    grid-template-columns:minmax(0,1fr);
+  }
+  html body .poll-host-actions > .btn,
+  html body .poll-finalize-form > .btn {
+    width:100%;
+    justify-self:stretch;
+  }
+}
