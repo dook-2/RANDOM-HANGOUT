@@ -112,7 +112,8 @@ const fetchEventMediaBlob=async(id,kind)=>{
   if(total===null){total=part.size;mimeType=part.mimeType||mimeType}
   if(part.size!==total)throw new Error('The media file changed while downloading.');
   const bytes=base64ToBytes(part.chunk);
-  if(bytes.length!==length||part.nextOffset!==offset+bytes.length)throw new Error('The media download is incomplete.');
+  const expectedLength=Math.min(MEDIA_CHUNK_BYTES,total-offset);
+  if(bytes.length!==expectedLength||part.nextOffset!==offset+bytes.length)throw new Error('The media download is incomplete.');
   chunks.push(bytes);offset+=bytes.length;
  }
  return new Blob(chunks,{type:mimeType});
