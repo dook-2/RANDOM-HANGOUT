@@ -36,17 +36,13 @@ function gamesTab(e) {
 
 function tasksTab(e) {
   const tasks = e.tasks || [];
-  const rsvpNames = (Array.isArray(e.rsvp) ? e.rsvp : [])
-    .filter(r => r && r.s !== 'no')
-    .map(r => r.n);
-  // Assignment should use the complete group roster, not only event invitees.
-  const names = [...new Set([
-    ...(Array.isArray(data.members) ? data.members : []),
-    ...rsvpNames
-  ].filter(n => typeof n === 'string' && n.trim()))].sort((a, b) => a.localeCompare(b));
+  // Only people on this event's RSVP list can be assigned. Declined RSVPs are excluded.
+  const names = [...new Set((Array.isArray(e.rsvp) ? e.rsvp : [])
+    .filter(r => r && r.s !== 'no' && typeof r.n === 'string' && r.n.trim())
+    .map(r => r.n))].sort((a, b) => a.localeCompare(b));
   const who = now => {
-    const options = [...new Set([...names, now].filter(n => typeof n === 'string' && n.trim()))];
-    return `<div class="field"><label>Assign to</label><select name="assignee" aria-label="Assign to"><option value="">Unassigned</option>${options.map(n => `<option value="${esc(n)}" ${n === now ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
+    const selected = names.includes(now) ? now : '';
+    return `<div class="field"><label>Assign to</label><select name="assignee" aria-label="Assign to"><option value="" ${selected ? '' : 'selected'}>Unassigned</option>${names.map(n => `<option value="${esc(n)}" ${n === selected ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
   };
   return `<section class="panel"><h3>Event tasks</h3>${tasks.map(t => `<div class="task-item" style="border-top:1px solid #8884;padding:8px 0">${line(`<div><strong>${esc(t.label)}</strong><small>${t.assignee ? 'Assigned to ' + esc(t.assignee) : 'Unassigned'}${t.due ? ' · Due ' + esc(t.due) : ''}</small></div>`, btn('done', e.id, t.done ? '✓ Done' : 'Mark done', `data-ref="${t.id}"`))}
   ${data.host || t.by === data.me ? `<details class="pen task-edit"><summary aria-label="Edit task" title="Edit task">✏️</summary><div class="task-edit-actions">${form('task_save', e.id, `<input type="hidden" name="ref" value="${esc(t.id)}"><div class="task-edit-fields"><div class="field"><label>Task</label><input name="label" aria-label="Task" value="${esc(t.label)}" required></div>${who(t.assignee || '')}<div class="field"><label>Due date</label><input type="date" name="due" aria-label="Due date" value="${esc(t.due || '')}"></div></div>`, 'Save task')}<div class="task-edit-delete">${del('task_del', e.id, t.id)}</div></div></details>` : ''}</div>`).join('') || '<div class="empty">No tasks yet.</div>'}
