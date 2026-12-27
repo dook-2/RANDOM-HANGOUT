@@ -47,7 +47,7 @@ test('API preserves unexpired replaced links and codes in a hashed history table
 test('API applies the tested server-side invite attempt limit before lookup', () => {
   const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
   assert.match(api, /inviteAttemptLimitReached\(rate\.attempts\)/);
-  assert.ok(api.indexOf('inviteAttemptLimitReached(rate.attempts)') < api.indexOf('select id from hg2_groups where expires > now()'));
+  assert.ok(api.indexOf('inviteAttemptLimitReached(rate.attempts)') < api.indexOf('select id, name from hg2_groups where expires > now()'));
 });
 
 
@@ -73,7 +73,7 @@ test('API applies the hashed network limiter before invitation lookup', () => {
   assert.match(api, /req\.headers\['x-vercel-forwarded-for'\]/);
   assert.match(api, /inviteIpAttemptLimitReached\(ipRate\.attempts\)/);
   assert.match(api, /delete from hg2_invite_ip_attempts where window_start < now\(\) - interval '1 day'/);
-  assert.ok(api.indexOf('inviteIpAttemptLimitReached(ipRate.attempts)') < api.indexOf('select id from hg2_groups where expires > now()'));
+  assert.ok(api.indexOf('inviteIpAttemptLimitReached(ipRate.attempts)') < api.indexOf('select id, name from hg2_groups where expires > now()'));
 });
 
 
