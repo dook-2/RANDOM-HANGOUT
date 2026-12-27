@@ -28,6 +28,7 @@ login = async () => {
     const resolved = await post({ type: 'invite_check', label: code });
     if (resolved.gid && resolved.member) {
       savePendingRSVP({ ...pendingRSVP, gid: resolved.gid });
+      try { sessionStorage.removeItem('rh2-join'); } catch {}
       enter(resolved.gid);
       return;
     }
