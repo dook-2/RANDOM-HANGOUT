@@ -841,6 +841,49 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
 .poll-winner{display:inline-block;margin-top:5px;color:var(--green);font-size:11px;font-weight:800}
 @media(max-width:760px){.money-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.money-metric{padding:11px}.poll-admin-actions{align-items:stretch}.poll-finalize-label{width:100%;justify-content:space-between}}
 @media(max-width:420px){.money-footnotes{display:grid}.poll-card{padding:12px}}
+
+
+/* Budget tab: compact financial hierarchy and responsive data tables. */
+.money-table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.money-table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px}
+.money-table th{padding:10px 9px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.035em;text-transform:uppercase;border-bottom:1px solid var(--line);white-space:nowrap}
+.money-table td{padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}
+.money-table tbody tr:last-child td{border-bottom:0}
+.money-table td:first-child{font-weight:650}
+.money-table td:first-child details{font-weight:400}
+.money-actions-cell{white-space:nowrap;text-align:right}
+.money-actions-cell .btn{margin:2px}
+.money-empty{margin:8px 0}
+.money-metric{padding:12px 14px}
+.money-metric small{font-size:12px;font-weight:700;letter-spacing:.01em}
+.money-metric strong{margin:5px 0 0;font-size:clamp(17px,2vw,23px);line-height:1.2;font-variant-numeric:tabular-nums}
+.money-footnotes{font-size:12px}
+.money-row-details{margin-top:5px;color:var(--muted);font-size:12px}
+.money-row-details summary{display:inline-block;cursor:pointer;font-size:11px;font-weight:700}
+.money-row-details>span{display:block;margin-top:4px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.money-payment-copy{display:grid;justify-items:start;gap:4px;min-width:0}
+.money-payment-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%}
+.money-payment-heading strong:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.money-evidence-note{margin:8px 0;color:var(--muted);font-size:12px}
+.money-evidence-note summary{cursor:pointer;font-size:11px}
+.money-evidence-note p{margin:5px 0 0;font-size:12px}
+@media(max-width:560px){
+ .money-table-wrap{overflow:visible}
+ .money-table,.money-table tbody{display:block;width:100%}
+ .money-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ .money-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+ .money-table tbody tr:last-child{border-bottom:0}
+ .money-table td{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;padding:7px 2px;border:0;text-align:right;font-size:12px}
+ .money-table td:first-child{grid-column:1/-1;justify-content:flex-start;text-align:left;padding:5px 2px 8px;font-size:14px}
+ .money-table td[data-label]:not(:first-child)::before{content:attr(data-label);color:var(--muted);font-size:10px;font-weight:700;text-align:left}
+ .money-table td.money-actions-cell{grid-column:1/-1;justify-content:flex-end;padding-top:5px}
+ .money-actions-cell .btn{min-height:34px}
+ .money-metrics{gap:8px}
+ .money-metric{padding:10px}
+ .money-metric small{font-size:11px}
+ .money-metric strong{font-size:17px}
+}
+
 </style>`);
 
   // Theme controls live in the dedicated Settings page, not the navigation drawer.
