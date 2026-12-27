@@ -537,3 +537,10 @@ test('Group Info media thumbnails use the authenticated chat media loader', () =
   assert.ok(pages.includes('.chat-info-shell img[data-chat-thumb]'));
   assert.ok(pages.includes("chatInfoTab === 'media'"));
 });
+
+
+test('retrying an unavailable chat thumbnail does not open the image viewer', () => {
+  assert.ok(pages.includes("if (ev.target.closest('.chat-thumb-fallback')) return;"));
+  assert.ok(pages.includes('chat-info-media-item'));
+  assert.ok(pages.includes('class="chat-thumb-fallback" hidden'));
+});

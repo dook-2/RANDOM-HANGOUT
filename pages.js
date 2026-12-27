@@ -215,7 +215,7 @@ function chatInfoPage() {
     const role = data.roles?.[name] || (name === data.me && data.host ? 'host' : 'member');
     return `<div class="chat-info-member"><span class="chat-info-member-avatar">${esc(avatar(name))}</span><span class="chat-info-member-name"><strong>${esc(name)}</strong>${name === data.me ? '<small>You</small>' : ''}</span><span class="chat-info-role">${role === 'host' ? 'Group admin' : role === 'cohost' ? 'Admin' : 'Member'}</span></div>`;
   }).join('');
-  const mediaGrid = media.length ? `<div class="chat-info-media-grid">${media.map((item, i) => `<button type="button" class="chat-info-media-item" data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(mediaIds))}" aria-label="Open shared image ${i + 1}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared by ${esc(item.n)}" loading="lazy"><span>${esc(item.n)} · ${chatDay(item)}</span></button>`).join('')}</div>` : '<div class="chat-info-empty">No shared photos or videos yet.</div>';
+  const mediaGrid = media.length ? `<div class="chat-info-media-grid">${media.map((item, i) => `<button type="button" class="chat-info-media-item" data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(mediaIds))}" aria-label="Open shared image ${i + 1}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared by ${esc(item.n)}" loading="lazy"><span class="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span><span>${esc(item.n)} · ${chatDay(item)}</span></button>`).join('')}</div>` : '<div class="chat-info-empty">No shared photos or videos yet.</div>';
   let content = '';
   if (chatInfoTab === 'members') content = `<section class="chat-info-section"><div class="chat-info-section-heading"><h3>Members</h3><span>${members.length}</span></div>${memberRows || '<p class="muted">No members found.</p>'}</section>`;
   else if (chatInfoTab === 'media') content = `<section class="chat-info-section"><div class="chat-info-section-heading"><h3>Media</h3><span>${media.length} photos</span></div>${mediaGrid}</section>`;
@@ -464,6 +464,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'ArrowRight' && chatViewerIndex < chatViewerIds.length - 1) { chatViewerIndex++; updateChatImageViewer(); }
 });
 document.addEventListener('click', ev => {
+  if (ev.target.closest('.chat-thumb-fallback')) return;
   if (ev.target.closest('[data-chat-viewer-close]') || ev.target.id === 'chat-image-viewer') { closeChatImageViewer(); return; }
   if (ev.target.closest('[data-chat-viewer-prev]')) { if (chatViewerIndex > 0) { chatViewerIndex--; updateChatImageViewer(); } return; }
   if (ev.target.closest('[data-chat-viewer-next]')) { if (chatViewerIndex < chatViewerIds.length - 1) { chatViewerIndex++; updateChatImageViewer(); } return; }
