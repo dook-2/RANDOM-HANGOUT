@@ -6,7 +6,7 @@ const MEMBER_NAME_KEYS = new Set([
 const MEMBER_ARRAY_KEYS = new Set(['orders', 'votes']);
 const MEMBER_MAP_KEYS = new Set(['profiles', 'reviews']);
 const MEMBER_INDEX_KEYS = new Set(['alerts', 'chatReads']);
-const cleanName = value => String(value ?? '').trim().replace(/\\s+/g, ' ').slice(0, 24);
+const cleanName = value => String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, 24);
 
 export function collectMemberNames(value) {
   const names = new Set();
