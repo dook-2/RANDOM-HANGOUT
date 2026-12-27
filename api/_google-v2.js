@@ -83,6 +83,13 @@ export async function drive(config) {
       return (await (await call(access, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,parents', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=x' }, body })).json());
     },
     async verifyChatUpload(id) { return (await call(access, `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=id,name,mimeType,size,parents`)).json(); },
+    async verifyEventUpload(id, event, kind) {
+      const top = { Receipt: 'Receipts', File: 'Files' }[kind] || 'Gallery';
+      const parent = config.folders?.[`${top}:${event.id}`];
+      if (!parent) return null;
+      const meta = await this.verifyChatUpload(id);
+      return meta?.parents?.includes(parent) ? meta : null;
+    },
     async upload(groupName, event, kind, base64, fileName, mime = 'image/jpeg') {
       const top = { Receipt: 'Receipts', File: 'Files' }[kind] || 'Gallery';
       const root = await folder('root', `The Random Hangout - ${groupName}`);
