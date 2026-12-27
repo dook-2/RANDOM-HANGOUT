@@ -163,9 +163,9 @@ export default async function handler(req, res) {
         }
         isDrive = true;
       } else {
-        const [{ n }] = await sql`select count(*)::int as n from hg2_img where gid=${gid}`;
+        const [{ n }] = await sql`select count(*)::int as n from hg2_img where gid=${gid} and id <> ${stage.id}`;
         if (Number(n) >= 100) return no(507, 'Group media storage is full. A host can connect Google Drive.');
-        id = randomUUID();
+        id = stage.id;
         const prefix = stage.kind === 'Photo' ? 'data:image/jpeg;base64,' : '';
         await sql`insert into hg2_img (gid,id,data)
           select gid,${id},${prefix} || data from hg2_media_uploads where id=${stage.id} and uploaded=size
