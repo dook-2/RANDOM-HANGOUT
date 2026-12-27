@@ -4,7 +4,7 @@ import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v
 import { session, drive, seal, unseal, uploadChatChunk } from './_google-v2.js';
 import { generateInviteCode, normalizeInvite, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
 import { requireHost, requireOwner, requireTransferConfirmation, requireNonOwnerTarget, requireOwnerMembership } from './_permissions-v2.js';
-import { anonymizeMemberData } from './_privacy-v2.js';
+import { anonymizeMemberData, collectMemberNames, renameMemberReferences } from './_privacy-v2.js';
 import { isAllowedAppOrigin } from './_origin-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const invite = generateInviteCode;
@@ -26,6 +26,16 @@ async function ensureSchema(sql) {
     await sql`create table if not exists hg2_invite_history (gid text not null, token_hash text not null, expires timestamptz not null, primary key (gid, token_hash))`;
     await sql`create table if not exists hg2_sessions (sid text primary key, sub text not null, created_at timestamptz not null default now(), expires_at timestamptz not null, revoked_at timestamptz)`;
     await sql`create index if not exists hg2_sessions_sub_active_idx on hg2_sessions (sub, expires_at) where revoked_at is null`;
+    await sql`create table if not exists hg2_member_names (gid text not null, normalized_name text not null, name text not null, request_id text, created_at timestamptz not null default now(), primary key (gid, normalized_name))`;
+    const existingGroups = await sql`select id, data from hg2_groups`;
+    for (const group of existingGroups) {
+      const members = await sql`select name from hg2_members where gid = ${group.id}`;
+      const names = new Set([...collectMemberNames(group.data || {}), ...members.map(member => member.name)]);
+      for (const name of names) {
+        const normalized = str(name, 24).toLowerCase();
+        if (normalized.length >= 2) await sql`insert into hg2_member_names (gid, normalized_name, name) values (${group.id}, ${normalized}, ${str(name, 24)}) on conflict do nothing`;
+      }
+    }
   })();
   try { await schemaReady; } catch (error) { schemaReady = null; throw error; }
 }
@@ -43,9 +53,20 @@ export default async function handler(req, res) {
     const [activeSession] = await sql`select 1 from hg2_sessions where sid = ${me.sid || ''} and sub = ${me.sub} and revoked_at is null and expires_at > now()`;
     if (!activeSession) return no(401, 'Your session has expired. Sign in again.');
 
-    const username = str(b.username, 24);
-    const free = async (gid, n) => n.length >= 2 && !(await sql`select 1 from hg2_members where gid = ${gid} and lower(name) = ${n.toLowerCase()} and sub <> ${me.sub}`).length;
-    const addMember = async (gid, role) => { await sql`insert into hg2_members values (${gid}, ${me.sub}, ${username}, ${role}) on conflict (gid, sub) do nothing`; };
+    const username = str(b.username, 24), reservationId = randomUUID();
+    const reserveUsername = async (gid, candidate, requestId) => {
+      const normalized = str(candidate, 24).toLowerCase();
+      if (normalized.length < 2) return false;
+      const inserted = await sql`insert into hg2_member_names (gid, normalized_name, name, request_id) values (${gid}, ${normalized}, ${str(candidate, 24)}, ${requestId}) on conflict do nothing returning normalized_name`;
+      if (inserted.length) return true;
+      const [existing] = await sql`select request_id from hg2_member_names where gid = ${gid} and normalized_name = ${normalized}`;
+      return existing?.request_id === requestId;
+    };
+    const addMember = async (gid, role, requestId = reservationId) => {
+      if (!await reserveUsername(gid, username, requestId)) return false;
+      await sql`insert into hg2_members values (${gid}, ${me.sub}, ${username}, ${role}) on conflict (gid, sub) do nothing`;
+      return true;
+    };
     if (b.type === 'delete_account') {
       if (b.confirm !== 'DELETE') return no(400, 'Explicit account deletion confirmation is required.');
       const memberships = await sql`select gid, name from hg2_members where sub = ${me.sub}`;
@@ -81,7 +102,7 @@ export default async function handler(req, res) {
       const id = randomUUID(), code = invite(), linkToken = legacyInvite();
       await sql`insert into hg2_groups (id, name, owner, data, invite, expires, invite_code_hash, invite_code_secret) values (${id}, ${name}, ${me.sub}, ${JSON.stringify({ name, members: {}, events: [] })}::jsonb, ${linkToken}, now() + interval '14 days', ${inviteHash(code)}, ${seal({ code })})`;
       await sql`insert into hg2_invite_history (gid, token_hash, expires) select ${id}, ${inviteHash(linkToken)}, expires from hg2_groups where id = ${id} on conflict do nothing`;
-      await addMember(id, 'host');
+      if (!await addMember(id, 'host')) return no(400, 'Choose a valid group username.');
       return res.json({ gid: id });
     }
     if (b.type === 'join') {
@@ -107,8 +128,8 @@ export default async function handler(req, res) {
         or exists (select 1 from hg2_invite_history h where h.gid = hg2_groups.id and h.token_hash = ${normalizedHash} and h.expires > now())
       ) limit 1`;
       if (!g) return no(404, 'That invitation code or link is invalid or has expired.');
-      if (!await free(g.id, username)) return no(400, 'Choose a different username (2 or more characters).');
-      await addMember(g.id, 'member');
+      if (username.length < 2) return no(400, 'Choose a username of 2 or more characters.');
+      if (!await addMember(g.id, 'member')) return no(400, 'That username has appeared in this group before. Choose a different username.');
       return res.json({ gid: g.id });
     }
 
@@ -264,22 +285,16 @@ export default async function handler(req, res) {
       }
       if (b.type === 'username' || b.type === 'profile_update') {
         const next = str(b.label, 24);
-        if (next.toLowerCase() !== name.toLowerCase() && !await free(gid, next)) return no(400, 'That username is taken or too short.');
         if (next.length < 2) return no(400, 'Choose a username of 2 or more characters.');
+        if (next.toLowerCase() !== name.toLowerCase() && !await reserveUsername(gid, next, reservationId)) {
+          return no(400, 'That username has appeared in this group before. Choose a different username.');
+        }
         if (b.type === 'profile_update') {
           const profile = { ...(d.profiles?.[name] || {}), avatar: str(b.avatar, 4), allergies: str(b.allergies, 200), foodPreferences: str(b.foodPreferences, 200) };
           if (b.legacyFoodNoteReviewed === 'yes') delete profile.diet;
           (d.profiles ??= {})[name] = profile;
         }
-        const keys = ['n', 'by', 'owner', 'winner', 'assignee', 'reviewedBy', 'orders', 'votes'];
-        const walk = (x, key) => {
-          if (typeof x === 'string') return x === name && keys.includes(key) ? next : x;
-          if (Array.isArray(x)) return x.map(y => walk(y, key));
-          if (!x || typeof x !== 'object') return x;
-          return Object.fromEntries(Object.entries(x).map(([k, y]) => [['reviews', 'profiles'].includes(key) && k === name ? next : k, walk(y, k)]));
-        };
-        const moved = walk(d, ''), oldKey = 'u:' + name.toLowerCase();
-        if (moved.alerts?.[oldKey]) { moved.alerts['u:' + next.toLowerCase()] = moved.alerts[oldKey]; delete moved.alerts[oldKey]; }
+        const moved = renameMemberReferences(d, name, next);
         delete moved.members;
         const saved = await sql`update hg2_groups set data = ${JSON.stringify({ ...moved, members: {} })}::jsonb, v = v + 1 where id = ${gid} and v = ${g.v} returning v`;
         if (!saved.length) continue;
@@ -374,6 +389,9 @@ export default async function handler(req, res) {
           }
           return g.invite;
         })() : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
+    }
+    if (b.type === 'username' || b.type === 'profile_update') {
+      await sql`delete from hg2_member_names where gid = ${str(b.gid)} and request_id = ${reservationId}`;
     }
     no(409, 'The group changed while you were saving. Refresh and retry.');
   } catch (err) {

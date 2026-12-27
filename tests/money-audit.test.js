@@ -61,9 +61,9 @@ test('payment audit is visible to the payer and host, not another member', () =>
   const e = event();
   money(e, { type: 'pay_add', amt: '10', method: 'Cash' }, 'Mina', false);
   const payer = summary(e, 'Mina', false).pays[0];
-  const other = summary(e, 'Noah', false).pays[0];
+  const other = summary(e, 'Noah', false).pays;
   assert.equal(payer.audit.length, 1);
-  assert.deepEqual(other.audit, []);
+  assert.deepEqual(other, []);
 });
 
 test('expense records retain budget variance notes and date in audit history', () => {
@@ -91,4 +91,16 @@ test('financial summary derives remaining budget and funding gap from source rec
   assert.equal(totals.remaining, 150);
   assert.equal(totals.fundingGap, 400);
   assert.equal(totals.contributionTarget, 500);
+});
+
+test('non-host payment records are private while aggregate totals include the whole group', () => {
+  const e = event();
+  money(e, { type: 'pay_add', amt: '25', method: 'Cash' }, 'Mina', false);
+  money(e, { type: 'pay_add', amt: '75', method: 'Cash' }, 'Noah', false);
+  const mina = summary(e, 'Mina', false);
+  assert.deepEqual(mina.pays.map(p => p.n), ['Mina']);
+  assert.equal(mina.totals.pending, 100);
+  const host = summary(e, 'Host', true);
+  assert.deepEqual(host.pays.map(p => p.n), ['Mina', 'Noah']);
+  assert.equal(host.totals.pending, 100);
 });
