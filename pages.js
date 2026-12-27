@@ -108,6 +108,19 @@ function chatPage() {
   const messages = data.chat || [];
   const members = data.members || [];
   const pinnedMessages = messages.filter(p => (data.chatPinned || []).includes(p.id));
+  const chatImageGroups = new Map();
+  for (let i = 0; i < messages.length;) {
+    const first = messages[i];
+    if (!first.attachment?.id || first.deleted) { i++; continue; }
+    const group = [first]; let j = i + 1;
+    while (j < messages.length) {
+      const previous = group[group.length - 1], next = messages[j], gap = chatTime(next) - chatTime(previous);
+      if (!next.attachment?.id || next.deleted || next.n !== first.n || chatDay(next) !== chatDay(first) || gap < 0 || gap > 120000) break;
+      group.push(next); j++;
+    }
+    group.forEach(item => chatImageGroups.set(item.id, group));
+    i = j;
+  }
   const reactions = ['👍', '❤️', '😂', '😮', '🎉'];
   const quote = p => {
     const original = messages.find(x => x.id === p.replyTo);
@@ -120,6 +133,8 @@ function chatPage() {
   const selectedAttachmentMarkup = chatSelectionMarkup();
   let previousDay = '', previousSender = '', previousTime = 0;
   const rows = messages.map((p, i) => {
+    const imageGroup = chatImageGroups.get(p.id) || [p];
+    if (imageGroup[0].id !== p.id) return '';
     const mine = p.n === data.me, time = chatTime(p), day = chatDay(p);
     const sameGroup = p.n === previousSender && day === previousDay && time && previousTime && time - previousTime < 300000;
     const next = messages[i + 1], nextTime = next ? chatTime(next) : 0;
@@ -130,7 +145,9 @@ function chatPage() {
     const sender = !mine && !sameGroup ? `<div class="msg-sender">${esc(p.n)}</div>` : '';
     const stamp = time ? new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const pinned = (data.chatPinned || []).includes(p.id);
-    const attachment = p.attachment?.id ? `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(p.attachment.id)}" aria-label="Open image ${esc(p.attachment.name || 'attachment')}"><img data-chat-thumb="${esc(p.attachment.id)}" alt="${esc(p.attachment.name || 'Chat image')}" loading="lazy" style="display:block;max-width:min(240px,100%);max-height:220px;object-fit:cover;border-radius:10px"><span class="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span></button>` : '';
+    const attachment = p.attachment?.id ? (imageGroup.length > 1
+      ? `<div class="chat-media-grid count-${Math.min(4, imageGroup.length)}" aria-label="${imageGroup.length} shared images">${imageGroup.slice(0, 4).map((item, index) => `<button type="button" class="chat-attachment-link" ${index ? `id="chat-${esc(item.id)}"` : ''} data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(imageGroup.map(image => image.attachment.id)))}" aria-label="Open image ${index + 1} of ${imageGroup.length}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared image ${index + 1}" loading="lazy"><span class="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span>${index === 3 && imageGroup.length > 4 ? `<span class="chat-media-more">+${imageGroup.length - 4}</span>` : ''}</button>`).join('')}</div>`
+      : `<button type="button" class="chat-attachment-link single" data-chat-attachment="${esc(p.attachment.id)}" data-chat-gallery="${esc(JSON.stringify([p.attachment.id]))}" aria-label="Open image ${esc(p.attachment.name || 'attachment')}"><img data-chat-thumb="${esc(p.attachment.id)}" alt="${esc(p.attachment.name || 'Chat image')}" loading="lazy"><span class="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span></button>`) : '';
     const reactionBar = !p.deleted ? reactions.map(emoji => { const users = p.reactions?.[emoji] || []; return `<button type="button" class="chat-reaction ${users.includes(data.me) ? 'selected' : ''}" data-chat-react="${esc(p.id)}" data-emoji="${emoji}" aria-label="React ${emoji}">${emoji}${users.length ? ' ' + users.length : ''}</button>`; }).join('') : '';
     const attachmentStamp = p.attachment?.id && stamp ? `<div class="msg-attachment-meta"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small></div>` : '';
     const pinButton = data.host && !p.deleted ? `<button type="button" class="chat-pin-action" data-chat-pin="${esc(p.id)}">${pinned ? '📌 Unpin' : '📌 Pin'}</button>` : '';
@@ -159,9 +176,8 @@ function chatPage() {
     : '<button type="button" class="chat-attach-btn" data-chat-drive-needed aria-disabled="true" aria-label="Attachments unavailable" title="The group host must connect Google Drive before attachments can be uploaded">＋</button>';
   return `<section class="chat-shell">
     <header class="chat-header">
-      <div class="chat-group-avatar" aria-hidden="true">👥</div>
-      <div class="chat-header-copy"><strong>${esc(groupName())}</strong><span>${members.length} ${members.length === 1 ? 'member' : 'members'} · Group conversation</span></div>
-      <div class="chat-header-tools"><details class="chat-settings"><summary aria-label="Chat settings" title="Chat settings">⚙</summary><div class="chat-settings-panel"><label for="chat-search">Search messages</label><input type="search" id="chat-search" placeholder="Search messages…" aria-label="Search messages"></div></details><button type="button" class="chat-members-btn" data-action="page" data-page="members" aria-label="View group members" title="Group members">ⓘ</button></div>
+      <button type="button" class="chat-header-open" data-action="page" data-page="chat-info" aria-label="Open ${esc(groupName())} group information"><span class="chat-group-avatar" aria-hidden="true">👥</span><span class="chat-header-copy"><strong>${esc(groupName())}</strong><span>${members.length} ${members.length === 1 ? 'member' : 'members'} · Tap for group info</span></span></button>
+      <div class="chat-header-tools"><details class="chat-settings"><summary aria-label="Search chat" title="Search chat">⌕</summary><div class="chat-settings-panel"><label for="chat-search">Search messages</label><input type="search" id="chat-search" placeholder="Search messages…" aria-label="Search messages"></div></details></div>
     </header>
     ${pinnedMessages.length ? `<div class="chat-pinned-banner">📌 <strong>Pinned:</strong> ${pinnedMessages.map(p => `<button type="button" data-chat-jump="${esc(p.id)}">${esc(p.n)}: ${esc((p.text || p.attachment?.name || "Image").slice(0, 70))}</button>`).join("")}</div>` : ''}
     <div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">
@@ -189,6 +205,26 @@ function chatPage() {
     </div>
   </section>`;
 }
+let chatInfoTab = 'overview';
+function chatInfoPage() {
+  const members = data.members || [], messages = data.chat || [];
+  const media = messages.filter(message => !message.deleted && message.attachment?.id);
+  const mediaIds = media.map(item => item.attachment.id);
+  const tab = (key, label, count = '') => `<button type="button" class="chat-info-tab ${chatInfoTab === key ? 'active' : ''}" data-chat-info-tab="${key}" aria-pressed="${chatInfoTab === key}">${label}${count ? ` <span>${count}</span>` : ''}</button>`;
+  const memberRows = members.map(name => {
+    const role = data.roles?.[name] || (name === data.me && data.host ? 'host' : 'member');
+    return `<div class="chat-info-member"><span class="chat-info-member-avatar">${esc(avatar(name))}</span><span class="chat-info-member-name"><strong>${esc(name)}</strong>${name === data.me ? '<small>You</small>' : ''}</span><span class="chat-info-role">${role === 'host' ? 'Group admin' : role === 'cohost' ? 'Admin' : 'Member'}</span></div>`;
+  }).join('');
+  const mediaGrid = media.length ? `<div class="chat-info-media-grid">${media.map((item, i) => `<button type="button" class="chat-info-media-item" data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(mediaIds))}" aria-label="Open shared image ${i + 1}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared by ${esc(item.n)}" loading="lazy"><span class="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span><span>${esc(item.n)} · ${chatDay(item)}</span></button>`).join('')}</div>` : '<div class="chat-info-empty">No shared photos or videos yet.</div>';
+  let content = '';
+  if (chatInfoTab === 'members') content = `<section class="chat-info-section"><div class="chat-info-section-heading"><h3>Members</h3><span>${members.length}</span></div>${memberRows || '<p class="muted">No members found.</p>'}</section>`;
+  else if (chatInfoTab === 'media') content = `<section class="chat-info-section"><div class="chat-info-section-heading"><h3>Media</h3><span>${media.length} photos</span></div>${mediaGrid}</section>`;
+  else if (chatInfoTab === 'settings') content = `<section class="chat-info-section chat-info-settings"><h3>Group settings</h3><p class="sub">Manage invitations, shared storage and group membership.</p>${groupSettingsPage()}</section>`;
+  else content = `<section class="chat-info-overview"><div class="chat-info-hero"><div class="chat-info-group-avatar">👥</div><h2>${esc(groupName())}</h2><p>${members.length} ${members.length === 1 ? 'member' : 'members'} · Random Hangout group</p></div><div class="chat-info-shortcuts"><button type="button" data-chat-info-tab="members"><span>👥</span><strong>${members.length}</strong><small>Members</small></button><button type="button" data-chat-info-tab="media"><span>▦</span><strong>${media.length}</strong><small>Media</small></button><button type="button" data-chat-info-tab="settings"><span>⚙</span><strong>›</strong><small>Settings</small></button></div><section class="chat-info-section"><div class="chat-info-section-heading"><h3>Members</h3><button type="button" data-chat-info-tab="members">See all</button></div>${members.slice(0, 6).map(name => `<div class="chat-info-member"><span class="chat-info-member-avatar">${esc(avatar(name))}</span><span class="chat-info-member-name"><strong>${esc(name)}</strong></span><span class="chat-info-role">${name === data.me && data.host ? 'Group admin' : data.roles?.[name] === 'cohost' ? 'Admin' : 'Member'}</span></div>`).join('')}</section><section class="chat-info-section"><div class="chat-info-section-heading"><h3>Media</h3><button type="button" data-chat-info-tab="media">See all</button></div>${media.length ? `<div class="chat-info-media-preview">${media.slice(-4).reverse().map((item,i) => `<button type="button" data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(mediaIds))}" aria-label="Open shared image ${i + 1}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared image" loading="lazy"></button>`).join('')}</div>` : '<div class="chat-info-empty">No shared media yet.</div>'}</section></section>`;
+  return `<section class="chat-info-shell"><header class="chat-info-header"><button type="button" class="chat-info-back" data-action="page" data-page="chat" aria-label="Back to group chat">‹</button><div><h2>Group info</h2><p class="sub">${esc(groupName())}</p></div></header><nav class="chat-info-tabs" aria-label="Group information sections">${tab('overview','Overview')}${tab('members','Members',members.length)}${tab('media','Media',media.length)}${tab('settings','Settings')}</nav>${content}</section>`;
+}
+
+
 const beginChatReply = id => {
   if (!id) return;
   chatReplyTo = id;
@@ -199,7 +235,7 @@ let chatSwipe = null;
 let chatPressTimer = null;
 document.addEventListener('pointerdown', ev => {
   const message = ev.target.closest('.chat-scroll .msg');
-  if (!message || !ev.isPrimary || ev.button !== 0 || ev.target.closest('button,input,textarea,select,summary,a,[contenteditable="true"]')) return;
+  if (!message || !ev.isPrimary || ev.button !== 0 || ev.target.closest('[data-chat-attachment],button,input,textarea,select,summary,a,[contenteditable="true"]')) return;
   chatSwipe = { id: message.id.slice(5), x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId, message, longPressed: false };
   chatPressTimer = setTimeout(() => {
     if (chatSwipe?.pointerId !== ev.pointerId) return;
@@ -235,12 +271,15 @@ document.addEventListener('pointercancel', () => {
   chatSwipe = null;
 });
 document.addEventListener('contextmenu', ev => {
+  if (ev.target.closest('[data-chat-attachment]')) return;
   const message = ev.target.closest('.chat-scroll .msg');
   if (!message) return;
   ev.preventDefault();
   message.classList.add('context-open');
 });
 document.addEventListener('click', ev => {
+  const infoTab = ev.target.closest('[data-chat-info-tab]');
+  if (infoTab) { chatInfoTab = infoTab.dataset.chatInfoTab || 'overview'; render(); return; }
   const edit = ev.target.closest('[data-chat-edit]');
   if (edit) { const message = edit.closest('.msg'), details = message?.querySelector('.pen'); if (details) { details.open = true; details.querySelector('input[name="text"]')?.focus(); } return; }
   const remove = ev.target.closest('[data-chat-delete]');
@@ -379,7 +418,7 @@ async function loadChatImageData(id) {
   finally { chatImageLoads.delete(id); }
 }
 function hydrateChatThumbnails() {
-  document.querySelectorAll('#chat-scroll img[data-chat-thumb]').forEach(img => {
+  document.querySelectorAll('.chat-shell img[data-chat-thumb],.chat-info-shell img[data-chat-thumb]').forEach(img => {
     const id = img.dataset.chatThumb;
     if (img.dataset.loaded === 'true' || img.dataset.loading === 'true' || img.dataset.failed === 'true') return;
     img.dataset.loading = 'true';
@@ -394,28 +433,68 @@ function hydrateChatThumbnails() {
     }).finally(() => { delete img.dataset.loading; });
   });
 }
+let chatViewerIds = [], chatViewerIndex = 0;
+async function updateChatImageViewer() {
+  const viewer = document.getElementById('chat-image-viewer');
+  if (!viewer || !chatViewerIds.length) return;
+  const id = chatViewerIds[chatViewerIndex], image = viewer.querySelector('[data-chat-viewer-image]');
+  const counter = viewer.querySelector('[data-chat-viewer-count]'), caption = viewer.querySelector('[data-chat-viewer-caption]');
+  if (counter) counter.textContent = (chatViewerIndex + 1) + ' / ' + chatViewerIds.length;
+  if (image) { image.removeAttribute('src'); image.alt = 'Loading shared image'; }
+  if (caption) caption.textContent = '';
+  try { const src = await loadChatImageData(id); if (!viewer.isConnected || chatViewerIds[chatViewerIndex] !== id) return; image.src = src; image.alt = 'Shared group image'; }
+  catch (error) { if (caption) caption.textContent = error.message || 'Image unavailable.'; }
+}
+function openChatImageViewer(ids, index = 0) {
+  chatViewerIds = ids.filter(Boolean); chatViewerIndex = Math.max(0, Math.min(index, chatViewerIds.length - 1));
+  if (!chatViewerIds.length) return;
+  if (!document.getElementById('chat-image-viewer')) document.body.insertAdjacentHTML('beforeend', `<div id="chat-image-viewer" class="chat-image-viewer" role="dialog" aria-modal="true" aria-label="Shared image viewer"><button type="button" class="chat-viewer-close" data-chat-viewer-close aria-label="Close image viewer">×</button><button type="button" class="chat-viewer-nav previous" data-chat-viewer-prev aria-label="Previous image">‹</button><figure><img data-chat-viewer-image alt="Shared group image"><figcaption><span data-chat-viewer-count></span><span data-chat-viewer-caption role="status"></span></figcaption></figure><button type="button" class="chat-viewer-nav next" data-chat-viewer-next aria-label="Next image">›</button></div>`);
+  document.getElementById('chat-image-viewer').hidden = false;
+  document.body.classList.add('chat-viewer-open'); updateChatImageViewer();
+  document.querySelector('[data-chat-viewer-close]')?.focus();
+}
+function closeChatImageViewer() {
+  const viewer = document.getElementById('chat-image-viewer'); if (viewer) viewer.hidden = true;
+  document.body.classList.remove('chat-viewer-open'); chatViewerIds = []; chatViewerIndex = 0;
+}
+document.addEventListener('keydown', ev => {
+  const viewer = document.getElementById('chat-image-viewer'); if (!viewer || viewer.hidden) return;
+  if (ev.key === 'Escape') closeChatImageViewer();
+  if (ev.key === 'ArrowLeft' && chatViewerIndex > 0) { chatViewerIndex--; updateChatImageViewer(); }
+  if (ev.key === 'ArrowRight' && chatViewerIndex < chatViewerIds.length - 1) { chatViewerIndex++; updateChatImageViewer(); }
+});
+document.addEventListener('click', ev => {
+  if (ev.target.closest('.chat-thumb-fallback')) return;
+  if (ev.target.closest('[data-chat-viewer-close]') || ev.target.id === 'chat-image-viewer') { closeChatImageViewer(); return; }
+  if (ev.target.closest('[data-chat-viewer-prev]')) { if (chatViewerIndex > 0) { chatViewerIndex--; updateChatImageViewer(); } return; }
+  if (ev.target.closest('[data-chat-viewer-next]')) { if (chatViewerIndex < chatViewerIds.length - 1) { chatViewerIndex++; updateChatImageViewer(); } return; }
+  const attachment = ev.target.closest('[data-chat-attachment]');
+  if (!attachment) return;
+  let ids = [attachment.dataset.chatAttachment];
+  try { ids = JSON.parse(attachment.dataset.chatGallery || '[]'); } catch {}
+  const selected = ids.indexOf(attachment.dataset.chatAttachment);
+  openChatImageViewer(ids.length ? ids : [attachment.dataset.chatAttachment], Math.max(0, selected));
+});
+
 document.addEventListener('click', async ev => {
   const react = ev.target.closest('[data-chat-react]');
   if (react) { request({ type: 'chat_react', ref: react.dataset.chatReact, emoji: react.dataset.emoji }); return; }
   const pin = ev.target.closest('[data-chat-pin]');
   if (pin) { request({ type: 'chat_pin', ref: pin.dataset.chatPin }); return; }
-  const attachment = ev.target.closest('[data-chat-attachment]');
-  if (attachment) {
-    const box = document.getElementById('chat-attachment-preview');
-    const thumbnail = attachment.querySelector('img[data-chat-thumb]');
-    const fallback = attachment.querySelector('.chat-thumb-fallback');
-    if (!box) return;
-    if (thumbnail) { delete thumbnail.dataset.failed; thumbnail.dataset.loading = 'true'; }
+  const retry = ev.target.closest('.chat-thumb-fallback');
+  if (retry) {
+    const attachment = retry.closest('[data-chat-attachment]');
+    const thumbnail = attachment?.querySelector('img[data-chat-thumb]');
+    if (!attachment || !thumbnail) return;
+    delete thumbnail.dataset.failed; thumbnail.dataset.loading = 'true'; retry.hidden = true;
     try {
-      const imageData = await loadChatImageData(attachment.dataset.chatAttachment);
-      if (thumbnail) { thumbnail.src = imageData; thumbnail.hidden = false; thumbnail.dataset.loaded = 'true'; delete thumbnail.dataset.failed; }
-      if (fallback) fallback.hidden = true;
-      box.innerHTML = `<img src="${esc(imageData)}" alt="Group chat attachment" style="max-width:100%;max-height:260px;border-radius:12px">`;
+      const src = await loadChatImageData(attachment.dataset.chatAttachment);
+      if (!thumbnail.isConnected) return;
+      thumbnail.src = src; thumbnail.hidden = false; thumbnail.dataset.loaded = 'true';
     } catch (error) {
-      if (thumbnail) { thumbnail.hidden = true; thumbnail.dataset.failed = 'true'; }
-      if (fallback) { fallback.textContent = 'Image unavailable. Tap to retry'; fallback.hidden = false; }
-      box.textContent = error.message || 'Image unavailable. Tap to retry';
-    } finally { if (thumbnail) delete thumbnail.dataset.loading; }
+      thumbnail.hidden = true; thumbnail.dataset.failed = 'true';
+      retry.textContent = error.message || 'Image unavailable. Tap to retry'; retry.hidden = false;
+    } finally { delete thumbnail.dataset.loading; }
   }
 });
 document.addEventListener('input', ev => {
@@ -535,7 +614,7 @@ render = () => {
   }
   chatSelectedGroup = currentGroup;
   renderBeforeChat();
-  if (groupPage === 'chat' && !activeEvent) hydrateChatThumbnails();
+  if ((groupPage === 'chat' || groupPage === 'chat-info') && !activeEvent) hydrateChatThumbnails();
   if (groupPage === 'chat' && !activeEvent) {
     requestAnimationFrame(() => {
       const next = $('#chat-scroll');

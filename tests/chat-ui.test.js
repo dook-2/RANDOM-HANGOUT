@@ -6,12 +6,13 @@ const pages = readFileSync(new URL('../pages.js', import.meta.url), 'utf8');
 const theme = readFileSync(new URL('../theme.js', import.meta.url), 'utf8');
 const ui = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
 const v2 = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
+const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
 
 test('group chat renders a messenger-style conversation header and member count', () => {
   assert.match(pages, /chat-header/);
   assert.match(pages, /groupName\(\)/);
   assert.match(pages, /members\.length/);
-  assert.match(pages, /data-page="members"/);
+  assert.match(pages, /class="chat-header-open" data-action="page" data-page="chat-info"/);
 });
 
 test('group chat renders day separators, sender identity, and grouped message bubbles', () => {
@@ -188,7 +189,7 @@ test('chat reactions are hidden until hover or long press and actions use a cont
 
 test('chat search is inside expandable chat settings rather than the header', () => {
   assert.match(pages, /class="chat-settings"/);
-  assert.match(pages, /<summary aria-label="Chat settings"/);
+  assert.match(pages, /<summary aria-label="Search chat"/);
   assert.match(pages, /chat-settings-panel[^]*id="chat-search"/);
   assert.doesNotMatch(pages, /chat-header-tools"><input type="search" id="chat-search"/);
 });
@@ -495,7 +496,7 @@ test('failed chat thumbnails show an in-button retry label and a tap retries hyd
   assert.ok(pages.includes('Image unavailable. Tap to retry'));
   assert.ok(pages.includes("img.dataset.failed = 'true'"));
   assert.ok(pages.includes('delete thumbnail.dataset.failed'));
-  assert.ok(pages.includes('if (fallback) fallback.hidden = true'));
+  assert.ok(pages.includes('retry.hidden = true'));
 });
 
 test('chat media migration is persisted without entering event-scoped apply dispatch', () => {
@@ -505,4 +506,41 @@ test('chat media migration is persisted without entering event-scoped apply disp
   assert.ok(api.includes("if (b.type === 'chat_media_migrate') return res.json"));
   assert.ok(api.includes('Event lookup failed:'));
   assert.ok(api.includes('requestType, idSent:'));
+});
+
+
+test('WhatsApp-style Group Info screen exposes Overview, Members, Media and Settings', () => {
+  assert.ok(pages.includes('function chatInfoPage()'));
+  assert.ok(pages.includes('data-chat-info-tab="members"'));
+  assert.ok(pages.includes('data-chat-info-tab="media"'));
+  assert.ok(pages.includes('data-chat-info-tab="settings"'));
+  assert.ok(index.includes("groupPage==='chat-info'?chatInfoPage()"));
+});
+
+test('chat image taps open a full-screen viewer and are excluded from swipe reply', () => {
+  assert.ok(pages.includes('function openChatImageViewer(ids, index = 0)'));
+  assert.ok(pages.includes('data-chat-viewer-image'));
+  assert.ok(pages.includes('data-chat-viewer-next'));
+  assert.ok(pages.includes("ev.target.closest('[data-chat-attachment],button"));
+  assert.ok(pages.includes('data-chat-gallery='));
+});
+
+test('consecutive images from one sender render in a WhatsApp-style grid', () => {
+  assert.ok(pages.includes('const chatImageGroups = new Map()'));
+  assert.ok(pages.includes('gap > 120000'));
+  assert.ok(pages.includes('chat-media-grid count-'));
+  assert.ok(pages.includes('chat-media-more'));
+  assert.ok(theme.includes('.chat-media-grid'));
+});
+
+test('Group Info media thumbnails use the authenticated chat media loader', () => {
+  assert.ok(pages.includes('.chat-info-shell img[data-chat-thumb]'));
+  assert.ok(pages.includes("chatInfoTab === 'media'"));
+});
+
+
+test('retrying an unavailable chat thumbnail does not open the image viewer', () => {
+  assert.ok(pages.includes("if (ev.target.closest('.chat-thumb-fallback')) return;"));
+  assert.ok(pages.includes('chat-info-media-item'));
+  assert.ok(pages.includes('class="chat-thumb-fallback" hidden'));
 });
