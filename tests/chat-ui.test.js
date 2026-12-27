@@ -544,3 +544,18 @@ test('retrying an unavailable chat thumbnail does not open the image viewer', ()
   assert.ok(pages.includes('chat-info-media-item'));
   assert.ok(pages.includes('class="chat-thumb-fallback" hidden'));
 });
+
+
+test('every image in a grouped run retains its own caption, message actions and pin-jump target', () => {
+  assert.equal(pages.includes("if (imageGroup[0].id !== p.id) return '';"), false);
+  assert.ok(pages.includes('const rows = messages.map((p, i) => {'));
+  assert.ok(pages.includes('id="chat-${esc(p.id)}" data-chat-message'));
+  assert.ok(pages.includes('const attachment = p.attachment?.id && imageGroup[0].id === p.id ?'));
+  assert.ok(pages.includes('esc(p.text)'));
+  assert.ok(pages.includes('data-chat-react="${esc(p.id)}"'));
+  assert.ok(pages.includes('data-chat-pin="${esc(p.id)}"'));
+  assert.ok(pages.includes('data-chat-edit="${esc(p.id)}"'));
+  assert.ok(pages.includes('data-chat-delete="${esc(p.id)}"'));
+  assert.ok(pages.includes('data-chat-jump="${esc(p.id)}"'));
+  assert.equal(pages.includes('id="chat-${esc(item.id)}"'), false);
+});
