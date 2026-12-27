@@ -58,8 +58,9 @@ let request=async payload=>{
   const r=await fetch('/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,...auth})});
   const d=await r.json();if(!r.ok){$('#msg').textContent=d.error||'Request failed';if(r.status===401)login();return}
   $('#msg').textContent='';
-  if(payload.type==='load'||!data)data=d;
-  else{const keep=activeEvent,sec=section,page=groupPage;const rr=await fetch('/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'load',...auth})});const fresh=await rr.json();if(rr.ok)data=fresh;activeEvent=keep;section=sec;groupPage=page}
+  if(d.events&&d.members)data=d;
+  else if(payload.type==='load'||!data)data=d;
+  else data={...data,...d};
   try{localStorage.setItem('rh2',JSON.stringify(auth))}catch{} render();
  }catch(e){$('#msg').textContent='Connection problem: '+e.message}
 };

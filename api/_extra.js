@@ -38,10 +38,10 @@ export function extra(d, e, b, me, eventHost, senderId = '') {
     case 'clone': needHost(); copy(e.title + ' (copy)', 'planning'); break;
     case 'edit':
       needHost();
-      for (const k of ['title', 'when', 'venue', 'deadline']) if (b[k]) e[k] = str(b[k]);
+      for (const k of ['title', 'when', 'venue', 'deadline']) if (Object.prototype.hasOwnProperty.call(b, k)) e[k] = str(b[k]);
       if (b.notes != null) e.notes = str(b.notes, 400);
-      if (b.about) e.about = str(b.about, 400);
-      if (b.map) e.map = str(b.map, 300);
+      if (b.about != null) e.about = str(b.about, 400);
+      if (b.map != null) e.map = str(b.map, 300);
       for (const k of ['fee', 'cap']) if (b[k] !== '' && b[k] != null) e[k] = num(b[k]);
       if (b.payToNumber != null) e.payToNumber = str(b.payToNumber, 30);
       if (b.payToName != null) e.payToName = str(b.payToName, 80);

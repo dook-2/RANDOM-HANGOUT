@@ -29,7 +29,7 @@ function foodTab(e) {
 
 function gamesTab(e) {
   return `<section class="panel"><h3>Record a winner</h3>${form('win_add', e.id, drop('game', 'Choose the game', data.games) + drop('winner', 'Choose the winner', data.members), 'Save winner')}
-  ${e.scores.map((s, i) => line(`${esc(s.game)}: ${esc(displayMemberName(s.winner))}`, data.host || s.by === data.me ? del('win_del', e.id, i) : '')).join('') || '<p class="muted">No games recorded.</p>'}</section>
+  ${e.scores.map(s => line(`${esc(s.game)}: ${esc(displayMemberName(s.winner))}`, data.host || s.by === data.me ? del('win_del', e.id, s.id) : '')).join('') || '<p class="muted">No games recorded.</p>'}</section>
   <section class="panel"><h3>Add a new game</h3>${form('game_add', e.id, input('label', 'Game name'), 'Add game')}</section>
   <section class="panel"><h3>All-time leaderboard</h3>${Object.entries(wins()).sort((a, b) => b[1] - a[1]).map(([n, c]) => line(esc(displayMemberName(n)), c + ' wins')).join('') || '<p class="muted">No wins yet.</p>'}</section>`;
 }
