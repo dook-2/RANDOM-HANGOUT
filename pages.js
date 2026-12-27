@@ -134,7 +134,6 @@ function chatPage() {
   let previousDay = '', previousSender = '', previousTime = 0;
   const rows = messages.map((p, i) => {
     const imageGroup = chatImageGroups.get(p.id) || [p];
-    if (imageGroup[0].id !== p.id) return '';
     const mine = p.n === data.me, time = chatTime(p), day = chatDay(p);
     const sameGroup = p.n === previousSender && day === previousDay && time && previousTime && time - previousTime < 300000;
     const next = messages[i + 1], nextTime = next ? chatTime(next) : 0;
@@ -145,8 +144,8 @@ function chatPage() {
     const sender = !mine && !sameGroup ? `<div class="msg-sender">${esc(p.n)}</div>` : '';
     const stamp = time ? new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const pinned = (data.chatPinned || []).includes(p.id);
-    const attachment = p.attachment?.id ? (imageGroup.length > 1
-      ? `<div class="chat-media-grid count-${Math.min(4, imageGroup.length)}" aria-label="${imageGroup.length} shared images">${imageGroup.slice(0, 4).map((item, index) => `<button type="button" class="chat-attachment-link" ${index ? `id="chat-${esc(item.id)}"` : ''} data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(imageGroup.map(image => image.attachment.id)))}" aria-label="Open image ${index + 1} of ${imageGroup.length}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared image ${index + 1}" loading="lazy"><span class="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span>${index === 3 && imageGroup.length > 4 ? `<span class="chat-media-more">+${imageGroup.length - 4}</span>` : ''}</button>`).join('')}</div>`
+    const attachment = p.attachment?.id && imageGroup[0].id === p.id ? (imageGroup.length > 1
+      ? `<div class="chat-media-grid count-${Math.min(4, imageGroup.length)}" aria-label="${imageGroup.length} shared images">${imageGroup.slice(0, 4).map((item, index) => `<button type="button" class="chat-attachment-link" data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(imageGroup.map(image => image.attachment.id)))}" aria-label="Open image ${index + 1} of ${imageGroup.length}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared image ${index + 1}" loading="lazy"><span class="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span>${index === 3 && imageGroup.length > 4 ? `<span class="chat-media-more">+${imageGroup.length - 4}</span>` : ''}</button>`).join('')}</div>`
       : `<button type="button" class="chat-attachment-link single" data-chat-attachment="${esc(p.attachment.id)}" data-chat-gallery="${esc(JSON.stringify([p.attachment.id]))}" aria-label="Open image ${esc(p.attachment.name || 'attachment')}"><img data-chat-thumb="${esc(p.attachment.id)}" alt="${esc(p.attachment.name || 'Chat image')}" loading="lazy"><span class="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span></button>`) : '';
     const reactionBar = !p.deleted ? reactions.map(emoji => { const users = p.reactions?.[emoji] || []; return `<button type="button" class="chat-reaction ${users.includes(data.me) ? 'selected' : ''}" data-chat-react="${esc(p.id)}" data-emoji="${emoji}" aria-label="React ${emoji}">${emoji}${users.length ? ' ' + users.length : ''}</button>`; }).join('') : '';
     const attachmentStamp = p.attachment?.id && stamp ? `<div class="msg-attachment-meta"><small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small></div>` : '';

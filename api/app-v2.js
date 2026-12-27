@@ -161,6 +161,7 @@ export default async function handler(req, res) {
       return res.json({ done: true });
     }
 
+    let verifiedChatUpload = false;
     for (let attempt = 0; attempt < 5; attempt++) {
       if (b.type === 'change_check') {
         const [revision] = await sql`select v, data->'alerts' as alerts from hg2_groups where id = ${gid}`;
@@ -188,7 +189,6 @@ export default async function handler(req, res) {
       const photo = d.events.flatMap(e => e.photos || []).find(p => p.id === b.ref);
       const pay = d.events.flatMap(e => e.pays || []).find(p => p.receipt === b.ref);
       const chatAttachment = chatOf(d).find(p => p.attachment?.id === b.ref);
-      let verifiedChatUpload = false;
       if (b.type === 'chat_media_chunk') {
         const attachment = chatAttachment?.attachment;
         if (!attachment?.drive) return no(404, 'Chat attachment not found.');

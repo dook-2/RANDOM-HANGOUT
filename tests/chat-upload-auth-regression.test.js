@@ -56,3 +56,33 @@ test('event lookup diagnostics expose only an allowlisted request type and id pr
   assert.ok(api.includes("/^[a-z0-9_]{1,64}$/i.test(rawType) ? rawType : 'unknown'"));
   assert.ok(!api.includes("console.warn('Event lookup failed:', req.body"));
 });
+
+
+test('chat upload verification survives one forced optimistic-concurrency conflict', () => {
+  const declaration = 'let verifiedChatUpload = false;';
+  const retryLoop = 'for (let attempt = 0; attempt < 5; attempt++) {';
+  const declarationAt = api.indexOf(declaration);
+  const retryAt = api.indexOf(retryLoop);
+  assert.ok(declarationAt >= 0 && declarationAt < retryAt, 'verification state is request-scoped, outside the retry loop');
+  assert.equal(api.indexOf(declaration, retryAt), -1, 'verification state is not recreated on retry');
+
+  const guardAt = api.indexOf("if (b.type === 'chat_send' && b.attachment?.id && !verifiedChatUpload)");
+  assert.ok(guardAt > retryAt, 'the chat-send guard uses the retained verification state');
+  const guardEnd = api.indexOf('\\n', guardAt);
+  const guard = api.slice(guardAt, guardEnd);
+  const context = { no: () => false };
+  const retrySource = `function retryAfterConflict() {
+    ${declaration}
+    verifiedChatUpload = true; // chat_media_finish verified the Drive file
+    let attempts = 0;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (attempts++ === 0) continue; // force the first optimistic update to conflict
+      const b = { type: 'chat_send', attachment: { id: 'verified-drive-file' } };
+      ${guard}
+      return true;
+    }
+    return false;
+  }
+  retryAfterConflict();`;
+  assert.equal(vm.runInNewContext(retrySource, context), true, 'the retry accepts the already verified attachment instead of returning 403');
+});
