@@ -68,7 +68,7 @@ test('chat upload verification survives one forced optimistic-concurrency confli
 
   const guardAt = api.indexOf("if (b.type === 'chat_send' && b.attachment?.id && !verifiedChatUpload)");
   assert.ok(guardAt > retryAt, 'the chat-send guard uses the retained verification state');
-  const guardEnd = api.indexOf('\\n', guardAt);
+  const guardEnd = api.indexOf('\n', guardAt);
   const guard = api.slice(guardAt, guardEnd);
   const context = { no: () => false };
   const retrySource = `function retryAfterConflict() {
