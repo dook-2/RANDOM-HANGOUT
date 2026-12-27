@@ -113,7 +113,7 @@ export async function drive(config) {
       }
       if (!Number.isSafeInteger(total) || total < 1 || total > 10 * 1024 * 1024 ||
           !Number.isSafeInteger(offset) || offset < 0 || offset % (768 * 1024) !== 0 ||
-          !/^[\\w.+-]+\\/[\\w.+-]+$/.test(mime)) throw new Error('Invalid event media chunk metadata.');
+          !/^[\w.+-]+\/[\w.+-]+$/.test(mime)) throw new Error('Invalid event media chunk metadata.');
       if (typeof base64 !== 'string' || base64.length > 1100000 ||
           !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)) {
         throw new Error('Invalid event media chunk data.');
