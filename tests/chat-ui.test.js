@@ -496,7 +496,7 @@ test('failed chat thumbnails show an in-button retry label and a tap retries hyd
   assert.ok(pages.includes('Image unavailable. Tap to retry'));
   assert.ok(pages.includes("img.dataset.failed = 'true'"));
   assert.ok(pages.includes('delete thumbnail.dataset.failed'));
-  assert.ok(pages.includes('if (fallback) fallback.hidden = true'));
+  assert.ok(pages.includes('retry.hidden = true'));
 });
 
 test('chat media migration is persisted without entering event-scoped apply dispatch', () => {
