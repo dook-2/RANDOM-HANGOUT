@@ -218,3 +218,29 @@ html body .actions .btn {min-height:36px}
   html body .task-edit-actions .formactions .btn,
   html body .task-edit-delete .btn {width:auto;min-height:36px}
 }
+
+
+/* Header rows may contain direct action buttons rather than an .actions wrapper. */
+@media(max-width:560px){
+  html body :is(.panelhead,.event-top,.event-bottom,.poll-card-head,.settings-title) {
+    flex-wrap:nowrap!important;
+    gap:6px;
+  }
+  html body :is(.panelhead,.event-top,.event-bottom,.poll-card-head,.settings-title)
+    > :is(button,.btn,a,[data-action]) {
+    flex:0 1 auto!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:48%;
+    padding-inline:7px;
+    font-size:12px;
+    white-space:nowrap!important;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  html body :is(.panelhead,.event-top,.event-bottom,.poll-card-head,.settings-title)
+    > :first-child:not(button):not(.btn):not(a) {
+    flex:1 1 auto;
+    min-width:0;
+  }
+}
