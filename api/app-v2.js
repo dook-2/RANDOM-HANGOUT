@@ -390,6 +390,9 @@ export default async function handler(req, res) {
           return g.invite;
         })() : undefined, inviteExpires: host ? g.expires : undefined, hasDrive: !!config });
     }
+    if (b.type === 'username' || b.type === 'profile_update') {
+      await sql`delete from hg2_member_names where gid = ${str(b.gid)} and request_id = ${reservationId}`;
+    }
     no(409, 'The group changed while you were saving. Refresh and retry.');
   } catch (err) {
     if (String(err?.message || '') === 'That event no longer exists.') {

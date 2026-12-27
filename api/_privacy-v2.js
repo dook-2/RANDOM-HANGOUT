@@ -16,7 +16,7 @@ export function collectMemberNames(value) {
       if (MEMBER_NAME_KEYS.has(key) || MEMBER_ARRAY_KEYS.has(parent) || parent === 'reactions') add(node);
       return;
     }
-    if (Array.isArray(node)) { for (const item of node) visit(item, '', key); return; }
+    if (Array.isArray(node)) { for (const item of node) visit(item, '', parent === 'reactions' ? 'reactions' : key); return; }
     if (!node || typeof node !== 'object') return;
     if (MEMBER_MAP_KEYS.has(key)) for (const memberName of Object.keys(node)) add(memberName);
     if (MEMBER_INDEX_KEYS.has(key)) for (const indexKey of Object.keys(node)) if (indexKey.startsWith('u:')) add(indexKey.slice(2));
