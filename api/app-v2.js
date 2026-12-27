@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { apply, view, snapshot, alertChanges, gameList, chatOf } from './_core-v2.js';
 import { session, drive, seal, unseal, uploadChatChunk } from './_google-v2.js';
-import { generateInviteCode, normalizeInvite, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
+import { generateInviteCode, normalizeInvite, extractInviteCode, inviteAttemptLimitReached, inviteIpHash, inviteIpAttemptLimitReached } from './_invite-v2.js';
 import { requireHost, requireOwner, requireTransferConfirmation, requireNonOwnerTarget, requireOwnerMembership } from './_permissions-v2.js';
 import { anonymizeMemberData, collectMemberNames, renameMemberReferences } from './_privacy-v2.js';
 import { isAllowedAppOrigin } from './_origin-v2.js';
@@ -105,7 +105,7 @@ export default async function handler(req, res) {
       if (!await addMember(id, 'host')) return no(400, 'Choose a valid group username.');
       return res.json({ gid: id });
     }
-    if (b.type === 'join') {
+    if (b.type === 'invite_check' || b.type === 'join') {
       const [rate] = await sql`insert into hg2_invite_attempts (sub, attempts, window_start) values (${me.sub}, 1, now())
         on conflict (sub) do update set attempts = case when hg2_invite_attempts.window_start < now() - interval '15 minutes' then 1 else hg2_invite_attempts.attempts + 1 end,
         window_start = case when hg2_invite_attempts.window_start < now() - interval '15 minutes' then now() else hg2_invite_attempts.window_start end returning attempts`;
@@ -119,15 +119,19 @@ export default async function handler(req, res) {
         if (inviteIpAttemptLimitReached(ipRate.attempts)) return no(429, 'Too many invitation attempts from this network. Wait 15 minutes and try again.');
       }
       const supplied = str(b.label, 300).trim();
-      const legacyOrCode = supplied.split('#join=').pop();
+      const legacyOrCode = extractInviteCode(supplied);
       const normalized = normalizeInvite(supplied);
       const rawHash = inviteHash(legacyOrCode), normalizedHash = inviteHash(normalized);
-      const [g] = await sql`select id from hg2_groups where expires > now() and (
+      const [g] = await sql`select id, name from hg2_groups where expires > now() and (
         invite = ${legacyOrCode} or invite_code_hash = ${normalizedHash}
         or exists (select 1 from hg2_invite_history h where h.gid = hg2_groups.id and h.token_hash = ${rawHash} and h.expires > now())
         or exists (select 1 from hg2_invite_history h where h.gid = hg2_groups.id and h.token_hash = ${normalizedHash} and h.expires > now())
       ) limit 1`;
       if (!g) return no(404, 'That invitation code or link is invalid or has expired.');
+      if (b.type === 'invite_check') {
+        const [membership] = await sql`select 1 from hg2_members where gid = ${g.id} and sub = ${me.sub}`;
+        return res.json({ gid: g.id, group: g.name, member: !!membership });
+      }
       if (username.length < 2) return no(400, 'Choose a username of 2 or more characters.');
       if (!await addMember(g.id, 'member')) return no(400, 'That username has appeared in this group before. Choose a different username.');
       return res.json({ gid: g.id });

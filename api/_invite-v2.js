@@ -25,12 +25,15 @@ export function generateInviteCode() {
   return [...chosen, String(randomInt(100)).padStart(2, '0')].join('-');
 }
 
-export function normalizeInvite(value) {
-  let raw = String(value ?? '').trim();
+export function extractInviteCode(value) {
+  const raw = String(value ?? '').trim();
   const linked = raw.match(/#join=([^&]+)/i);
-  if (linked) {
-    try { raw = decodeURIComponent(linked[1]); } catch { raw = linked[1]; }
-  }
+  if (!linked) return raw;
+  try { return decodeURIComponent(linked[1]); } catch { return linked[1]; }
+}
+
+export function normalizeInvite(value) {
+  let raw = extractInviteCode(value);
   const readable = raw.toLowerCase().replace(/[_\s]+/g, '-').replace(/-+/g, '-');
   if (/^[a-z]+-[a-z]+-[a-z]+-\d{2}$/.test(readable)) return readable;
 
