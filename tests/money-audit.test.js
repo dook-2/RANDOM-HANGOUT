@@ -61,9 +61,9 @@ test('payment audit is visible to the payer and host, not another member', () =>
   const e = event();
   money(e, { type: 'pay_add', amt: '10', method: 'Cash' }, 'Mina', false);
   const payer = summary(e, 'Mina', false).pays[0];
-  const other = summary(e, 'Noah', false).pays[0];
+  const other = summary(e, 'Noah', false).pays;
   assert.equal(payer.audit.length, 1);
-  assert.deepEqual(other.audit, []);
+  assert.deepEqual(other, []);
 });
 
 test('expense records retain budget variance notes and date in audit history', () => {

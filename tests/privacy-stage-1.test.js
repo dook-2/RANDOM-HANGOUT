@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collectMemberNames, renameMemberReferences } from '../api/_privacy-v2.js';
+import { view } from '../api/_core-v2.js';
 import { readFileSync, existsSync } from 'node:fs';
 
 test('historical username collection includes event, chat, poll, reaction and member-index references', () => {
@@ -47,4 +48,17 @@ test('legacy frontend and API files are removed while the active v2 route remain
   const active = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
   assert.match(active, /\/api\/app-v2/);
   assert.doesNotMatch(active, /fetch\(['"]\/api\/app['"]/);
+});
+
+test('event view exposes only the member payment rows while retaining group-wide totals', () => {
+  const event = {
+    id: 'event-1', rsvp: [], fee: 0, menu: [], lines: [], expenses: [],
+    pays: [
+      { id: 'p1', n: 'Mina', amt: 25, method: 'Cash', ok: false },
+      { id: 'p2', n: 'Noah', amt: 75, method: 'Cash', ok: false }
+    ]
+  };
+  const result = view({ events: [event] }, 'Mina', false)[0];
+  assert.deepEqual(result.pays.map(payment => payment.n), ['Mina']);
+  assert.equal(result.totals.pending, 100);
 });
