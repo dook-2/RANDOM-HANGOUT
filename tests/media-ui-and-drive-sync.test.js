@@ -19,8 +19,11 @@ test('event and chat galleries share the existing viewer and support navigation,
  assert.ok(ui.includes('data-event-photo')&&html.includes('data-event-photo'));
 });
 test('Drive reconciliation removes confirmed missing/trashed files, preserves chat text',async()=>{
- const data={mediaDriveConnection:'A',events:[{id:'e',photos:[{id:'live',drive:true},{id:'trash',drive:true},{id:'missing',drive:true},{id:'local',drive:false}]}],chat:[{id:'m',text:'Keep this message',attachment:{id:'chat-gone',drive:true}}]};
- const drive={listFolderFiles:async()=>new Map([['live',false],['trash',true]]),getMediaStatus:async id=>({found:id!=='missing'&&id!=='chat-gone',trashed:false})};
+ const data={events:[{id:'e',photos:[
+  {id:'live',drive:true,driveConnectionId:'A'},{id:'trash',drive:true,driveConnectionId:'A'},
+  {id:'missing',drive:true,driveConnectionId:'A'},{id:'local',drive:false}
+ ]}],chat:[{id:'m',text:'Keep this message',attachment:{id:'chat-gone',drive:true,driveConnectionId:'A'}}]};
+ const drive={listFolderFiles:async()=>new Map([['live',false],['trash',true]]),getMediaStatus:async id=>({found:false,trashed:false})};
  const result=await reconcileDriveMedia(data,drive,{folders:{'Gallery:e':'folder-e',chatMedia:'folder-chat'}},'A');
  assert.deepEqual(new Set(result.removedEventIds),new Set(['trash','missing']));assert.deepEqual(result.removedChatIds,['chat-gone']);
  assert.deepEqual(data.events[0].photos.map(p=>p.id),['live','local']);assert.equal(data.chat[0].text,'Keep this message');assert.equal(data.chat[0].attachment.unavailable,true);
@@ -31,12 +34,12 @@ test('temporary Drive errors do not mutate or delete media',async()=>{
  assert.deepEqual(data,before);
 });
 test('Drive reconnection establishes a new baseline without pruning',async()=>{
- const data={mediaDriveConnection:'old',events:[{id:'e',photos:[{id:'old-photo',drive:true}]}],chat:[]};let calls=0;
+ const data={events:[{id:'e',photos:[{id:'old-photo',drive:true,driveConnectionId:'old'}]}],chat:[]};let calls=0;
  const result=await reconcileDriveMedia(data,{listFolderFiles:async()=>{calls++;return new Map()}},{folders:{'Gallery:e':'new-folder'}},'new');
- assert.equal(result.skippedConnectionChange,true);assert.equal(calls,0);assert.equal(data.events[0].photos.length,1);assert.equal(data.mediaDriveConnection,'new');
+ assert.equal(result.skippedConnectionChange,false);assert.equal(calls,0);assert.equal(data.events[0].photos.length,1);
 });
 test('Drive lookups are batched once per folder, not once per image',async()=>{
- const photos=Array.from({length:80},(_,i)=>({id:'p'+i,drive:true})),data={mediaDriveConnection:'A',events:[{id:'e',photos}],chat:[]};let calls=0;
+ const photos=Array.from({length:80},(_,i)=>({id:'p'+i,drive:true,driveConnectionId:'A'})),data={events:[{id:'e',photos}],chat:[]};let calls=0;
  await reconcileDriveMedia(data,{listFolderFiles:async()=>{calls++;return new Map(photos.map(p=>[p.id,false]))}},{folders:{'Gallery:e':'folder-e'}},'A');assert.equal(calls,1);
 });
 
@@ -79,4 +82,40 @@ test('event deletion result survives the UI request wrapper and gallery supports
 test('event photo loading falls back to the established image endpoint when chunk reads fail', async () => {
  const html=await read('../index-v2.html');
  assert.match(html,/catch\(chunkError\)[\s\S]*?if\(kind!=='Photo'\)throw chunkError;[\s\S]*?api\(\{type:'img',ref:id\}\)/);
+});
+
+test('reconnecting another Drive account, uploading media, then syncing preserves previous-account and unknown records', async () => {
+ const data={events:[{id:'e',photos:[
+  {id:'old-photo',drive:true,driveConnectionId:'A',driveAccountSub:'google-A'},
+  {id:'legacy-photo',drive:true},
+  {id:'new-photo',drive:true,driveConnectionId:'B',driveAccountSub:'google-B'}
+ ],files:[]}],chat:[
+  {id:'old-message',text:'Keep old attachment',attachment:{id:'old-chat',drive:true,driveConnectionId:'A',driveAccountSub:'google-A'}},
+  {id:'new-message',text:'New upload',attachment:{id:'new-chat',drive:true,driveConnectionId:'B',driveAccountSub:'google-B'}}
+ ]};
+ const calls=[];
+ const drive={
+  listFolderFiles:async folder=>{calls.push(['list',folder]);return new Map([['new-photo',false],['new-chat',false]])},
+  getMediaStatus:async id=>{calls.push(['status',id]);return {found:false,trashed:false,notFound:true}}
+ };
+ const result=await reconcileDriveMedia(data,drive,{folders:{'Gallery:e':'new-gallery','Files:e':'new-files',chatMedia:'new-chat-folder'}},'B');
+ assert.deepEqual(result.removedEventIds,[]);assert.deepEqual(result.removedChatIds,[]);
+ assert.deepEqual(data.events[0].photos.map(x=>x.id),['old-photo','legacy-photo','new-photo']);
+ assert.equal(data.chat[0].attachment.unavailable,undefined);assert.equal(data.chat[0].text,'Keep old attachment');
+ assert.ok(calls.every(([kind,id])=>kind!=='status'||!['old-photo','old-chat'].includes(id)));
+});
+test('unknown Drive ownership survives not-found and is removed only when explicitly trashed', async () => {
+ const data={events:[{id:'e',photos:[{id:'legacy-missing',drive:true},{id:'legacy-trash',drive:true}]}],chat:[]};
+ const result=await reconcileDriveMedia(data,{listFolderFiles:async()=>new Map(),getMediaStatus:async id=>
+  id==='legacy-trash'?{found:true,trashed:true}:{found:false,trashed:false,notFound:true}
+ },{folders:{'Gallery:e':'gallery'}},'new-connection');
+ assert.deepEqual(result.removedEventIds,['legacy-trash']);
+ assert.deepEqual(data.events[0].photos.map(x=>x.id),['legacy-missing']);
+});
+test('Drive account and connection ownership are saved on OAuth connection and media uploads', async () => {
+ const api=await read('../api/chat-media-v2.js'),auth=await read('../api/auth-v2.js');
+ assert.match(api,/driveAccountSub: config\.driveAccountSub \|\| null/);
+ assert.match(api,/drive_connection_id text/);
+ assert.match(api,/stage\.drive_connection_id !== config\.driveConnectionId/);
+ assert.match(auth,/driveAccountSub: identity\.sub/);assert.match(auth,/driveConnectionId: randomUUID\(\)/);
 });
