@@ -29,7 +29,7 @@ test('group JSON and normalized records share one version-checked atomic write',
   assert.match(normalized, /on conflict \(gid, message_id\) do update/);
   assert.match(normalized, /on conflict \(gid, event_id, payment_id\) do update/);
   assert.match(normalized, /return saved \? \[saved\] : \[\]/);
-  assert.match(normalized, /deleted_events as \([\\s\\S]*?delete from hg2_events/);
+  assert.match(normalized, /deleted_events as \([\s\S]*?delete from hg2_events/);
   assert.match(normalized, /exists \(select 1 from deleted_events removed where removed.event_id = p.event_id\)/);
   assert.match(normalized, /cross join \(select count\(\*\) from deleted_events\)/);
   assert.match(normalized, /cross join \(select count\(\*\) from delete_payments\)/);
