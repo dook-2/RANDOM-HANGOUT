@@ -22,7 +22,7 @@ test('Google identity tokens are verified against issuer, audience, expiry and v
 test('Drive OAuth callback requires a live session and group-host membership', () => {
   assert.match(auth, /from hg2_sessions where sid =/);
   assert.match(auth, /from hg2_members where gid = \$\{saved\.gid\} and sub = \$\{me\.sub\} and role = 'host'/);
-  assert.match(auth, /if \(!m \|\| !out\.refresh_token\)/);
+  assert.match(auth, /if \(!m \|\| !out\.refresh_token \|\| !out\.id_token\)/);
 });
 
 test('browser session cookies are Secure, HttpOnly and SameSite=Lax', () => {

@@ -35,6 +35,7 @@ export default async function handler(req, res) {
     )`;
     await sql`alter table hg2_media_uploads add column if not exists drive_file_id text`;
     await sql`alter table hg2_media_uploads add column if not exists upload_url text`;
+    await sql`alter table hg2_media_uploads add column if not exists drive_connection_id text`;
     const [group] = await sql`select name, data, v, drive from hg2_groups where id = ${gid}`;
     if (!group) return no(404, 'Group not found.');
     const d = await loadNormalizedRecords(sql, gid, group.data);
@@ -51,14 +52,13 @@ export default async function handler(req, res) {
 
     if (b.type === 'media_sync') {
       if (!config) return res.json({ skipped: true, removedEventIds: [], removedChatIds: [] });
-      const previousConnection = config.syncConnectionId;
-      if (!config.syncConnectionId) config.syncConnectionId = randomUUID();
-      const result = await reconcileDriveMedia(d, await useDrive(), config, config.syncConnectionId);
+      if (!config.driveConnectionId) config.driveConnectionId = randomUUID();
+      const result = await reconcileDriveMedia(d, await useDrive(), config, config.driveConnectionId);
       if (result.changed) {
         const saved = await saveNormalizedRecords(sql, gid, group.v, d);
         if (!saved.length) return no(409, 'The group changed while media availability was being checked. Refresh and retry.');
       }
-      if (!previousConnection || previousConnection !== config.syncConnectionId || store) {
+      if (store) {
         await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
       }
       return res.json(result);
@@ -117,12 +117,13 @@ export default async function handler(req, res) {
       const uploadId = randomUUID(), fileName = (str(b.name,100) || 'file').replaceAll('/', '_').replaceAll('\\', '_').replace(/[\x00-\x1f]/g, '_');
       let uploadUrl = null;
       if (config) {
+        if (!config.driveConnectionId) config.driveConnectionId = randomUUID();
         const started = await (await useDrive()).startEventUpload(group.name, event, kind, fileName, mime, size, new URL(req.headers.origin).origin);
         uploadUrl = started.uploadUrl;
         if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
       }
-      await sql`insert into hg2_media_uploads (id,gid,sub,event_id,kind,name,mime,size,upload_url) values
-        (${uploadId},${gid},${me.sub},${event.id},${kind},${fileName},${mime},${size},${uploadUrl})`;
+      await sql`insert into hg2_media_uploads (id,gid,sub,event_id,kind,name,mime,size,upload_url,drive_connection_id) values
+        (${uploadId},${gid},${me.sub},${event.id},${kind},${fileName},${mime},${size},${uploadUrl},${config?.driveConnectionId || null})`;
       return res.json({ uploadToken: seal({ uploadId, gid, sub: me.sub, exp: Date.now() + 30 * 60 * 1000 }), chunkSize: MEDIA_CHUNK });
     }
 
@@ -162,7 +163,7 @@ export default async function handler(req, res) {
       let token;
       try { token = unseal(str(b.uploadToken, 4096)); } catch { return no(400, 'The upload session is invalid. Start the upload again.'); }
       if (token.gid !== gid || token.sub !== me.sub || token.exp <= Date.now()) return no(403, 'The upload session has expired or belongs to another account.');
-      const [stage] = await sql`select id,event_id,kind,name,mime,size,uploaded,drive_file_id,upload_url from hg2_media_uploads
+      const [stage] = await sql`select id,event_id,kind,name,mime,size,uploaded,drive_file_id,upload_url,drive_connection_id from hg2_media_uploads
         where id=${token.uploadId} and gid=${gid} and sub=${me.sub}`;
       if (!stage) return no(404, 'The upload session was not found. Start the upload again.');
       if (Number(stage.uploaded) !== Number(stage.size)) return no(409, 'The upload is incomplete. Continue uploading its remaining chunks.');
@@ -171,6 +172,9 @@ export default async function handler(req, res) {
       if (!event) return no(404, 'The event no longer exists.');
       if (stage.upload_url) {
         if (!config) return no(409, 'Reconnect Google Drive to finish saving this event media.');
+        if (!stage.drive_connection_id || stage.drive_connection_id !== config.driveConnectionId) {
+          return no(409, 'Google Drive was reconnected during this upload. Start the upload again.');
+        }
         id = stage.drive_file_id;
         if (!id) return no(409, 'Google Drive has not confirmed the completed upload. Retry the final chunk.');
         const verified = await (await useDrive()).verifyEventUpload(id, event, stage.kind);
@@ -187,8 +191,14 @@ export default async function handler(req, res) {
           select gid,${id},${prefix} || data from hg2_media_uploads where id=${stage.id} and uploaded=size
           on conflict (gid,id) do nothing`;
       }
-      if (stage.kind === 'Photo') (event.photos ??= []).push({ id, drive: isDrive, n: name, kind: 'Photo', size: Number(stage.size), mime: 'image/jpeg' });
-      else (event.files ??= []).push({ id, name: stage.name, n: name, drive: isDrive, mime: stage.mime, size: Number(stage.size) });
+      if (stage.kind === 'Photo') (event.photos ??= []).push({
+        id, drive: isDrive, n: name, kind: 'Photo', size: Number(stage.size), mime: 'image/jpeg',
+        ...(isDrive ? { driveAccountSub: config.driveAccountSub || null, driveConnectionId: config.driveConnectionId } : {})
+      });
+      else (event.files ??= []).push({
+        id, name: stage.name, n: name, drive: isDrive, mime: stage.mime, size: Number(stage.size),
+        ...(isDrive ? { driveAccountSub: config.driveAccountSub || null, driveConnectionId: config.driveConnectionId } : {})
+      });
       const saved = await saveNormalizedRecords(sql, gid, group.v, d);
       if (!saved.length) return no(409, 'The event changed while the media was being saved. Retry the final step.');
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
@@ -220,7 +230,8 @@ export default async function handler(req, res) {
       catch { return no(400, 'The image upload session is invalid. Start the upload again.'); }
       const mime = str(b.mime, 80), total = Number(b.total);
       if (uploadSession.gid !== gid || uploadSession.sub !== me.sub || uploadSession.exp <= Date.now() ||
-          uploadSession.mime !== mime || uploadSession.size !== total) {
+          uploadSession.mime !== mime || uploadSession.size !== total ||
+          uploadSession.driveConnectionId !== config?.driveConnectionId) {
         return no(403, 'The image upload session is not valid for this group or account.');
       }
       const chunk = typeof b.chunk === 'string' ? b.chunk : '';
@@ -233,9 +244,14 @@ export default async function handler(req, res) {
       const size = Number(b.size), mime = str(b.mime, 80), fileName = str(b.name, 100) || 'Chat image';
       if (!Number.isInteger(size) || size < 1 || size > 10 * 1024 * 1024) return no(413, 'Chat attachments must be 10 MB or smaller.');
       if (!IMAGE_MIME.test(mime)) return no(415, 'Choose a supported image: JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF, HEIC or HEIF.');
+      if (!config.driveConnectionId) config.driveConnectionId = randomUUID();
       const upload = await (await useDrive()).startChatUpload(group.name, fileName, mime, size, new URL(req.headers.origin).origin);
       if (store) await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
-      return res.json({ uploadToken: seal({ uploadUrl: upload.uploadUrl, gid, sub: me.sub, size, mime, exp: Date.now() + 15 * 60 * 1000 }) });
+      return res.json({ uploadToken: seal({
+        uploadUrl: upload.uploadUrl, gid, sub: me.sub, size, mime,
+        driveAccountSub: config.driveAccountSub || null, driveConnectionId: config.driveConnectionId,
+        exp: Date.now() + 15 * 60 * 1000
+      }) });
     }
 
     if (b.type === 'chat_media_finish') {
@@ -250,7 +266,10 @@ export default async function handler(req, res) {
       }
       const message = {
         ...b, type: 'chat_send',
-        attachment: { id: fileId, name: str(b.name, 100) || meta.name || 'Chat image', mimeType: mime, size, drive: true }
+        attachment: {
+          id: fileId, name: str(b.name, 100) || meta.name || 'Chat image', mimeType: mime, size, drive: true,
+          driveAccountSub: config.driveAccountSub || null, driveConnectionId: config.driveConnectionId
+        }
       };
       apply(d, message, name, host, me.sub, gid, member.member_id);
       const saved = await saveNormalizedRecords(sql, gid, group.v, d);
@@ -277,7 +296,11 @@ export default async function handler(req, res) {
           const decodedSize = Math.floor(match[2].length * 3 / 4) - (match[2].endsWith('==') ? 2 : match[2].endsWith('=') ? 1 : 0);
           if (!verified?.id || !verified.parents?.includes(config.folders?.chatMedia) ||
               Number(verified.size) !== decodedSize || verified.mimeType !== match[1]) continue;
-          message.attachment = { id: verified.id, name: attachment.name || verified.name, kind: 'image', drive: true, mimeType: verified.mimeType, size: Number(verified.size) };
+          message.attachment = {
+            id: verified.id, name: attachment.name || verified.name, kind: 'image', drive: true,
+            mimeType: verified.mimeType, size: Number(verified.size),
+            driveAccountSub: config.driveAccountSub || null, driveConnectionId: config.driveConnectionId
+          };
           migrated++;
           const usedElsewhere = d.events.some(event =>
             [...(event.photos || []), ...(event.files || [])].some(item => item.id === attachment.id) ||

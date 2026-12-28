@@ -448,7 +448,7 @@ test('chat image uploads use bounded same-origin chunks instead of browser-to-Dr
 
 test('chat upload session tokens are sealed and bound to the authenticated member and group', () => {
   const api = chatMedia;
-  assert.match(api, /seal\(\{ uploadUrl: upload\.uploadUrl, gid, sub: me\.sub, size, mime, exp:/);
+  assert.match(api, /seal\(\{[\s\S]*uploadUrl: upload\.uploadUrl,[\s\S]*driveConnectionId: config\.driveConnectionId,[\s\S]*exp:/);
   assert.match(api, /unseal\(str\(b\.uploadToken, 4096\)\)/);
   assert.match(api, /uploadSession\.gid !== gid \|\| uploadSession\.sub !== me\.sub/);
   assert.match(api, /uploadSession\.exp <= Date\.now\(\)/);
