@@ -12,7 +12,7 @@ test('poll cards omit type chip but retain status and type behaviour',async()=>{
 });
 test('event and chat galleries share the existing viewer and support navigation, swipe and download',async()=>{
  const pages=await read('../pages.js'),ui=await read('../ui.js'),html=await read('../index-v2.html');
- assert.ok(pages.includes("openChatImageViewer(ids,Math.max(0,selected),'event')"));
+ assert.ok(pages.includes("openChatImageViewer(ids.map(id => ({ id, source: 'event' }))"));
  assert.ok(pages.includes("openChatImageViewer(ids,Math.max(0,selected))"));
  for(const x of ['data-chat-viewer-prev','data-chat-viewer-next','data-chat-viewer-download'])assert.ok(pages.includes(x));
  assert.ok(pages.includes("document.addEventListener('pointerup'"));
