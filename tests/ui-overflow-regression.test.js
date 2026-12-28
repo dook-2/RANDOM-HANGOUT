@@ -126,3 +126,28 @@ test('group settings invitation and removal actions use accessible icons', () =>
   assert.match(groupSettingsCss, /\.group-membership-actions\{justify-content:center/);
   assert.match(groupSettingsCss, /\.invite-icon-actions \.icon-action\{display:flex;flex-direction:column/);
 });
+
+
+test('mobile event workspace keeps sticky swipeable tabs, compact header and drawer navigation', () => {
+  const ui = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /\.tabs\{display:flex!important\}/);
+  assert.match(ui, /tabs\.scrollTo\(\{ left:/);
+  assert.match(ui, /\.map\(t => t\.outerHTML\.replace/);
+  assert.match(appPage, /class="eventhero mobile-event-header"/);
+  assert.match(polish, /html body #app \.tabs\{[\s\S]*?position:sticky/);
+  assert.match(polish, /overflow-x:auto/);
+});
+test('mobile member actions fit and task edit stays in its task row', () => {
+  const people = readFileSync(new URL('../people.js', import.meta.url), 'utf8');
+  const script = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
+  assert.match(script, /member-management-panel/);
+  assert.match(script, /member-management-actions/);
+  assert.match(people, /class="task-row"/);
+  assert.match(people, /class="task-row-actions"/);
+  assert.match(polish, /member-management-actions>[\s\S]*?min-height:44px/);
+  assert.match(polish, /details\.task-edit\{display:contents\}/);
+});
+test('mobile form controls and buttons meet 44px target and 16px input text', () => {
+  assert.match(polish, /#app input:not\(\[type="hidden"\]\),[\s\S]*?font-size:16px/);
+  assert.match(polish, /#app \.btn,[\s\S]*?min-height:44px/);
+});
