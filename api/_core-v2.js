@@ -117,9 +117,23 @@ function apply(d, b, me, host, senderId = '', groupId = '', memberId = '') {
   }
   if (b.type === 'seen') { delete d.alerts?.['u:' + me.toLowerCase()]; return; }
   if (b.type === 'event') {
-    const title = str(b.title) || 'Game night';
+    let selection = {};
+    try { selection = JSON.parse(String(b.templateSelection || '{}')); } catch { selection = {}; }
+    const selected = key => Array.isArray(selection[key]) ? selection[key].slice(0, 100) : [];
+    const bring = selected('bring').map(item => {
+      const perPerson = Math.min(1000, Math.max(0, Number(item.perPerson) || 0));
+      return { id: randomUUID(), label: str(item.label, 120) || fail('A Bring item is missing its name.'), qty: str(item.qty, 40), perPerson, unit: str(item.unit, 24), qtyAuto: perPerson > 0, owner: me, claims: [] };
+    });
+    const buy = selected('buy').map(item => {
+      const perPerson = Math.min(1000, Math.max(0, Number(item.perPerson) || 0));
+      return { id: randomUUID(), label: str(item.label, 120) || fail('A Buy / book item is missing its name.'), price: 0,
+        qty: Math.max(0, num(item.qty) || 1), perPerson, unit: str(item.unit, 24), qtyAuto: perPerson > 0, by: me, at: new Date().toISOString() };
+    });
+    const tasks = selected('todo').map(label => ({ id: randomUUID(), by: me, label: str(label, 200) || fail('A To do item is missing its name.'), assignee: '', due: '', done: false }));
+    const title = str(b.title) || 'New event';
     d.events.push({ id: randomUUID(), title, hostSub: senderId, hostName: me, when: str(b.when), venue: str(b.venue),
-      payToNumber: str(b.payToNumber, 30), payToName: str(b.payToName, 80), fee: num(b.fee), cap: num(b.cap), rsvp: [], notes: str(b.notes, 400), status: 'planning', tasks: (b.template ? ['Confirm venue', 'Send invites', 'Plan food'] : []).map(label => ({ id: randomUUID(), label, assignee: '', due: '', done: false })), items: [], menu: [], pays: [], expenses: [], scores: [] });
+      payToNumber: str(b.payToNumber, 30), payToName: str(b.payToName, 80), fee: num(b.fee), cap: num(b.cap), rsvp: [],
+      notes: str(b.notes, 400), status: 'planning', tasks, items: bring, lines: buy, menu: [], pays: [], expenses: [], scores: [] });
     return;
   }
   const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');
@@ -169,11 +183,16 @@ function view(d, me, host, subject = '') {
     const paid = n => e.pays.reduce((t, p) => t + (p.n === n && p.ok ? p.amt : 0), 0);
     const people = [...new Set([...going, ...e.pays.filter(p => !p.deleted).map(p => p.n)])];
     const sums = summary(e, me, eventHost);
+    const headcount = Math.max(1, e.rsvp.filter(r => r.s === 'going').reduce((total, r) => total + 1 + Math.max(0, Number(r.plus) || 0), 0));
+    const scaledItems = (e.items || []).map(item => item.perPerson > 0 && item.qtyAuto !== false
+      ? { ...item, qty: `${Number(item.perPerson) * headcount} ${item.unit || 'items'}` } : item);
+    const scaledLines = (e.lines || []).map(item => item.perPerson > 0 && item.qtyAuto !== false
+      ? { ...item, qty: Number((Number(item.perPerson) * headcount).toFixed(2)) } : item);
     return { ...publicEvent, isEventHost: !!subject && (e.hostSub === subject || legacyEventHost), canManage: eventHost, polls: (e.polls || []).map(p => pollView(p, me, eventHost)), expenses: eventHost ? (e.expenses || []) : (e.expenses || []).map(({ audit, ...x }) => x), waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: eventHost ? e.log : [],
       pays: e.pays.filter(p => eventHost || p.n === me),
       collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
       mine: { due: due(me), paid: paid(me) },
-      payStatus: people.map(n => ({ n, settled: paid(n) >= due(n), part: paid(n) > 0 })), ...sums };
+      payStatus: people.map(n => ({ n, settled: paid(n) >= due(n), part: paid(n) > 0 })), ...sums, items: scaledItems, lines: scaledLines };
   });
 }
 

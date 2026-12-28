@@ -29,12 +29,22 @@ export function extra(d, e, b, me, eventHost, senderId = '') {
       if (n && !e.rsvp.some(r => r.n === n)) e.rsvp.push({ n, s: 'pending' });
       break;
     }
-    case 'task': e.tasks.push({ id: randomUUID(), by: me, label: text(), assignee: str(b.assignee, 30), due: str(b.due, 10), done: false }); break;
+    case 'task': needHost(); e.tasks.push({ id: randomUUID(), by: me, label: text(), assignee: str(b.assignee, 30), due: str(b.due, 10), done: false }); break;
     case 'done': { const t = e.tasks.find(t => t.id === b.ref) || fail('Task not found.'); t.done = !t.done; break; }
     case 'message': e.posts.push({ n: me, text: str(b.text, 300), at: Date.now() }); break;
     case 'lifecycle': needHost(); e.status = str(b.status, 20); break;
     case 'review': (e.reviews ??= {})[me] = Object.fromEntries(['well', 'better', 'lessons', 'ideas'].map(k => [k, str(b[k], 500)])); e.reviews[me].stars = Math.min(5, Math.max(0, Math.round(Number(b.stars) || 0))); break;
-    case 'template': needHost(); copy('Template: ' + e.title, 'draft'); break;
+    case 'template': {
+      needHost();
+      const saved = {
+        id: randomUUID(), name: str(b.name, 80) || str(e.title, 80) || 'My template',
+        bring: (e.items || []).map(item => ({ label: str(item.label, 120), qty: str(item.qty, 40), perPerson: Number(item.perPerson) || 0, unit: str(item.unit, 24) })).filter(item => item.label),
+        buy: (e.lines || []).map(item => ({ label: str(item.label, 120), qty: Number(item.qty) || 1, perPerson: Number(item.perPerson) || 0, unit: str(item.unit, 24) })).filter(item => item.label),
+        todo: (e.tasks || []).map(item => str(item.label, 200)).filter(Boolean)
+      };
+      (d.templates ??= []).push(saved);
+      break;
+    }
     case 'clone': needHost(); copy(e.title + ' (copy)', 'planning'); break;
     case 'edit':
       needHost();
