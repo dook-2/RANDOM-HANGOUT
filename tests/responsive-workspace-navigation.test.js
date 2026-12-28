@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('desktop workspace keeps a sticky independently scrolling sidebar and wrapped event tabs', async () => {
+  const css = await read('polish.css');
+  assert.match(css, /@media\(min-width:761px\)[\s\S]*?\.sidebar\{[\s\S]*?position:sticky!important[\s\S]*?overflow-y:auto/);
+  assert.match(css, /\.tabs\{display:flex!important;flex-wrap:wrap!important;overflow:visible!important/);
+  assert.match(css, /\.task-row-actions>details\.task-edit\{grid-column:2;grid-row:1/);
+});
+
+test('mobile event tabs provide a trailing swipe affordance and upload controls are styled', async () => {
+  const css = await read('polish.css');
+  assert.match(css, /\.tabs::after/);
+  assert.match(css, /input\[type=\\"file\\"\]::file-selector-button/);
+});
+
+test('workspace navigation writes history state and restores it on browser Back', async () => {
+  const js = await read('ui.js');
+  assert.match(js, /history\.pushState\(next/);
+  assert.match(js, /window\.addEventListener\('popstate'/);
+  assert.match(js, /activeEvent = state\.activeEvent \|\| null/);
+});
+
+test('switching groups selects the dashboard as the active workspace route', async () => {
+  const js = await read('ui.js');
+  assert.match(js, /target\.hasAttribute\('data-switch-gid'\)[\s\S]*?groupPage = 'dashboard'/);
+  assert.match(js, /history\.replaceState\(routeSnapshot\(\), '', '\/dashboard'\)/);
+});
