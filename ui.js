@@ -96,11 +96,20 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
 @media(prefers-reduced-motion:reduce){.chat-reaction-bar{transition:none}}
 </style>`);
   const brand = document.querySelector('.topbar .brand');
+  const brandDestination = () => {
+    try { return JSON.parse(localStorage.getItem('rh2') || 'null')?.gid ? '/dashboard' : '/'; }
+    catch { return '/'; }
+  };
   if (brand && brand.tagName !== 'A') {
-    const link = document.createElement('a'); link.href = '/homepage'; link.className = 'brand';
-    link.setAttribute('aria-label', 'The Random Hangout dashboard'); link.style.textDecoration = 'none';
+    const link = document.createElement('a'); link.href = brandDestination(); link.className = 'brand';
+    link.setAttribute('aria-label', 'The Random Hangout home'); link.style.textDecoration = 'none';
     link.innerHTML = brand.innerHTML; brand.replaceWith(link);
   }
+  const brandLink = document.querySelector('.topbar .brand');
+  if (brandLink) brandLink.addEventListener('click', ev => {
+    ev.preventDefault();
+    location.assign(brandDestination());
+  });
   document.querySelector('.topbar .brand').parentElement.insertAdjacentHTML('beforeend', '<button id="menu" aria-label="Open navigation menu" aria-expanded="false">'+(window.rhIcon?.('menu')||'Menu')+'</button>');
   document.addEventListener('click', ev => {
     if (ev.target.closest('#menu, [data-open-menu]')) { ev.preventDefault(); document.body.classList.add('open'); $('#menu')?.setAttribute('aria-expanded', 'true'); }
