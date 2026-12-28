@@ -87,8 +87,8 @@ test('event and poll scheduling use the shared calendar and time picker', () => 
   assert.match(appPage, /data-picker-minute/);
   assert.match(appPage, /data-picker-period/);
   assert.match(appPage, /pickerDateString/);
-  assert.match(appPage, /name="when"/);
-  assert.match(appPage, /name="deadline"/);
+  assert.match(appPage, /dateTimeField\('when'/);
+  assert.match(appPage, /dateTimeField\('deadline'/);
   assert.match(groupSettingsCss, /\.date-time-popover/);
   assert.match(groupSettingsCss, /\.picker-days/);
   assert.match(groupSettingsCss, /@media\(max-width:540px\)\{\.date-time-popover/);
