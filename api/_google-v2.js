@@ -103,6 +103,26 @@ export async function drive(config) {
   const folder = async (key, name, parent) => config.folders[key] ||= (await (await call(access, 'https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: parent ? [parent] : undefined }) })).json()).id;
   return {
+    async listFolderFiles(folderId) {
+      if (!folderId || !/^[A-Za-z0-9_-]+$/.test(folderId)) throw new Error('Invalid Google Drive folder reference.');
+      const files = new Map(); let pageToken = ''; const seen = new Set();
+      do {
+        const address = new URL('https://www.googleapis.com/drive/v3/files');
+        address.searchParams.set('q', `'${folderId}' in parents`);
+        address.searchParams.set('pageSize', '1000');
+        address.searchParams.set('fields', 'nextPageToken,files(id,trashed)');
+        address.searchParams.set('supportsAllDrives', 'true');
+        address.searchParams.set('includeItemsFromAllDrives', 'true');
+        if (pageToken) address.searchParams.set('pageToken', pageToken);
+        const response = await call(access, address.toString()), page = await response.json();
+        if (!Array.isArray(page.files)) throw new Error('Google Drive returned an incomplete media listing.');
+        for (const file of page.files) if (file?.id) files.set(file.id, file.trashed === true);
+        pageToken = page.nextPageToken || '';
+        if (pageToken && seen.has(pageToken)) throw new Error('Google Drive returned a repeated media page.');
+        if (pageToken) seen.add(pageToken);
+      } while (pageToken);
+      return files;
+    },
     async startChatUpload(groupName, fileName, mime, size, appOrigin) {
       const root = await folder('root', `The Random Hangout - ${groupName}`);
       const target = await folder('chatMedia', 'Chat Media', root);
