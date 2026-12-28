@@ -3,6 +3,7 @@ const readPendingRSVP = () => { try { return JSON.parse(sessionStorage.getItem('
 const savePendingRSVP = value => { try { sessionStorage.setItem('rh2-rsvp', JSON.stringify(value)); } catch {} };
 const enter = gid => {
   history.replaceState(null, '', '/dashboard');
+  if (typeof syncRouteTitle === 'function') syncRouteTitle();
   auth = { gid };
   const pending = readPendingRSVP();
   if (pending && !pending.gid) savePendingRSVP({ ...pending, gid });
@@ -68,7 +69,7 @@ document.addEventListener('click', async ev => {
   else if (b.dataset.manage) {
     stop();
     const kind = b.dataset.manage;
-    if (kind === 'switch') { history.replaceState(null, '', '/signin'); auth = null; data = null; try { localStorage.removeItem('rh2'); } catch {} return login(); }
+    if (kind === 'switch') { history.replaceState(null, '', '/signin'); syncRouteTitle(); auth = null; data = null; try { localStorage.removeItem('rh2'); } catch {} return login(); }
     if (kind === 'drive') return void (location.href = '/api/auth-v2?go=drive&g=' + encodeURIComponent(auth.gid));
     if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/signin#join=' + encodeURIComponent(data.invite)).then(() => b.textContent = 'Copied');
     if (kind === 'copycode') return navigator.clipboard.writeText(data.invite || '').then(() => b.textContent = 'Copied');
@@ -142,6 +143,18 @@ request = async payload => {
 };
 let inviteWaiting = '';
 try { inviteWaiting = sessionStorage.getItem('rh2-join') || ''; } catch {}
+if (location.pathname === '/homepage' || location.pathname === '/index-v2.html' || (location.pathname === '/dashboard' && !auth?.gid)) {
+  const destination = auth?.gid && !inviteWaiting ? '/dashboard' : '/signin';
+  history.replaceState(null, '', destination + location.search + location.hash);
+}
+const syncRouteTitle = () => {
+  document.title = location.pathname === '/dashboard'
+    ? 'Dashboard · The Random Hangout'
+    : location.pathname === '/signin'
+      ? 'Sign in · The Random Hangout'
+      : 'The Random Hangout';
+};
+syncRouteTitle();
 if (auth && !inviteWaiting) request({ type: 'load' }); else { auth = null; login(); }
 
 document.addEventListener('input', ev => {
