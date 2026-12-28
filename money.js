@@ -35,7 +35,7 @@ function moneyTab(e) {
     ${t.contributionTarget ? `<div class="money-progress-block"><div class="row"><strong>Contribution target</strong><strong>${money(received)} / ${money(t.contributionTarget)}</strong></div><div class="bar"><i style="width:${pct(received, t.contributionTarget)}%"></i></div></div>` : ''}
   </section>
   <section class="panel"><div class="panelhead"><h3>Budget plan</h3><span class="pill">${money(planned)} planned</span></div>
-    ${table(['Item', 'Unit price', 'Qty', 'Planned total', ''], e.lines.map(l => [esc(l.label), money(l.price), l.qty, money(l.price * l.qty), edits('budget', l)]), 'No budget items yet.')}
+    ${table(['Item', 'Unit price', 'Qty', 'Planned total', ''], e.lines.map(l => [esc(l.label), money(l.price), l.qty, money(l.price * l.qty), edits('budget', l)]), 'No budget items yet.', 'budget-plan-table')}
     ${h ? form('budget_save', id, hidden + input('label', 'Budget item') + input('price', 'Unit price (GH₵)', 'number') + input('qty', 'Quantity', 'number'), '＋ Add budget item') : ''}
     ${h ? form('target_save', id, input('target', 'Contribution target (GH₵)', 'number'), 'Save contribution target') : ''}
   </section>
