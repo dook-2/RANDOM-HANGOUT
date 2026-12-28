@@ -156,8 +156,7 @@ try { inviteWaiting = sessionStorage.getItem('rh2-join') || ''; } catch {}
 if (location.pathname === '/homepage' || location.pathname === '/index-v2.html' || (location.pathname === '/dashboard' && !auth?.gid)) {
   // /homepage was the former sign-in URL; its canonical replacement is /signin.
   // The public landing page remains / and group workspaces remain /dashboard.
-  const destination = location.pathname === '/dashboard' ? '/signin' : '/signin';
-  location.replace(destination + location.search + location.hash);
+  location.replace('/signin' + location.search + location.hash);
 }
 syncRouteTitle();
 if (auth && !inviteWaiting) request({ type: 'load' }); else { auth = null; login(); }
