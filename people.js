@@ -15,7 +15,7 @@ function guestsTab(e) {
 }
 
 function foodTab(e) {
-  const h = data.host, id = e.id;
+  const h = !!data.host || !!e.canManage || !!e.isEventHost, id = e.id;
   return `<section class="panel"><h3>Who brings what</h3>${e.items.map(i => {
     const claims = i.claims || (i.by ? [{ n: i.by, qty: '' }] : []), mine = claims.find(c => c.n === data.me), edit = h || i.owner === data.me;
     return `<div style="border-top:1px solid #8884;padding:10px 0"><strong>${esc(i.label)}</strong> ${i.qty ? `<span class="chip">Needed: ${esc(i.qty)}</span>` : ''}
@@ -35,6 +35,7 @@ function gamesTab(e) {
 }
 
 function tasksTab(e) {
+  const h = !!data.host || !!e.canManage || !!e.isEventHost;
   const tasks = e.tasks || [];
   // Only guests who have responded Going or Maybe to this event can be assigned.
   const names = [...new Set((Array.isArray(e.rsvp) ? e.rsvp : [])
@@ -45,8 +46,8 @@ function tasksTab(e) {
     return `<div class="field"><label>Assign to</label><select name="assignee" aria-label="Assign to"><option value="" ${selected ? '' : 'selected'}>Unassigned</option>${names.map(n => `<option value="${esc(n)}" ${n === selected ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
   };
   return `<section class="panel"><h3>Event tasks</h3>${tasks.map(t => `<div class="task-item" style="border-top:1px solid #8884;padding:8px 0">${line(`<div><strong>${esc(t.label)}</strong><small>${t.assignee ? 'Assigned to ' + esc(t.assignee) : 'Unassigned'}${t.due ? ' · Due ' + esc(t.due) : ''}</small></div>`, btn('done', e.id, t.done ? '✓ Done' : 'Mark done', `data-ref="${t.id}"`))}
-  ${data.host || t.by === data.me ? `<details class="pen task-edit"><summary aria-label="Edit task" title="Edit task">✏️</summary><div class="task-edit-actions">${form('task_save', e.id, `<input type="hidden" name="ref" value="${esc(t.id)}"><div class="task-edit-fields"><div class="field"><label>Task</label><input name="label" aria-label="Task" value="${esc(t.label)}" required></div>${who(t.assignee || '')}<div class="field"><label>Due date</label><input type="date" name="due" aria-label="Due date" value="${esc(t.due || '')}"></div></div>`, 'Save task')}<div class="task-edit-delete">${del('task_del', e.id, t.id)}</div></div></details>` : ''}</div>`).join('') || '<div class="empty">No tasks yet.</div>'}
-  ${form('task', e.id, input('label', 'Task description') + who('') + input('due', 'Due date', 'date'), 'Add task')}</section>`;
+  ${h || t.by === data.me ? `<details class="pen task-edit"><summary aria-label="Edit task" title="Edit task">✏️</summary><div class="task-edit-actions">${form('task_save', e.id, `<input type="hidden" name="ref" value="${esc(t.id)}"><div class="task-edit-fields"><div class="field"><label>Task</label><input name="label" aria-label="Task" value="${esc(t.label)}" required></div>${who(t.assignee || '')}<div class="field"><label>Due date</label><input type="date" name="due" aria-label="Due date" value="${esc(t.due || '')}"></div></div>`, 'Save task')}<div class="task-edit-delete">${del('task_del', e.id, t.id)}</div></div></details>` : ''}</div>`).join('') || '<div class="empty">No tasks yet.</div>'}
+  ${h ? form('task', e.id, input('label', 'Task description') + who('') + input('due', 'Due date', 'date'), 'Add task') : '<p class="muted">The event host manages and assigns tasks.</p>'}</section>`;
 }
 
 function chatPage() {

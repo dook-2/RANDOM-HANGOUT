@@ -17,7 +17,7 @@ export function money(e, b, me, eventHost, memberId = '') {
   e.lines ??= []; e.expenses ??= []; e.pays ??= [];
   const upsert = (list, data) => b.ref ? Object.assign(find(list), data, { by: me, at: stamp() }) : list.push({ id: randomUUID(), ...data, by: me, at: stamp() });
   switch (b.type) {
-    case 'budget_save': needHost(); upsert(e.lines, { label: str(b.label) || fail('Enter a description.'), price: amount(b.price, 'unit price'), qty: amount(b.qty, 'quantity') }); break;
+    case 'budget_save': needHost(); upsert(e.lines, { label: str(b.label) || fail('Enter a description.'), price: amount(b.price, 'unit price'), qty: amount(b.qty, 'quantity'), perPerson: 0, qtyAuto: false }); break;
     case 'budget_del': needHost(); find(e.lines); e.lines = e.lines.filter(x => x.id !== b.ref); break;
     case 'target_save': needHost(); e.contributionTarget = amount(b.target, 'contribution target'); break;
     case 'spend_save': {

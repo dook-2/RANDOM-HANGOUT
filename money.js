@@ -9,7 +9,7 @@ const paymentEdit = (p, id) => `<details><summary>Correct payment details</summa
 
 
 function moneyTab(e) {
-  const h = data.host, t = e.totals, id = e.id;
+  const h = !!data.host || !!e.canManage || !!e.isEventHost, t = e.totals, id = e.id;
   const edits = (kind, x) => h ? `<button class="btn light small" data-edit="${kind}" data-ref="${x.id}" aria-label="Edit">✏️</button> ${btn(kind + '_del', id, 'Delete', `data-ref="${x.id}" data-sure="1"`)}` : '';
   const owing = e.payStatus.map(s => {
     const paid = e.pays.filter(p => p.n === s.n && p.status === 'Confirmed').reduce((a, p) => a + p.amt, 0);
