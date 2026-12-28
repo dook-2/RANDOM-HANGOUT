@@ -523,3 +523,30 @@ html body .group-settings-card .formactions .icon-action{flex:initial}
  html body .invite-icon-actions .icon-action{padding-inline:1px}
  html body .invite-icon-actions .icon-action-label{font-size:9px}
 }
+
+/* Unified calendar and time selector for event and poll scheduling. */
+.date-time-field{min-width:0}
+.date-time-picker{position:relative;min-width:0}
+.date-time-trigger{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;border:1px solid #ddd8e9;border-radius:11px;background:#fff;color:var(--ink);text-align:left;font-weight:750}
+.date-time-trigger:focus-visible,.picker-nav:focus-visible,.picker-day:focus-visible,.picker-today:focus-visible{outline:3px solid #8874d0;outline-offset:2px}
+.date-time-trigger [data-picker-value]{flex:1;min-width:0}
+.date-time-trigger-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#f0ecff;color:var(--purple2);font-size:17px}
+.date-time-chevron{color:var(--muted)}
+.date-time-popover{position:absolute;z-index:80;top:calc(100% + 7px);left:0;width:min(340px,calc(100vw - 36px));padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--surface,#fff);box-shadow:0 18px 48px #26195924}
+.date-time-popover[hidden]{display:none}
+.picker-calendar-head{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center;gap:7px;margin-bottom:11px}
+.picker-nav{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);font-size:23px;line-height:1}
+.picker-weekdays,.picker-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.picker-weekdays{margin-bottom:5px;color:var(--muted);font-size:11px;font-weight:850}
+.picker-weekdays span{padding:5px 0}
+.picker-day-empty{min-height:38px}
+.picker-day{min-width:0;min-height:38px;padding:0;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);font-size:13px;font-weight:750}
+.picker-day:hover{background:#f0ecff}
+.picker-day.is-today{border-color:#a99bdd}
+.picker-day.is-selected{background:var(--purple);color:white;border-color:var(--purple)}
+.picker-footer{display:grid;gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.picker-footer>button{justify-self:start;border:0;background:transparent;color:var(--purple2);font-size:13px;font-weight:850;padding:5px 7px}
+.picker-time{display:grid;grid-template-columns:auto minmax(55px,1fr) auto minmax(55px,1fr) minmax(65px,1fr);align-items:center;gap:6px;font-size:13px;font-weight:850}
+.picker-time select{width:100%;min-height:42px;padding:7px 6px;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);color:var(--ink)}
+.picker-actions{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:540px){.date-time-popover{position:relative;top:auto;left:auto;width:100%;margin-top:8px;box-shadow:0 8px 24px #26195916}.picker-day{min-height:42px}.picker-day-empty{min-height:42px}.picker-time{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr)}}
