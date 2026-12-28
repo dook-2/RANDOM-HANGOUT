@@ -511,3 +511,15 @@ html body .group-settings-card .formactions .icon-action{flex:0 0 46px}
  html body .group-membership-actions{display:grid;grid-template-columns:1fr 1fr}
  html body .group-membership-actions>.btn{width:100%;min-width:0;padding-inline:8px}
 }
+
+/* Invitation actions pair recognizable icons with compact visible labels. */
+html body .invite-icon-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html body .invite-icon-actions .icon-action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-width:0;min-height:62px;height:62px;padding:6px 3px;border-radius:12px}
+html body .invite-icon-actions .icon-action svg{width:19px;height:19px;flex:0 0 19px}
+html body .invite-icon-actions .icon-action-label{display:block;font-size:10px;line-height:1.15;font-weight:600;white-space:nowrap}
+html body .group-settings-card .formactions .icon-action{flex:initial}
+@media(max-width:360px){
+ html body .invite-icon-actions{gap:5px}
+ html body .invite-icon-actions .icon-action{padding-inline:1px}
+ html body .invite-icon-actions .icon-action-label{font-size:9px}
+}
