@@ -60,3 +60,17 @@ test('sign-in group selection does not show an inactive workspace menu', () => {
   assert.match(app, /<h2>Choose a group<\/h2>/);
   assert.match(polish, /body:has\(\.login\) \.topbar #menu\{display:none!important\}/);
 });
+
+const appPage = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+const appScript = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
+
+test('group settings has dedicated semantic cards and a mobile-first action layout', () => {
+  assert.match(appPage, /class="group-settings-page"/);
+  assert.match(appPage, /class="panel group-settings-card group-name-panel"/);
+  assert.match(appPage, /class="panel group-settings-card group-membership-panel"/);
+  assert.match(appScript, /class="panel group-settings-card invite-management"/);
+  assert.match(appScript, /class="panel group-settings-card group-drive-panel"/);
+  assert.match(polish, /\.group-settings-page\{display:grid;gap:14px/);
+  assert.match(polish, /\.invite-management \.formactions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(polish, /\.group-membership-actions\{grid-template-columns:minmax\(0,1fr\)\}/);
+});
