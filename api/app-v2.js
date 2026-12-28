@@ -8,6 +8,7 @@ import { anonymizeMemberData, collectMemberNames, renameMemberReferences } from 
 import { ensureScoreIds } from './_people.js';
 import { isAllowedAppOrigin } from './_origin-v2.js';
 import { loadNormalizedRecords, saveNormalizedRecords } from './_normalized-v2.js';
+import { isMemberRemovalRequest } from './_app-routing-v2.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const invite = generateInviteCode;
 const legacyInvite = () => randomBytes(24).toString('base64url');
@@ -180,7 +181,7 @@ export default async function handler(req, res) {
       return res.json({ done: true, left: true });
     }
     // A remove with ref targets a member; a remove with id and no ref targets an event below.
-    if (['newlink', 'cohost_add', 'cohost_remove', 'transfer'].includes(b.type) || (b.type === 'remove' && !!b.ref)) {
+    if (['newlink', 'cohost_add', 'cohost_remove', 'transfer'].includes(b.type) || isMemberRemovalRequest(b)) {
       try { requireHost(m.role); } catch (err) { return no(403, err.message); }
       if (b.type === 'newlink') {
         const [current] = await sql`select invite, invite_code_hash, expires from hg2_groups where id = ${gid}`;
