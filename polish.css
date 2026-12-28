@@ -553,3 +553,48 @@ html body .group-settings-card .formactions .icon-action{flex:initial}
 
 .picker-quick-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .picker-quick-actions button{border:0;background:transparent;color:var(--purple2);font-size:13px;font-weight:850;padding:5px 7px}
+
+
+/* Mobile event workspace: retain both the sticky tab strip and drawer links. */
+@media(max-width:760px){
+  html body #app .tabs{
+    display:flex!important;position:sticky;top:54px;z-index:34;flex-wrap:nowrap!important;
+    width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+    scroll-behavior:smooth;scrollbar-width:thin;padding:8px 4px 10px;margin:0 0 12px;
+    background:var(--bg);border-bottom:1px solid var(--line);
+  }
+  html body #app .tabs .tab{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:9px 13px}
+  html body #app .mobile-event-header{padding:10px 14px;margin:0 0 8px;border-radius:14px}
+  html body #app .mobile-event-header .eyebrow,
+  html body #app .mobile-event-header p.sub:last-child{display:none}
+  html body #app .mobile-event-header h2{font-size:20px;line-height:1.2;margin:0 0 3px}
+  html body #app .mobile-event-header p.sub{font-size:12px;line-height:1.35}
+  html body #app .member-management-panel .member-management-actions{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-width:0;
+  }
+  html body #app .member-management-panel .member-management-actions>.btn{
+    width:100%;min-width:0;max-width:100%;min-height:44px;padding:8px 7px;
+    white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:13px;
+  }
+  html body #app .task-item{min-width:0;padding:9px 0;border-top:1px solid var(--line)}
+  html body #app .task-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+  html body #app .task-row-copy{flex:1 1 110px;min-width:0;display:grid;gap:2px}
+  html body #app .task-row-copy small{font-size:12px;line-height:1.35;color:var(--muted)}
+  html body #app .task-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:0 0 auto;min-width:0}
+  html body #app details.task-edit{display:contents}
+  html body #app details.task-edit>summary{
+    display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;
+    margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);list-style:none;cursor:pointer;
+  }
+  html body #app details.task-edit>summary::-webkit-details-marker{display:none}
+  html body #app .task-edit-actions{
+    flex:1 0 100%;width:100%;min-width:0;margin-top:8px;padding:10px;
+    border:1px solid var(--line);border-radius:12px;background:var(--surface);
+  }
+  html body #app .task-edit-fields{grid-template-columns:minmax(0,1fr)!important;gap:8px}
+  html body #app .task-edit-actions .formactions>.btn,
+  html body #app .task-edit-delete .btn{min-height:44px}
+  html body #app input:not([type="hidden"]),html body #app select,html body #app textarea{min-height:44px;font-size:16px}
+  html body #app button,html body #app .btn,html body #app [role="button"]{min-height:44px}
+  html body #app .date-time-trigger{min-height:48px}
+}
