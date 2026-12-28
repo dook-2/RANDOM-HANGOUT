@@ -35,7 +35,8 @@ test('WhatsApp invite and event links preserve the one-tap RSVP intent through G
   assert.match(html, /data-action="share-event"/);
   assert.match(html, /data-action="confirm-rsvp"/);
   assert.match(html, /data-action="dismiss-rsvp"/);
-  assert.match(v2, /data-manage="whatsapp"/);
+  assert.match(v2, /data-manage="share"/);
+  assert.match(v2, /navigator\.share\(\{ title, text, url: link \}\)/);
 });
 
 
