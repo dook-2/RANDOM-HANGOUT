@@ -340,3 +340,23 @@ html body .poll-finalize-form > .btn {
     justify-self:stretch;
   }
 }
+
+
+/* Event-template preview follows the active palette and light/dark theme. */
+html body .event-template-preview,
+html body .event-template-preview :is(h4, strong, label, span, p) {
+  background: transparent;
+  color: inherit;
+}
+html body .event-template-preview h4 {
+  font-weight: 800;
+}
+html body .template-preview-row > input {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+html body .template-preview-row small,
+html body .event-template-preview p {
+  opacity: .8;
+}
