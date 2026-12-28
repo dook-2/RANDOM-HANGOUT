@@ -54,3 +54,9 @@ test('legal pages return to the public landing route and use responsive layouts'
   assert.match(privacy, /@media\(max-width:560px\)/);
   assert.match(terms, /@media\(max-width:560px\)/);
 });
+
+test('sign-in group selection does not show an inactive workspace menu', () => {
+  const app = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
+  assert.match(app, /<h2>Choose a group<\/h2>/);
+  assert.match(polish, /body:has\(\.login\) \.topbar #menu\{display:none!important\}/);
+});
