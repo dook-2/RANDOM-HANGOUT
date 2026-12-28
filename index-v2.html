@@ -146,7 +146,7 @@ function galleryPage(){const es=data.events.filter(e=>photosOf(e).length||driveL
 window.clearGroupGalleryCache=ids=>{for(const id of ids||[]){if(pics[id])URL.revokeObjectURL(pics[id]);delete pics[id]}};
 async function loadPics(){if(loadingPics)return;loadingPics=true;
  for(const p of data.events.flatMap(photosOf)){if(groupPage!=='gallery')break;if(pics[p.id])continue;
-  const src=await window.loadEventPhoto(p.id).catch(()=>null);const box=$('#pic'+p.id);if(src)pics[p.id]=src;if(box){const event=data.events.find(e=>(e.photos||[]).some(x=>x.id===p.id));box.innerHTML=src?picTag(p,event?.id,(event?.photos||[]).map(x=>x.id)):'Could not load'}}
+  const src=await window.loadEventPhoto(p.id).catch(()=>null);const stillAvailable=data.events.some(e=>(e.photos||[]).some(x=>x.id===p.id));const box=$('#pic'+p.id);if(src&&!stillAvailable){URL.revokeObjectURL(src);continue}if(src)pics[p.id]=src;if(box){const event=data.events.find(e=>(e.photos||[]).some(x=>x.id===p.id));box.innerHTML=src?picTag(p,event?.id,(event?.photos||[]).map(x=>x.id)):'Could not load'}}
  loadingPics=false}
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b||b.dataset.page!=='gallery')return;
  loadPics();const d=await api({type:'drivelinks'});driveLinks=d.links||{};if(groupPage==='gallery'&&!activeEvent){render();loadPics()}});
