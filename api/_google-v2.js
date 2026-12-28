@@ -103,6 +103,15 @@ export async function drive(config) {
   const folder = async (key, name, parent) => config.folders[key] ||= (await (await call(access, 'https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: parent ? [parent] : undefined }) })).json()).id;
   return {
+    async getMediaStatus(id) {
+      if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('Invalid Google Drive media ID.');
+      const response = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=id,trashed`, { headers: { Authorization: `Bearer ${access}` } });
+      if (response.status === 404) return { found: false, trashed: false };
+      if (!response.ok) throw new Error('Google Drive request failed. A host may need to reconnect Drive.');
+      const file = await response.json();
+      if (!file?.id) throw new Error('Google Drive returned an incomplete media status.');
+      return { found: true, trashed: file.trashed === true };
+    },
     async listFolderFiles(folderId) {
       if (!folderId || !/^[A-Za-z0-9_-]+$/.test(folderId)) throw new Error('Invalid Google Drive folder reference.');
       const files = new Map(); let pageToken = ''; const seen = new Set();
