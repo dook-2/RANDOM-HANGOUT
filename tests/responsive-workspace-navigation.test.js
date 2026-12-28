@@ -37,3 +37,13 @@ test('ownership transfer is separated from routine member actions', async () => 
   const actions = js.match(/member-management-actions\">([^<]*)/);
   assert.doesNotMatch(js, /member-management-actions[\s\S]{0,500}act\('transfer'/);
 });
+
+
+test('mobile budget plan gives quantity a dedicated readable column', async () => {
+  const css = await read('polish.css');
+  const money = await read('money.js');
+  assert.match(money, /'budget-plan-table'\)/);
+  assert.match(css, /\.budget-plan-table tbody tr\{[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.budget-plan-table td:nth-child\(3\)/);
+  assert.match(css, /\.budget-plan-table td\[data-label\]:not\(:first-child\)::before/);
+});
