@@ -152,3 +152,23 @@ test('event host sees expense audit details while unrelated members do not', () 
   assert.ok(hostView.expenses[0].audit.length);
   assert.equal(Object.hasOwn(memberView.expenses[0], 'audit'), false);
 });
+
+
+test('legacy event host can delete an event when its original subject was not stored', () => {
+  const d = createMemberEvent(), id = d.events[0].id;
+  delete d.events[0].hostSub;
+  const [mine] = view(d, 'Maya', false, 'google-sub-maya');
+  const [other] = view(d, 'Noah', false, 'google-sub-noah');
+  assert.equal(mine.canManage, true);
+  assert.equal(other.canManage, false);
+  apply(d, { type: 'remove', id }, 'Maya', false, 'google-sub-maya', 'group-1');
+  assert.equal(d.events.length, 0);
+});
+
+test('a non-owner cannot delete a legacy event by matching neither creator subject nor creator name', () => {
+  const d = createMemberEvent(), id = d.events[0].id;
+  delete d.events[0].hostSub;
+  assert.throws(() => apply(d, { type: 'remove', id }, 'Noah', false, 'google-sub-noah', 'group-1'),
+    /Only hosts or this event’s host can do that/);
+  assert.equal(d.events.length, 1);
+});

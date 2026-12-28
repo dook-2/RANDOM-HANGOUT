@@ -54,3 +54,16 @@ test('an existing non-trashed Drive file is not removed merely because it is abs
  assert.deepEqual(result.removedEventIds,[]);
  assert.equal(data.events[0].photos.length,1);
 });
+
+
+test('Drive media sync is routed through the dedicated chat media API', async () => {
+ const html=await read('../index-v2.html');
+ assert.match(html,/CHAT_MEDIA_TYPES=new Set\(\['media_sync'/);
+ assert.match(html,/const api=async body=>\{const r=await fetch\(CHAT_MEDIA_TYPES\.has\(body\.type\)\?'\/api\/chat-media-v2':'\/api\/app-v2'/);
+});
+
+test('event deletion waits for the server response and returns to the event list only on success', async () => {
+ const html=await read('../index-v2.html');
+ assert.match(html,/request\(\{type:'remove',id\}\)\.then\(ok=>\{if\(ok\)\{activeEvent=null;groupPage='events';render\(\)\}\}\)/);
+ assert.match(html,/if\(payload\.type!=='remove'\)render\(\)/);
+});
