@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Random Hangout · Plan hangouts with friends</title>
+<meta name="description" content="Plan hangouts, RSVPs, contributions, polls, chat and photos with your friend group."><link rel="icon" type="image/png" href="/logo.png"><link rel="apple-touch-icon" href="/logo.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<script>if(location.hash.startsWith('#join')||location.search)location.replace('/homepage'+location.search+location.hash)</script>
+<style>
+:root{color-scheme:light dark;--ink:#28213d;--bg:#fff8f4;--card:#fff;--line:#eadfe8;--p:#49308b;--y:#ffd166}
+@media(prefers-color-scheme:dark){:root{--ink:#f4efff;--bg:#15111f;--card:#211c32;--line:#40364f}}
+html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:12px 5%;position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line)}
+nav b{margin-right:auto}a{color:inherit}.btn{display:inline-block;background:var(--y);color:#2b2050;font-weight:700;padding:10px 22px;border-radius:99px;text-decoration:none}
+header{background:radial-gradient(#ffffff24 3px,transparent 4px) 0 0/30px 30px,var(--p);color:#fff;text-align:center;padding:64px 6%}
+h1{font-size:clamp(30px,6vw,52px);line-height:1.15;margin:0 0 12px}section{max-width:960px;margin:auto;padding:36px 20px;scroll-margin-top:100px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card,figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.card h3{margin:0}
+img{width:100%;border-radius:10px}footer{text-align:center;padding:28px;border-top:1px solid var(--line)}
+
+header{background:linear-gradient(180deg,#efe7ff,var(--bg));color:var(--ink)}
+header .btn{box-shadow:0 4px 0 #d9a93c}
+#mode{background:none;border:1px solid var(--line);color:inherit;border-radius:99px;padding:8px 14px;cursor:pointer}
+:root[data-mode=light]{color-scheme:light;--ink:#28213d;--bg:#fff8f4;--card:#fff;--line:#eadfe8}
+:root[data-mode=dark]{color-scheme:dark;--ink:#f4efff;--bg:#15111f;--card:#211c32;--line:#40364f}
+:root[data-mode=dark] header{background:linear-gradient(180deg,#2d2150,var(--bg))}
+@media(prefers-color-scheme:dark){:root:not([data-mode=light]) header{background:linear-gradient(180deg,#2d2150,var(--bg))}}
+body{font-family:Nunito,system-ui,sans-serif}h1,h2,h3,nav b,.btn,#mode{font-family:Fredoka,Nunito,system-ui,sans-serif}
+nav b{display:flex;align-items:center;gap:10px}nav b img{width:40px;height:40px;border-radius:12px}header .logo{display:block;width:112px;height:112px;margin:0 auto 16px;border-radius:26px}
+@media(max-width:700px){#screens figure img{display:block;max-width:300px;margin:auto}}
+</style></head><body>
+<nav><b><img src="/logo.png" alt="">The Random Hangout</b><a href="#features">Features</a><a href="#screens">Screenshots</a><a href="#data">Your data</a><a href="/privacy.html">Privacy</a><button id="mode" type="button">🌙 Dark</button><a class="btn" href="/homepage">Sign in</a></nav>
+<header><img class="logo" src="/logo.png" alt="The Random Hangout logo"><h1>Less group-chat chaos.<br>More hanging out.</h1><p>The Random Hangout helps friend groups plan events, share costs and keep the memories.</p><a class="btn" href="/homepage">Get started</a></header>
+<section id="features"><h2>Features</h2><div class="grid">
+<div class="card"><h3>📅 Events and RSVPs</h3><p>Set the time and place, then see who is coming.</p></div>
+<div class="card"><h3>🧺 Templates and lists</h3><p>Start from a ready-made plan and claim what to bring.</p></div>
+<div class="card"><h3>💰 Contributions</h3><p>Track budgets and record who has paid. Includes Mobile Money details.</p></div>
+<div class="card"><h3>🗳️ Polls</h3><p>Vote on dates, places and games.</p></div>
+<div class="card"><h3>💬 Group chat</h3><p>Keep the plans and the banter together.</p></div>
+<div class="card"><h3>📸 Gallery</h3><p>Share photos and files from each hangout.</p></div></div></section>
+<section id="screens"><h2>See it in action</h2><div class="grid">
+<figure><picture><source media="(max-width:700px)" srcset="/screenshots/dashboard-mobile.png"><img src="/screenshots/dashboard.png" alt="Dashboard screen"></picture><figcaption>Dashboard</figcaption></figure>
+<figure><picture><source media="(max-width:700px)" srcset="/screenshots/event-mobile.png"><img src="/screenshots/event.png" alt="Event screen"></picture><figcaption>Event planning</figcaption></figure>
+<figure><picture><source media="(max-width:700px)" srcset="/screenshots/chat-mobile.png"><img src="/screenshots/chat.png" alt="Group chat screen"></picture><figcaption>Group chat</figcaption></figure>
+<figure><picture><source media="(max-width:700px)" srcset="/screenshots/gallery-mobile.png"><img src="/screenshots/gallery.png" alt="Gallery screen"></picture><figcaption>Gallery</figcaption></figure></div></section>
+<section id="data"><h2>Your data and Google Drive</h2><p>Google sign-in identifies your account. A group host can connect Google Drive to store the group’s shared photos and files. The app asks for the <code>drive.file</code> permission, which covers only files the app creates or that you open with it, not the rest of your Drive.</p><p>Read our <a href="/privacy.html">Privacy Policy</a> for how data is used, shared and deleted.</p></section>
+<footer><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/homepage">Sign in</a></footer><script>(()=>{const r=document.documentElement,b=document.getElementById('mode'),m=matchMedia('(prefers-color-scheme:dark)');
+const dark=()=>r.dataset.mode?r.dataset.mode==='dark':m.matches,label=()=>b.textContent=dark()?'☀️ Light':'🌙 Dark';
+try{const v=localStorage.getItem('rh-home-mode');if(v)r.dataset.mode=v}catch{}
+b.onclick=()=>{r.dataset.mode=dark()?'light':'dark';try{localStorage.setItem('rh-home-mode',r.dataset.mode)}catch{}label()};m.addEventListener('change',label);label()})()</script>
+</body></html>
