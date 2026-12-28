@@ -46,3 +46,11 @@ test('permission errors on a missing candidate preserve all records',async()=>{
  await assert.rejects(reconcileDriveMedia(data,drive,{folders:{'Gallery:e':'folder-e'}},'A'),/403/);
  assert.deepEqual(data,before);
 });
+
+test('an existing non-trashed Drive file is not removed merely because it is absent from the folder listing',async()=>{
+ const data={mediaDriveConnection:'A',events:[{id:'e',photos:[{id:'moved-file',drive:true}]}],chat:[]};
+ const drive={listFolderFiles:async()=>new Map(),getMediaStatus:async()=>({found:true,trashed:false})};
+ const result=await reconcileDriveMedia(data,drive,{folders:{'Gallery:e':'folder-e'}},'A');
+ assert.deepEqual(result.removedEventIds,[]);
+ assert.equal(data.events[0].photos.length,1);
+});
