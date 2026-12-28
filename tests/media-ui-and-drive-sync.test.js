@@ -29,7 +29,7 @@ test('Drive reconciliation removes confirmed missing/trashed files, preserves ch
  assert.deepEqual(data.events[0].photos.map(p=>p.id),['live','local']);assert.equal(data.chat[0].text,'Keep this message');assert.equal(data.chat[0].attachment.unavailable,true);
 });
 test('temporary Drive errors do not mutate or delete media',async()=>{
- const data={mediaDriveConnection:'A',events:[{id:'e',photos:[{id:'p',drive:true}]}],chat:[{id:'m',text:'retain',attachment:{id:'c',drive:true}}]},before=structuredClone(data);
+ const data={events:[{id:'e',photos:[{id:'p',drive:true,driveConnectionId:'A'}]}],chat:[{id:'m',text:'retain',attachment:{id:'c',drive:true,driveConnectionId:'A'}}]},before=structuredClone(data);
  await assert.rejects(reconcileDriveMedia(data,{listFolderFiles:async()=>{throw Error('Drive HTTP 503')},getMediaStatus:async()=>({found:false})},{folders:{'Gallery:e':'folder-e',chatMedia:'folder-chat'}},'A'),/503/);
  assert.deepEqual(data,before);
 });
