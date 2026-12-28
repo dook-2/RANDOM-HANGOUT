@@ -107,19 +107,33 @@ const MEDIA_CHUNK_BYTES=768*1024;
 const bytesToBase64=bytes=>{let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary)};
 const base64ToBytes=value=>{const binary=atob(value),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes};
 const fetchEventMediaBlob=async(id,kind)=>{
- const chunks=[];let offset=0,total=null,mimeType=kind==='Photo'?'image/jpeg':'application/octet-stream';
- while(total===null||offset<total){
-  const length=total===null?MEDIA_CHUNK_BYTES:Math.min(MEDIA_CHUNK_BYTES,total-offset);
-  const part=await api({type:'event_media_read_chunk',ref:id,kind,offset,length});
-  if(part.offset!==offset||!part.chunk||!Number.isSafeInteger(part.size)||part.size<1)throw new Error('The media download returned an invalid chunk.');
-  if(total===null){total=part.size;mimeType=part.mimeType||mimeType}
-  if(part.size!==total)throw new Error('The media file changed while downloading.');
-  const bytes=base64ToBytes(part.chunk);
-  const expectedLength=Math.min(MEDIA_CHUNK_BYTES,total-offset);
-  if(bytes.length!==expectedLength||part.nextOffset!==offset+bytes.length)throw new Error('The media download is incomplete.');
-  chunks.push(bytes);offset+=bytes.length;
+ try{
+  const chunks=[];let offset=0,total=null,mimeType=kind==='Photo'?'image/jpeg':'application/octet-stream';
+  while(total===null||offset<total){
+   const length=total===null?MEDIA_CHUNK_BYTES:Math.min(MEDIA_CHUNK_BYTES,total-offset);
+   const part=await api({type:'event_media_read_chunk',ref:id,kind,offset,length});
+   if(part.offset!==offset||!part.chunk||!Number.isSafeInteger(part.size)||part.size<1)throw new Error('The media download returned an invalid chunk.');
+   if(total===null){total=part.size;mimeType=part.mimeType||mimeType}
+   if(part.size!==total)throw new Error('The media file changed while downloading.');
+   const bytes=base64ToBytes(part.chunk);
+   const expectedLength=Math.min(MEDIA_CHUNK_BYTES,total-offset);
+   if(bytes.length!==expectedLength||part.nextOffset!==offset+bytes.length)throw new Error('The media download is incomplete.');
+   chunks.push(bytes);offset+=bytes.length;
+  }
+  return new Blob(chunks,{type:mimeType});
+ }catch(chunkError){
+  if(kind!=='Photo')throw chunkError;
+  try{
+   // Backward-compatible fallback for existing Drive and database-backed photos.
+   const legacy=await api({type:'img',ref:id});
+   if(typeof legacy.img!=='string'||!legacy.img.startsWith('data:image/'))throw new Error('The legacy image endpoint returned no image.');
+   const response=await fetch(legacy.img),blob=await response.blob();
+   if(!blob.size)throw new Error('The legacy image response was empty.');
+   return blob;
+  }catch(legacyError){
+   throw new Error('Image loading failed. '+(legacyError.message||chunkError.message));
+  }
  }
- return new Blob(chunks,{type:mimeType});
 };
 window.loadEventPhoto=async id=>URL.createObjectURL(await fetchEventMediaBlob(id,'Photo'));
 window.downloadEventMedia=async(id,name,kind='File')=>{
@@ -143,16 +157,17 @@ window.uploadEventMedia=async(file,eventId,kind,fileName,mime)=>{
 };
 function announcements(){return `<section class="panel"><h3>Announcements</h3>${(data.announcements||[]).map(x=>line(`<div><strong>${esc(x.text)}</strong><small>${esc(x.n)}, ${x.at}</small></div>`,data.host?btn('unannounce','','Remove',`data-ref="${x.id}"`):'')).join('')||'<p class="muted">No announcements yet.</p>'}${data.host?form('announce','',input('label','New announcement'),'Post'):''}</section>`}
 const pics={};let loadingPics=false;
-const photosOf=e=>(e.photos||[]).filter(p=>p.kind==='Photo');
+const photosOf=e=>(e.photos||[]).filter(p=>p&&p.id&&(!p.kind||p.kind==='Photo'));
 const picTag=(p,eventId,ids)=>`<a href="${esc(pics[p.id]||'#')}" data-event-photo="${esc(p.id)}" data-event-id="${esc(eventId)}" data-event-gallery="${esc(JSON.stringify(ids))}" download="event-photo.jpg" aria-label="Open event photo"><img src="${esc(pics[p.id])}" alt="Photo by ${esc(p.n)}" style="width:100%;border-radius:12px"></a>`;
 function galleryPage(){const es=data.events.filter(e=>photosOf(e).length||driveLinks[e.id]);return `<div class="head"><div><h2>Gallery</h2><p class="sub">Photos from all your events.</p></div></div>${es.map(e=>`<section class="panel"><div class="panelhead"><h3>${esc(e.title)}</h3>${(data.host||e.isEventHost)&&driveLinks[e.id]?`<a href="${esc(driveLinks[e.id])}" target="_blank" rel="noopener">Open in Drive ↗</a>`:''}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${photosOf(e).map(p=>`<div id="pic${p.id}">${pics[p.id]?picTag(p,e.id,photosOf(e).map(x=>x.id)):'Loading…'}</div>`).join('')||'<p class="muted">No photos have been added in the app gallery yet.</p>'}</div></section>`).join('')||'<div class="empty">No event galleries are available yet.</div>'}`}
 window.clearGroupGalleryCache=ids=>{for(const id of ids||[]){if(pics[id])URL.revokeObjectURL(pics[id]);delete pics[id]}};
 async function loadPics(){if(loadingPics)return;loadingPics=true;
- for(const p of data.events.flatMap(photosOf)){if(groupPage!=='gallery')break;if(pics[p.id])continue;
-  const src=await window.loadEventPhoto(p.id).catch(()=>null);const stillAvailable=data.events.some(e=>(e.photos||[]).some(x=>x.id===p.id));const box=$('#pic'+p.id);if(src&&!stillAvailable){URL.revokeObjectURL(src);continue}if(src)pics[p.id]=src;if(box){const event=data.events.find(e=>(e.photos||[]).some(x=>x.id===p.id));box.innerHTML=src?picTag(p,event?.id,(event?.photos||[]).map(x=>x.id)):'Could not load'}}
- loadingPics=false}
-document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b||b.dataset.page!=='gallery')return;
- loadPics();const d=await api({type:'drivelinks'});driveLinks=d.links||{};if(groupPage==='gallery'&&!activeEvent){render();loadPics()}});
+ try{for(const p of data.events.flatMap(photosOf)){if(groupPage!=='gallery')break;if(pics[p.id])continue;
+  const box=$('#pic'+p.id);try{const src=await window.loadEventPhoto(p.id);const stillAvailable=data.events.some(e=>(e.photos||[]).some(x=>x.id===p.id));if(!stillAvailable){URL.revokeObjectURL(src);continue}pics[p.id]=src;if(box){const event=data.events.find(e=>(e.photos||[]).some(x=>x.id===p.id));box.innerHTML=picTag(p,event?.id,(event?.photos||[]).map(x=>x.id))}}
+  catch(error){if(box)box.innerHTML='<span>Could not load image.</span><button type="button" class="btn light small" data-gallery-retry="'+esc(p.id)+'">Retry</button><small class="muted" role="status">'+esc(error.message||'Media request failed.')+'</small>'}}
+ }finally{loadingPics=false}}
+document.addEventListener('click',async ev=>{const retry=ev.target.closest('[data-gallery-retry]');if(retry){const box=retry.parentElement;if(box)box.textContent='Loading…';loadPics();return}const b=ev.target.closest('button');if(!b||b.dataset.page!=='gallery')return;
+ loadPics();try{const d=await api({type:'drivelinks'});driveLinks=d.links||{};if(groupPage==='gallery'&&!activeEvent){render();loadPics()}}catch(error){$('#msg').textContent=error.message||'Could not load Drive gallery links.'}});
 function createEvent(){return `<div class="head"><div><h2>Create an event</h2><p class="sub">Create a separate event workspace. You’ll manage this event; group-wide settings remain with group hosts.</p></div>${btn('back','','← Back')}</div><section class="panel"><h3 style="margin-bottom:13px">Event details</h3>${form('event','',`<div class="formgrid">${input('title','Event name')}${input('when','Date and time','datetime-local')}</div>${input('venue','Venue / location')}<div class="formgrid">${input('fee','Contribution per person (GH₵)','number')}${input('cap','Guest capacity (0 = unlimited)','number')}</div><div class="field"><label>Mobile Money number (optional)</label><input name="payToNumber" type="tel" inputmode="tel" maxlength="30" placeholder="e.g. 024 000 0000"></div><div class="field"><label>Mobile Money account name (optional)</label><input name="payToName" maxlength="80" placeholder="Name shown by Mobile Money"></div><div class="field"><label>Start from a template (optional)</label><select name="template"><option value="">Blank event</option><option value="hangout">Casual hangout</option><option value="birthday">Birthday / celebration</option><option value="outing">Beach / day outing</option><option value="game">Game night</option></select></div><div class="field"><label>Planning notes</label><textarea name="notes" placeholder="Purpose, dress code, important details…"></textarea></div>`,'Create event workspace')}</section>`}
 function editForm(e){return form('edit',e.id,`<h3>Edit event details</h3><div class="field"><label for="edit-event-title">Event name</label><input id="edit-event-title" name="title" maxlength="80" value="${esc(e.title||'')}" required></div><div class="formgrid"><div class="field"><label for="edit-event-when">Date and time</label><input id="edit-event-when" name="when" type="datetime-local" value="${esc(e.when||'')}"></div><div class="field"><label for="edit-event-venue">Venue</label><input id="edit-event-venue" name="venue" value="${esc(e.venue||'')}"></div></div><div class="formgrid"><div class="field"><label for="edit-event-fee">Contribution per person (GH₵)</label><input id="edit-event-fee" name="fee" type="number" min="0" step="0.01" value="${Number(e.fee||0)}"></div><div class="field"><label for="edit-event-cap">Guest capacity</label><input id="edit-event-cap" name="cap" type="number" min="0" value="${Number(e.cap||0)}"></div></div><div class="field"><label for="edit-event-deadline">RSVP deadline</label><input id="edit-event-deadline" name="deadline" type="date" value="${esc(e.deadline||'')}"></div><div class="field"><label for="edit-event-payto-number">Mobile Money number</label><input id="edit-event-payto-number" name="payToNumber" type="tel" maxlength="30" value="${esc(e.payToNumber||'')}" placeholder="e.g. 024 000 0000"></div><div class="field"><label for="edit-event-payto-name">Mobile Money account name</label><input id="edit-event-payto-name" name="payToName" maxlength="80" value="${esc(e.payToName||'')}" placeholder="Name shown by Mobile Money"></div><div class="field"><label for="edit-event-notes">Planning notes</label><textarea id="edit-event-notes" name="notes" maxlength="400">${esc(e.notes||'')}</textarea></div><div class="field"><label for="edit-event-map">Map link</label><input id="edit-event-map" name="map" type="url" maxlength="300" value="${esc(e.map||'')}"></div>`,'Save event details')}
 function pollCard(p,e,host){
@@ -168,7 +183,7 @@ function pollCard(p,e,host){
  return `<article class="poll-card"><div class="poll-card-head"><div><span class="pill ${p.closed?'green':'yellow'}">${esc(state)}</span></div><small class="muted">${p.deadline?'Deadline: '+esc(new Date(p.deadline).toLocaleString()):'No deadline'}${p.anonymous?' · Anonymous':''}</small></div><h4>${esc(p.q)}</h4><p class="sub">${p.allowChange?'Vote changes allowed':'Vote locked after submission'} · ${p.resultsVisibility==='after_close'?'Results hidden until close':'Results visible after each vote'}</p>${voteForm}${results}${hostActions}</article>`;
 }
 function eventWorkspace(e){const s=stats(e),tabs=[['overview','Overview'],['guests','Guests & RSVPs'],['budget','Budget'],['food','Food & items'],['games','Games'],['tasks','Tasks'],['polls','Polls'],['media','Media'],['review','Post-event review'],['settings','Settings']];return `<div class="eventhero"><div class="eyebrow" style="color:#d9d0f7">EVENT WORKSPACE</div><h2>${esc(e.title)}</h2><p class="sub">${dateParts(e.when).full} · ${esc(e.venue||'Venue pending')} · ${esc(e.status||'planning')}</p><p class="sub">Event host: ${esc(e.hostName||'Group host')}</p></div><div class="tabs">${tabs.map(([k,v])=>`<button class="tab ${section===k?'active':''}" data-action="section" data-section="${k}">${v}</button>`).join('')}</div>${eventSection(e,s)}`}
-function eventSection(e,s){const host=!!data.host || !!e.isEventHost;switch(section){
+function eventSection(e,s){const host=!!data.host || !!e.canManage || !!e.isEventHost;switch(section){
 case'overview':return `<div class="stats"><div class="stat"><div class="ico">♙</div><strong>${s.invited}</strong><small>Invited</small></div><div class="stat"><div class="ico">✓</div><strong>${e.status==='completed'?e.attended:s.going}</strong><small>${e.status==='completed'?'Attended':'Going'}</small></div><div class="stat"><div class="ico">☑</div><strong>${(e.tasks||[]).filter(t=>t.done).length}/${(e.tasks||[]).length}</strong><small>Tasks completed</small></div></div><section class="panel"><div class="panelhead"><h3>Event details</h3>${e.status==='completed'?'':`<button class="btn light small" data-action="copy">Copy invite link</button>${data.host?`<button class="btn light small" data-action="share-event" data-id="${e.id}">Share on WhatsApp</button>`:''}${remindBtn(e)}`}</div><p>${esc(e.notes)}</p>${line('Date',`<strong>${dateParts(e.when).full}</strong>`)}${line('Venue',`<strong>${esc(e.venue||'Not set')}</strong>`)}${line('Capacity',`<strong>${Number(e.cap||0)||'Unlimited'}</strong>`)}${line('Contribution per person',`<strong>${money(e.fee)}</strong>`)}${e.payToNumber||e.payToName?line('Pay to · Mobile Money',`<strong>${esc(e.payToName||'')}${e.payToNumber?' · '+esc(e.payToNumber):''}</strong>`):''}${window.rhPendingRSVP?.eventId===e.id?`<div class="rsvp-invite-prompt" role="status"><strong>You were invited to this event.</strong><p class="sub">Confirm whether you’re going.</p><div class="actions"><button type="button" class="btn primary small" data-action="confirm-rsvp" data-id="${e.id}">RSVP Going</button><button type="button" class="btn light small" data-action="dismiss-rsvp">Not now</button></div></div>`:''}</section><section class="panel"><h3 style="margin-bottom:12px">Planning progress</h3><div class="row"><span class="muted">Tasks completed</span><strong>${(e.tasks||[]).filter(t=>t.done).length}/${(e.tasks||[]).length}</strong></div><div class="bar" style="margin:9px 0"><i style="width:${(e.tasks||[]).length?((e.tasks||[]).filter(t=>t.done).length/(e.tasks||[]).length*100):0}%"></i></div><div class="actions">${btn('section',e.id,'Guests','data-section="guests"')}${btn('section',e.id,'Budget','data-section="budget"')}${btn('section',e.id,'Tasks','data-section="tasks"')}</div></section>`;
 case'guests':return guestsTab(e);
 case'budget':return moneyTab(e);

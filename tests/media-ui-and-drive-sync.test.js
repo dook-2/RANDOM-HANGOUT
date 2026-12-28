@@ -67,3 +67,16 @@ test('event deletion waits for the server response and returns to the event list
  assert.match(html,/request\(\{type:'remove',id\}\)\.then\(ok=>\{if\(ok\)\{activeEvent=null;groupPage='events';render\(\)\}\}\)/);
  assert.match(html,/if\(payload\.type!=='remove'\)render\(\)/);
 });
+
+test('event deletion result survives the UI request wrapper and gallery supports legacy photo records and retry', async () => {
+ const ui=await read('../ui.js'),html=await read('../index-v2.html');
+ assert.match(ui,/const result = await oldRequest\(payload\);[\s\S]*?return result;/);
+ assert.match(html,/const photosOf=e=>\(e\.photos\|\|\[\]\)\.filter\(p=>p&&p\.id&&\(!p\.kind\|\|p\.kind==='Photo'\)\)/);
+ assert.match(html,/data-gallery-retry/);
+ assert.match(html,/const host=!!data\.host \|\| !!e\.canManage \|\| !!e\.isEventHost/);
+});
+
+test('event photo loading falls back to the established image endpoint when chunk reads fail', async () => {
+ const html=await read('../index-v2.html');
+ assert.match(html,/catch\(chunkError\)[\s\S]*?if\(kind!=='Photo'\)throw chunkError;[\s\S]*?api\(\{type:'img',ref:id\}\)/);
+});

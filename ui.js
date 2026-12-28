@@ -232,8 +232,9 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   const oldRequest = request;
   request = async payload => {
     const count = data?.events.length;
-    await oldRequest(payload);
+    const result = await oldRequest(payload);
     if (payload.type === 'event' && data?.events.length > count) { activeEvent = null; groupPage = 'dashboard'; render(); }
+    return result;
   };
   // Lightweight revision checks; fetch full data only when the group changes.
   setInterval(async () => {

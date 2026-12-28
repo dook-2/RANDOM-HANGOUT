@@ -169,7 +169,7 @@ function view(d, me, host, subject = '') {
     const paid = n => e.pays.reduce((t, p) => t + (p.n === n && p.ok ? p.amt : 0), 0);
     const people = [...new Set([...going, ...e.pays.filter(p => !p.deleted).map(p => p.n)])];
     const sums = summary(e, me, eventHost);
-    return { ...publicEvent, isEventHost: !!subject && e.hostSub === subject, canManage: eventHost, polls: (e.polls || []).map(p => pollView(p, me, eventHost)), expenses: eventHost ? (e.expenses || []) : (e.expenses || []).map(({ audit, ...x }) => x), waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: eventHost ? e.log : [],
+    return { ...publicEvent, isEventHost: !!subject && (e.hostSub === subject || legacyEventHost), canManage: eventHost, polls: (e.polls || []).map(p => pollView(p, me, eventHost)), expenses: eventHost ? (e.expenses || []) : (e.expenses || []).map(({ audit, ...x }) => x), waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: eventHost ? e.log : [],
       pays: e.pays.filter(p => eventHost || p.n === me),
       collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
       mine: { due: due(me), paid: paid(me) },
