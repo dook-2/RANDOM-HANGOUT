@@ -63,11 +63,12 @@ test('Drive media sync is routed through the dedicated chat media API', async ()
  const html=await read('../index-v2.html');
  assert.match(html,/CHAT_MEDIA_TYPES=new Set\(\['media_sync'/);
  assert.match(html,/const api=async body=>\{const r=await fetch\(CHAT_MEDIA_TYPES\.has\(body\.type\)\?'\/api\/chat-media-v2':'\/api\/app-v2'/);
+ assert.match(html,/if\(!r\.ok\)\{const error=new Error\(d\.error\|\|'Media request failed\.'\);error\.status=r\.status;throw error\}/);
 });
 
-test('event deletion waits for the server response and returns to the event list only on success', async () => {
+test('deleting any event, including a cloned event, returns to the group dashboard only after server success', async () => {
  const html=await read('../index-v2.html');
- assert.match(html,/request\(\{type:'remove',id\}\)\.then\(ok=>\{if\(ok\)\{activeEvent=null;groupPage='events';render\(\)\}\}\)/);
+ assert.match(html,/request\(\{type:'remove',id\}\)\.then\(ok=>\{if\(ok\)\{activeEvent=null;section='overview';groupPage='dashboard';render\(\)\}\}\)/);
  assert.match(html,/if\(payload\.type!=='remove'\)render\(\)/);
 });
 
@@ -81,7 +82,7 @@ test('event deletion result survives the UI request wrapper and gallery supports
 
 test('event photo loading falls back to the established image endpoint when chunk reads fail', async () => {
  const html=await read('../index-v2.html');
- assert.match(html,/catch\(chunkError\)[\s\S]*?if\(kind!=='Photo'\)throw chunkError;[\s\S]*?api\(\{type:'img',ref:id\}\)/);
+ assert.match(html,/catch\(chunkError\)[\s\S]*?if\(kind!=='Photo'\|\|\[401,403,409,410\]\.includes\(chunkError\.status\)\)throw chunkError;[\s\S]*?api\(\{type:'img',ref:id\}\)/);
 });
 
 test('reconnecting another Drive account, uploading media, then syncing preserves previous-account and unknown records', async () => {
@@ -118,4 +119,27 @@ test('Drive account and connection ownership are saved on OAuth connection and m
  assert.match(api,/drive_connection_id text/);
  assert.match(api,/stage\.drive_connection_id !== config\.driveConnectionId/);
  assert.match(auth,/driveAccountSub: identity\.sub/);assert.match(auth,/driveConnectionId: randomUUID\(\)/);
+});
+
+
+test('Drive image reads validate account ownership but do not require the file to remain in its original folder', async () => {
+ const api=await read('../api/chat-media-v2.js');
+ assert.match(api,/media\.driveAccountSub && config\.driveAccountSub && media\.driveAccountSub !== config\.driveAccountSub/);
+ assert.match(api,/const helper = await useDrive\(\), status = await helper\.getMediaStatus\(ref\)/);
+ assert.match(api,/const meta = await helper\.verifyChatUpload\(ref\)/);
+ assert.doesNotMatch(api,/const helper = await useDrive\(\), meta = await helper\.verifyEventUpload\(ref, event, kind\)/);
+});
+
+test('chat image reads reject cross-account media and verify the current Drive file before streaming', async () => {
+ const api=await read('../api/chat-media-v2.js');
+ assert.match(api,/attachment\.driveAccountSub && config\.driveAccountSub && attachment\.driveAccountSub !== config\.driveAccountSub/);
+ assert.match(api,/const meta = await helper\.verifyChatUpload\(b\.ref\)/);
+ assert.match(api,/const range = await helper\.rawRange\(b\.ref, offset, end\)/);
+});
+
+test('image loader preserves authorization errors and decodes image bytes before rendering thumbnails', async () => {
+ const html=await read('../index-v2.html');
+ assert.match(html,/\[401,403,409,410\]\.includes\(chunkError\.status\)/);
+ assert.match(html,/await image\.decode\(\)/);
+ assert.match(html,/error\.status=r\.status/);
 });

@@ -75,8 +75,15 @@ export default async function handler(req, res) {
       let bytes, total, mime = kind === 'Photo' ? 'image/jpeg' : str(media.mime, 100) || 'application/octet-stream';
       if (media.drive) {
         if (!config) return no(409, 'Reconnect Google Drive to retrieve this event media.');
-        const helper = await useDrive(), meta = await helper.verifyEventUpload(ref, event, kind);
-        if (!meta) return no(404, 'The event media could not be verified in its Drive folder.');
+        if (media.driveAccountSub && config.driveAccountSub && media.driveAccountSub !== config.driveAccountSub) {
+          return no(409, 'This media belongs to a different Google account. Reconnect the Google account that uploaded it to view the image.');
+        }
+        const helper = await useDrive(), status = await helper.getMediaStatus(ref);
+        if (status.notFound) return no(404, 'The image is not accessible in the connected Google Drive account.');
+        if (status.trashed) return no(410, 'This image has been moved to Google Drive trash.');
+        const meta = await helper.verifyChatUpload(ref);
+        if (!meta?.id || (kind === 'Photo' && !String(meta.mimeType || '').startsWith('image/'))) return no(415, 'Google Drive did not return a valid image file.');
+        if (media.size && Number(media.size) !== Number(meta.size)) return no(502, 'The image size no longer matches its saved media record.');
         total = Number(meta.size); mime = meta.mimeType || mime;
         const actualLength = Math.min(length, total - offset);
         if (!Number.isSafeInteger(total) || total < 1 || offset >= total || actualLength < 1) return no(416, 'The requested event media range is outside the file.');
@@ -210,13 +217,23 @@ export default async function handler(req, res) {
       const attachment = chatOf(d).find(message => message.attachment?.id === b.ref)?.attachment;
       if (!attachment?.drive) return no(404, 'Chat attachment not found.');
       if (!config) return no(409, 'The group host must reconnect Google Drive to load this attachment.');
-      const offset = Number(b.offset), length = Number(b.length), total = Number(attachment.size);
+      if (attachment.driveAccountSub && config.driveAccountSub && attachment.driveAccountSub !== config.driveAccountSub) {
+        return no(409, 'This attachment belongs to a different Google account. The host must reconnect the account that uploaded it.');
+      }
+      const helper = await useDrive(), status = await helper.getMediaStatus(b.ref);
+      if (status.notFound) return no(404, 'This attachment is not accessible in the connected Google Drive account.');
+      if (status.trashed) return no(410, 'This attachment has been moved to Google Drive trash.');
+      const meta = await helper.verifyChatUpload(b.ref);
+      if (!meta?.id || Number(meta.size) !== Number(attachment.size) || meta.mimeType !== attachment.mimeType) {
+        return no(502, 'Google Drive could not verify the saved chat image. Retry loading it.');
+      }
+      const offset = Number(b.offset), length = Number(b.length), total = Number(meta.size);
       if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || offset % 3 !== 0 ||
           length < 1 || length > 3 * 1024 * 1024 || offset + length > total) {
         return no(400, 'Invalid attachment range.');
       }
       const end = offset + length - 1;
-      const range = await (await useDrive()).rawRange(b.ref, offset, end);
+      const range = await helper.rawRange(b.ref, offset, end);
       if (range.status !== 206 || range.contentRange !== `bytes ${offset}-${end}/${total}` || range.bytes.length !== length) {
         return no(502, 'Google Drive returned an incomplete image range. Select the image to retry.');
       }
