@@ -25,3 +25,32 @@ test('card hierarchy and dark theme retain consistent surfaces', () => {
   assert.match(theme, /\.panelhead\s*\{[^}]*border-bottom:\s*1px solid var\(--line\)/);
   assert.match(theme, /html\[data-theme="dark"\] body :is\(\.panel,\.settings-section,\.event-card,\.stat\)/);
 });
+
+
+const landing = readFileSync(new URL('../welcome.html', import.meta.url), 'utf8');
+const polish = readFileSync(new URL('../polish.css', import.meta.url), 'utf8');
+const privacy = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
+const terms = readFileSync(new URL('../terms.html', import.meta.url), 'utf8');
+
+test('public landing page has a clear mobile-first navigation and primary conversion path', () => {
+  assert.match(landing, /<nav aria-label="Main navigation">/);
+  assert.match(landing, /class="nav-links"/);
+  assert.match(landing, /class="hero-grid"/);
+  assert.match(landing, /href="\/signin"[^>]*>Get started<\/a>/);
+  assert.match(landing, /max-width:820px[\s\S]*?overflow-x:auto/);
+  assert.match(landing, /aria-label="The Random Hangout group dashboard/);
+});
+
+test('mobile workspace retains the drawer and bottom-navigation architecture', () => {
+  assert.match(polish, /Responsive workspace system: preserve the drawer \+ bottom-nav interaction model/);
+  assert.doesNotMatch(polish, /\.sidebar\s*\{[^}]*flex-direction:\s*row\s*!important/);
+  assert.match(polish, /\.chat-shell\s*\{[^}]*height:/);
+  assert.match(polish, /min-height:\s*46px/);
+});
+
+test('legal pages return to the public landing route and use responsive layouts', () => {
+  assert.match(privacy, /class="brand" href="\/">/);
+  assert.match(terms, /class="brand" href="\/">/);
+  assert.match(privacy, /@media\(max-width:560px\)/);
+  assert.match(terms, /@media\(max-width:560px\)/);
+});
