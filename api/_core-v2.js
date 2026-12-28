@@ -123,7 +123,8 @@ function apply(d, b, me, host, senderId = '', groupId = '', memberId = '') {
     return;
   }
   const e = d.events.find(x => x.id === b.id) || fail('That event no longer exists.');
-  const eventHost = host || (!!senderId && e.hostSub === senderId);
+  const legacyEventHost = !e.hostSub && typeof e.hostName === 'string' && e.hostName.toLowerCase() === me.toLowerCase();
+  const eventHost = host || (!!senderId && (e.hostSub === senderId || legacyEventHost));
   const needEventHost = () => eventHost || fail('Only hosts or this event’s host can do that.');
   if (money(e, b, me, eventHost, memberId) || people(d, e, b, me, eventHost)) return;
   const find = (list) => list.find(x => x.id === b.ref) || fail('That entry no longer exists.');
@@ -159,7 +160,8 @@ function apply(d, b, me, host, senderId = '', groupId = '', memberId = '') {
 
 function view(d, me, host, subject = '') {
   return d.events.map(e => {
-    const eventHost = host || (!!subject && e.hostSub === subject);
+    const legacyEventHost = !e.hostSub && typeof e.hostName === 'string' && e.hostName.toLowerCase() === me.toLowerCase();
+    const eventHost = host || (!!subject && (e.hostSub === subject || legacyEventHost));
     const { hostSub, ...publicEvent } = e;
     const going = e.rsvp.filter(r => r.s === 'going').map(r => r.n);
     const waitlist = waitlistOf(e);
