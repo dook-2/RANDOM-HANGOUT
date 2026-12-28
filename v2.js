@@ -78,12 +78,28 @@ document.addEventListener('click', async ev => {
     const kind = b.dataset.manage;
     if (kind === 'switch') { history.replaceState(null, '', '/signin'); syncRouteTitle(); auth = null; data = null; try { localStorage.removeItem('rh2'); } catch {} return login(); }
     if (kind === 'drive') return void (location.href = '/api/auth-v2?go=drive&g=' + encodeURIComponent(auth.gid));
-    if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/signin#join=' + encodeURIComponent(data.invite)).then(() => b.textContent = 'Copied');
-    if (kind === 'copycode') return navigator.clipboard.writeText(data.invite || '').then(() => b.textContent = 'Copied');
-    if (kind === 'whatsapp') {
+    const markCopied = () => { b.dataset.copied = 'true'; b.title = 'Copied'; b.setAttribute('aria-label', 'Copied'); };
+    if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/signin#join=' + encodeURIComponent(data.invite)).then(markCopied).catch(() => { $('#msg').textContent = 'Could not copy the invitation link. Copy it manually.'; });
+    if (kind === 'copycode') return navigator.clipboard.writeText(data.invite || '').then(markCopied).catch(() => { $('#msg').textContent = 'Could not copy the invitation code. Copy it manually.'; });
+    if (kind === 'share') {
       const link = location.origin + '/signin#join=' + encodeURIComponent(data.invite || '');
-      const message = 'Join our Random Hangout group: ' + link;
-      window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
+      const title = 'Join our Random Hangout group';
+      const text = 'You are invited to join our Random Hangout group.';
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title, text, url: link });
+        } catch (error) {
+          if (error?.name !== 'AbortError') $('#msg').textContent = 'Could not open the share menu. You can copy the invitation link instead.';
+        }
+      } else {
+        try {
+          await navigator.clipboard.writeText(link);
+          markCopied();
+          $('#msg').textContent = 'Sharing is not supported in this browser. Invitation link copied instead.';
+        } catch {
+          $('#msg').textContent = 'Sharing is not supported in this browser. Copy the invitation link manually.';
+        }
+      }
       return;
     }
     const target = document.querySelector('#member-management-target')?.value || b.dataset.ref || '';
@@ -112,7 +128,7 @@ document.addEventListener('click', async ev => {
 
 const oldMembers = membersPage;
 membersPage = () => {
-  const act = (kind, label) => `<button class="btn light small" data-manage="${kind}">${label}</button>`;
+  const act = (kind, label) => kind === 'remove' ? `<button class="btn danger small icon-action" type="button" data-manage="${kind}" aria-label="Remove selected member" title="Remove selected member"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg></button>` : `<button class="btn light small" data-manage="${kind}">${label}</button>`;
   const targets = (data.members || []).filter(n => n !== data.me);
   const memberManagement = data.host ? `<section class="panel"><h3>Host-only member management</h3><p class="sub">Choose a member before changing their role or group access.</p>${targets.length ? `<div class="field"><label for="member-management-target">Group member</label><select id="member-management-target">${targets.map(n => `<option value="${esc(n)}">${esc(n)}${data.roles?.[n] === 'host' ? ' · Co-host' : ''}</option>`).join('')}</select></div><div class="formactions">${act('cohost_add', 'Make co-host')} ${act('cohost_remove', 'Remove co-host')} ${data.isOwner ? act('transfer', 'Transfer ownership') : ''} ${act('remove', 'Remove member')}</div>` : '<p class="muted">There are no other members to manage yet.</p>'}</section>` : '';
   return oldMembers() + memberManagement;
@@ -120,7 +136,12 @@ membersPage = () => {
 
 const oldGroupSettings = groupSettingsPage;
 groupSettingsPage = () => {
-  const invitePanel = data.host ? `<section class="panel group-settings-card invite-management"><div class="group-settings-card-heading"><span class="group-settings-icon" aria-hidden="true">✉</span><div><h3>Invitations</h3><p class="sub">Share a code or link. Previous invitations continue working until they expire.</p></div></div><div class="invite-code-display"><span>GROUP INVITATION CODE</span><strong>${esc(data.invite || 'Unavailable')}</strong><small>${data.inviteExpires ? 'Expires ' + new Date(data.inviteExpires).toLocaleDateString() : 'Invite expiry applies'}</small></div><div class="formactions"><button class="btn light small" data-manage="copycode">Copy code</button><button class="btn light small" data-manage="copy">Copy invite link</button><button class="btn light small" data-manage="whatsapp">Share on WhatsApp</button><button class="btn light small" data-manage="newlink">Regenerate code</button></div></section><section class="panel group-settings-card group-drive-panel"><div class="group-settings-card-heading"><span class="group-settings-icon" aria-hidden="true">☁</span><div><h3>Google Drive</h3><p class="sub">Chat attachments are stored in this group’s Chat Media folder in the connected Drive.</p></div></div><button class="btn light small" data-manage="drive">${data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive'}</button></section>` : '';
+  const invitePanel = data.host ? `<section class="panel group-settings-card invite-management"><div class="group-settings-card-heading"><span class="group-settings-icon" aria-hidden="true">✉</span><div><h3>Invitations</h3><p class="sub">Share a code or link. Previous invitations continue working until they expire.</p></div></div><div class="invite-code-display"><span>GROUP INVITATION CODE</span><strong>${esc(data.invite || 'Unavailable')}</strong><small>${data.inviteExpires ? 'Expires ' + new Date(data.inviteExpires).toLocaleDateString() : 'Invite expiry applies'}</small></div><div class="formactions invite-icon-actions" aria-label="Invitation actions">
+<button class="btn light small icon-action" type="button" data-manage="copycode" aria-label="Copy invitation code" title="Copy invitation code"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
+<button class="btn light small icon-action" type="button" data-manage="copy" aria-label="Copy invitation link" title="Copy invitation link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
+<button class="btn light small icon-action" type="button" data-manage="share" aria-label="Share invitation" title="Share invitation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+<button class="btn light small icon-action" type="button" data-manage="newlink" aria-label="Regenerate invitation code" title="Regenerate invitation code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.8-2L20 12M4 12l2.7 5a7 7 0 0 0 11.8-2"/></svg></button>
+</div></section><section class="panel group-settings-card group-drive-panel"><div class="group-settings-card-heading"><span class="group-settings-icon" aria-hidden="true">☁</span><div><h3>Google Drive</h3><p class="sub">Chat attachments are stored in this group’s Chat Media folder in the connected Drive.</p></div></div><button class="btn light small" data-manage="drive">${data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive'}</button></section>` : '';
   const page = oldGroupSettings();
   const marker = '<section class="panel"><h3>Group membership</h3>';
   const at = page.indexOf(marker);

@@ -74,3 +74,23 @@ test('group settings has dedicated semantic cards and a mobile-first action layo
   assert.match(polish, /\.invite-management \.formactions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(polish, /\.group-membership-actions\{grid-template-columns:minmax\(0,1fr\)\}/);
 });
+
+const groupSettingsScript = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
+const groupSettingsCss = readFileSync(new URL('../polish.css', import.meta.url), 'utf8');
+
+test('group settings invitation and removal actions use accessible icons', () => {
+  assert.match(groupSettingsScript, /class="formactions invite-icon-actions"/);
+  for (const action of ['copycode', 'copy', 'share', 'newlink']) {
+    assert.ok(groupSettingsScript.includes('data-manage="' + action + '"'));
+  }
+  assert.match(groupSettingsScript, /aria-label="Copy invitation code"/);
+  assert.match(groupSettingsScript, /aria-label="Copy invitation link"/);
+  assert.match(groupSettingsScript, /aria-label="Share invitation"/);
+  assert.match(groupSettingsScript, /navigator\.share\(\{ title, text, url: link \}\)/);
+  assert.doesNotMatch(groupSettingsScript, /wa\.me\//);
+  assert.match(groupSettingsScript, /aria-label="Regenerate invitation code"/);
+  assert.match(groupSettingsScript, /aria-label="Remove selected member"/);
+  assert.match(groupSettingsCss, /\.group-membership-actions\{display:flex;align-items:center;justify-content:flex-end/);
+  assert.match(groupSettingsCss, /\.group-membership-actions\{justify-content:center/);
+  assert.match(groupSettingsCss, /\.invite-icon-actions \.icon-action\{display:inline-grid/);
+});
