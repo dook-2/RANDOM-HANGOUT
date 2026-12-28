@@ -88,6 +88,10 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
 .chat-settings-panel label{display:block;margin-bottom:6px;font-size:12px;font-weight:800;color:var(--ink)}
 .chat-settings-panel input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
 .chat-settings>summary:focus-visible,.chat-settings-panel input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.chat-viewer-download{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-weight:800;text-decoration:none}
+.chat-viewer-download:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.chat-image-viewer [data-chat-viewer-image]{touch-action:pan-y}
+.chat-attachment-unavailable{margin-top:7px;color:var(--muted);font-size:12px;font-style:italic}
 @media(hover:none){.chat-scroll .msg:hover .chat-reaction-bar{opacity:0;visibility:hidden;pointer-events:none}}
 @media(prefers-reduced-motion:reduce){.chat-reaction-bar{transition:none}}
 </style>`);
@@ -215,7 +219,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
       $('#app .layout')?.insertAdjacentHTML('afterend', mobileNav);
     }
     if (side) {
-      side.insertAdjacentHTML('afterbegin', '<button type="button" id="close-menu" class="btn light small" aria-label="Close navigation menu">✕ Close menu</button>');
+      side.insertAdjacentHTML('afterbegin', '<button type="button" id="close-menu" class="btn light small" aria-label="Close navigation menu">'+(window.rhIcon?.('close')||'Close')+' Close menu</button>');
       if (tabs && matchMedia('(max-width:760px)').matches) side.insertAdjacentHTML('afterbegin', '<div class="eyebrow">This event</div>' + [...tabs.children].map(t => t.outerHTML.replace('class="', 'class="nav ')).join(''));
       side.insertAdjacentHTML('beforeend', '<button class="btn light out" data-action="signout">Sign out</button><div class="sidebar-legal" aria-label="Legal information"><a href="/privacy.html">Privacy Policy</a><span aria-hidden="true">·</span><a href="/terms.html">Terms of Service</a></div>');
     }
