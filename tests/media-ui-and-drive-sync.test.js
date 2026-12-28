@@ -75,3 +75,8 @@ test('event deletion result survives the UI request wrapper and gallery supports
  assert.match(html,/data-gallery-retry/);
  assert.match(html,/const host=!!data\.host \|\| !!e\.canManage \|\| !!e\.isEventHost/);
 });
+
+test('event photo loading falls back to the established image endpoint when chunk reads fail', async () => {
+ const html=await read('../index-v2.html');
+ assert.match(html,/catch\(chunkError\)[\s\S]*?if\(kind!=='Photo'\)throw chunkError;[\s\S]*?api\(\{type:'img',ref:id\}\)/);
+});
