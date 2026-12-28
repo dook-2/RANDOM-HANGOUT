@@ -1,1 +1,9 @@
-{"name":"The Random Hangout","short_name":"Hangout","start_url":"/","display":"standalone","background_color":"#2b1b6b","theme_color":"#2b1b6b","icons":[{"src":"/logo.png","sizes":"512x512","type":"image/png"}]}
+{
+ "name":"The Random Hangout",
+ "short_name":"Hangout",
+ "start_url":"/homepage",
+ "display":"standalone",
+ "background_color":"#2b1b6b",
+ "theme_color":"#2b1b6b",
+ "icons":[{"src":"/logo.png","sizes":"512x512","type":"image/png"}]
+}
