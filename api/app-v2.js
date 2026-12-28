@@ -179,7 +179,8 @@ export default async function handler(req, res) {
       await sql`delete from hg2_members where gid = ${gid} and sub = ${me.sub}`;
       return res.json({ done: true, left: true });
     }
-    if (['newlink', 'cohost_add', 'cohost_remove', 'remove', 'transfer'].includes(b.type)) {
+    // A remove with ref targets a member; a remove with id and no ref targets an event below.
+    if (['newlink', 'cohost_add', 'cohost_remove', 'transfer'].includes(b.type) || (b.type === 'remove' && !!b.ref)) {
       try { requireHost(m.role); } catch (err) { return no(403, err.message); }
       if (b.type === 'newlink') {
         const [current] = await sql`select invite, invite_code_hash, expires from hg2_groups where id = ${gid}`;
