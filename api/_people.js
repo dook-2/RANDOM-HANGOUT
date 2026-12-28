@@ -58,10 +58,7 @@ export function people(d, e, b, me, eventHost) {
     case 'item_save': {
       const data = { label: str(b.label) || fail('Enter an item.'), qty: str(b.qty, 40), qtyAuto: false };
       if (b.ref) { const i = find(e.items); own(i.owner); Object.assign(i, data); }
-      else {
-        if (!eventHost) fail('Only hosts or this event’s host can add items.');
-        e.items.push({ id: randomUUID(), ...data, owner: me, claims: [] });
-      }
+      else e.items.push({ id: randomUUID(), ...data, owner: me, claims: [] });
       break;
     }
     case 'item_del': {
