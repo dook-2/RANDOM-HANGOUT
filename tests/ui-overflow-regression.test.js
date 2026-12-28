@@ -79,16 +79,16 @@ const groupSettingsScript = readFileSync(new URL('../v2.js', import.meta.url), '
 const groupSettingsCss = readFileSync(new URL('../polish.css', import.meta.url), 'utf8');
 
 test('event and poll scheduling use the shared calendar and time picker', () => {
-  assert.match(groupSettingsScript, /const dateTimeField=/);
-  assert.match(groupSettingsScript, /data-date-picker-wrap/);
-  assert.match(groupSettingsScript, /data-picker-nav/);
-  assert.match(groupSettingsScript, /data-picker-day/);
-  assert.match(groupSettingsScript, /data-picker-hour/);
-  assert.match(groupSettingsScript, /data-picker-minute/);
-  assert.match(groupSettingsScript, /data-picker-period/);
-  assert.match(groupSettingsScript, /pickerDateString/);
-  assert.match(groupSettingsScript, /name="when"/);
-  assert.match(groupSettingsScript, /name="deadline"/);
+  assert.match(appPage, /const dateTimeField=/);
+  assert.match(appPage, /data-date-picker-wrap/);
+  assert.match(appPage, /data-picker-nav/);
+  assert.match(appPage, /data-picker-day/);
+  assert.match(appPage, /data-picker-hour/);
+  assert.match(appPage, /data-picker-minute/);
+  assert.match(appPage, /data-picker-period/);
+  assert.match(appPage, /pickerDateString/);
+  assert.match(appPage, /name="when"/);
+  assert.match(appPage, /name="deadline"/);
   assert.match(groupSettingsCss, /\.date-time-popover/);
   assert.match(groupSettingsCss, /\.picker-days/);
   assert.match(groupSettingsCss, /@media\(max-width:540px\)\{\.date-time-popover/);
