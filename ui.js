@@ -10,7 +10,7 @@
  .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;height:100dvh;max-height:100dvh;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:flex!important;flex-direction:column!important;border-radius:0}
  .sidebar .nav{display:flex;width:100%}
  body.open .sidebar{transform:none;box-shadow:0 0 0 100vmax #0008}
- .layout{display:block!important} .tabs{display:none!important} .stats{grid-template-columns:repeat(2,1fr)!important}
+ .layout{display:block!important} .tabs{display:flex!important} .stats{grid-template-columns:repeat(2,1fr)!important}
  .line{flex-wrap:wrap;gap:8px} input,select,textarea{max-width:100%;font-size:16px}
  .btn{min-height:40px;max-width:100%;white-space:normal;text-align:center}
  .formactions,.actions,.event-bottom,.head{flex-wrap:wrap}
@@ -215,6 +215,10 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     oldRender();
     if (activeEvent && section === 'media') void loadMediaThumbs();
     const side = $('#app .sidebar'), tabs = $('#app .tabs');
+    if (tabs && matchMedia('(max-width:760px)').matches) {
+      const activeTab = tabs.querySelector('.tab.active');
+      if (activeTab) tabs.scrollTo({ left: Math.max(0, activeTab.offsetLeft - (tabs.clientWidth - activeTab.offsetWidth) / 2), behavior: 'smooth' });
+    }
     $('#app .mobile-bottom-nav')?.remove();
     if (!$('#app .login')) {
       const active = page => !activeEvent && groupPage === page;
