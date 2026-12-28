@@ -219,11 +219,11 @@ test('group settings contain invitations and Drive while membership controls sta
   assert.ok(index.indexOf('data-switch-groups') >= 0 && index.indexOf('data-leave-group') > index.indexOf('data-switch-groups'));
 });
 
-test('invite links use /homepage and spending is rendered only in Budget', () => {
+test('invite links use /signin and spending is rendered only in Budget', () => {
   const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
   const uiSource = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
-  assert.ok(v2.includes("'/homepage#join='"));
-  assert.ok(index.includes("'/homepage#join='"));
+  assert.ok(v2.includes("'/signin#join='"));
+  assert.ok(index.includes("'/signin#join='"));
   assert.doesNotMatch(index, /money\(s\.spent\)|money\(spent\)|Recorded expenses/);
   assert.doesNotMatch(uiSource, /querySelectorAll\('#app \.stat'\).*remove/);
   assert.doesNotMatch(index, /data-action="refresh"/);
