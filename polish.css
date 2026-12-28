@@ -608,3 +608,52 @@ html body #app .task-row-actions .task-edit-actions{width:100%}
   html body #app button,html body #app .btn,html body #app [role="button"]{min-height:44px}
   html body #app .date-time-trigger{min-height:48px}
 }
+
+
+/* Calendar and time controls inherit the active palette in every theme. */
+html body #app .date-time-trigger,
+html body #app .picker-nav,
+html body #app .picker-time select,
+html body #app input[type="date"]{
+  border-color:var(--line);
+  background:var(--surface);
+  color:var(--ink);
+  color-scheme:light dark;
+}
+html body #app .date-time-trigger-icon{
+  background:color-mix(in srgb,var(--purple2) 12%,var(--surface));
+  color:var(--purple2);
+}
+html body #app .date-time-trigger:focus-visible,
+html body #app .picker-nav:focus-visible,
+html body #app .picker-day:focus-visible,
+html body #app .picker-today:focus-visible,
+html body #app .picker-time select:focus-visible{
+  outline-color:var(--purple2);
+}
+html body #app .picker-day:hover,
+html body #app .picker-quick-actions button:hover,
+html body #app .picker-footer>button:hover{
+  background:color-mix(in srgb,var(--purple2) 12%,var(--surface));
+  color:var(--ink);
+}
+html body #app .picker-day.is-selected{
+  background:var(--purple);
+  color:#fff;
+  border-color:var(--purple);
+}
+html body #app .picker-day.is-today{border-color:var(--purple2)}
+html body #app .picker-footer>button,
+html body #app .picker-quick-actions button{color:var(--purple2)}
+html body #app .date-time-popover{
+  background:var(--surface);
+  color:var(--ink);
+  border-color:var(--line);
+}
+html[data-theme="dark"] body #app input[type="date"]::-webkit-calendar-picker-indicator{
+  filter:invert(1) opacity(.8);
+}
+@media(max-width:760px){
+  html body #app .picker-time select,
+  html body #app input[type="date"]{min-height:44px;font-size:16px}
+}
