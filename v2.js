@@ -81,10 +81,25 @@ document.addEventListener('click', async ev => {
     const markCopied = () => { b.dataset.copied = 'true'; b.title = 'Copied'; b.setAttribute('aria-label', 'Copied'); };
     if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/signin#join=' + encodeURIComponent(data.invite)).then(markCopied).catch(() => { $('#msg').textContent = 'Could not copy the invitation link. Copy it manually.'; });
     if (kind === 'copycode') return navigator.clipboard.writeText(data.invite || '').then(markCopied).catch(() => { $('#msg').textContent = 'Could not copy the invitation code. Copy it manually.'; });
-    if (kind === 'whatsapp') {
+    if (kind === 'share') {
       const link = location.origin + '/signin#join=' + encodeURIComponent(data.invite || '');
-      const message = 'Join our Random Hangout group: ' + link;
-      window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
+      const title = 'Join our Random Hangout group';
+      const text = 'You are invited to join our Random Hangout group.';
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title, text, url: link });
+        } catch (error) {
+          if (error?.name !== 'AbortError') $('#msg').textContent = 'Could not open the share menu. You can copy the invitation link instead.';
+        }
+      } else {
+        try {
+          await navigator.clipboard.writeText(link);
+          markCopied();
+          $('#msg').textContent = 'Sharing is not supported in this browser. Invitation link copied instead.';
+        } catch {
+          $('#msg').textContent = 'Sharing is not supported in this browser. Copy the invitation link manually.';
+        }
+      }
       return;
     }
     const target = document.querySelector('#member-management-target')?.value || b.dataset.ref || '';
@@ -124,7 +139,7 @@ groupSettingsPage = () => {
   const invitePanel = data.host ? `<section class="panel group-settings-card invite-management"><div class="group-settings-card-heading"><span class="group-settings-icon" aria-hidden="true">✉</span><div><h3>Invitations</h3><p class="sub">Share a code or link. Previous invitations continue working until they expire.</p></div></div><div class="invite-code-display"><span>GROUP INVITATION CODE</span><strong>${esc(data.invite || 'Unavailable')}</strong><small>${data.inviteExpires ? 'Expires ' + new Date(data.inviteExpires).toLocaleDateString() : 'Invite expiry applies'}</small></div><div class="formactions invite-icon-actions" aria-label="Invitation actions">
 <button class="btn light small icon-action" type="button" data-manage="copycode" aria-label="Copy invitation code" title="Copy invitation code"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
 <button class="btn light small icon-action" type="button" data-manage="copy" aria-label="Copy invitation link" title="Copy invitation link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
-<button class="btn light small icon-action" type="button" data-manage="whatsapp" aria-label="Share invitation on WhatsApp" title="Share invitation on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L4 20l1.1-3.3A8.5 8.5 0 1 1 20 11.5Z"/><path d="M9 8.5c.5 2.5 2 4 4.5 4.5l1-1 2 1c-.4 1.5-1.5 2-2.8 1.8-3.3-.6-5.8-3.1-6.4-6.4C7.1 7.1 7.6 6 9 5.6l1 2Z"/></svg></button>
+<button class="btn light small icon-action" type="button" data-manage="share" aria-label="Share invitation" title="Share invitation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
 <button class="btn light small icon-action" type="button" data-manage="newlink" aria-label="Regenerate invitation code" title="Regenerate invitation code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.8-2L20 12M4 12l2.7 5a7 7 0 0 0 11.8-2"/></svg></button>
 </div></section><section class="panel group-settings-card group-drive-panel"><div class="group-settings-card-heading"><span class="group-settings-icon" aria-hidden="true">☁</span><div><h3>Google Drive</h3><p class="sub">Chat attachments are stored in this group’s Chat Media folder in the connected Drive.</p></div></div><button class="btn light small" data-manage="drive">${data.hasDrive ? 'Reconnect Google Drive' : 'Connect Google Drive'}</button></section>` : '';
   const page = oldGroupSettings();
