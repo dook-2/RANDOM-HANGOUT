@@ -85,6 +85,11 @@ test('group settings invitation and removal actions use accessible icons', () =>
   }
   assert.match(groupSettingsScript, /aria-label="Copy invitation code"/);
   assert.match(groupSettingsScript, /aria-label="Copy invitation link"/);
+  const copyCodeIcon = groupSettingsScript.match(/data-manage="copycode"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)?.[1];
+  const copyLinkIcon = groupSettingsScript.match(/data-manage="copy"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)?.[1];
+  assert.ok(copyCodeIcon && copyLinkIcon && copyCodeIcon !== copyLinkIcon, 'Copy code and Copy link must use visually distinct icons');
+  assert.match(copyCodeIcon, /M9 4 7 20/);
+  assert.match(copyLinkIcon, /M10 13a5 5 0 0 0/);
   assert.match(groupSettingsScript, /aria-label="Share invitation"/);
   assert.match(groupSettingsScript, /navigator\.share\(\{ title, text, url: link \}\)/);
   assert.doesNotMatch(groupSettingsScript, /wa\.me\//);
