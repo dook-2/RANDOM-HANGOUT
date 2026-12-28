@@ -550,3 +550,6 @@ html body .group-settings-card .formactions .icon-action{flex:initial}
 .picker-time select{width:100%;min-height:42px;padding:7px 6px;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);color:var(--ink)}
 .picker-actions{display:flex;justify-content:flex-end;gap:8px}
 @media(max-width:540px){.date-time-popover{position:relative;top:auto;left:auto;width:100%;margin-top:8px;box-shadow:0 8px 24px #26195916}.picker-day{min-height:42px}.picker-day-empty{min-height:42px}.picker-time{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr)}}
+
+.picker-quick-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.picker-quick-actions button{border:0;background:transparent;color:var(--purple2);font-size:13px;font-weight:850;padding:5px 7px}
