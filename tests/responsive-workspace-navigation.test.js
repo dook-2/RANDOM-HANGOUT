@@ -29,3 +29,11 @@ test('switching groups selects the dashboard as the active workspace route', asy
   assert.match(js, /target\.hasAttribute\('data-switch-gid'\)[\s\S]*?groupPage = 'dashboard'/);
   assert.match(js, /history\.replaceState\(routeSnapshot\(\), '', '\/dashboard'\)/);
 });
+
+test('ownership transfer is separated from routine member actions', async () => {
+  const js = await read('v2.js');
+  assert.match(js, /ownership-management-panel/);
+  assert.match(js, /member-management-actions/);
+  const actions = js.match(/member-management-actions\">([^<]*)/);
+  assert.doesNotMatch(js, /member-management-actions[\s\S]{0,500}act\('transfer'/);
+});
