@@ -107,19 +107,33 @@ const MEDIA_CHUNK_BYTES=768*1024;
 const bytesToBase64=bytes=>{let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary)};
 const base64ToBytes=value=>{const binary=atob(value),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes};
 const fetchEventMediaBlob=async(id,kind)=>{
- const chunks=[];let offset=0,total=null,mimeType=kind==='Photo'?'image/jpeg':'application/octet-stream';
- while(total===null||offset<total){
-  const length=total===null?MEDIA_CHUNK_BYTES:Math.min(MEDIA_CHUNK_BYTES,total-offset);
-  const part=await api({type:'event_media_read_chunk',ref:id,kind,offset,length});
-  if(part.offset!==offset||!part.chunk||!Number.isSafeInteger(part.size)||part.size<1)throw new Error('The media download returned an invalid chunk.');
-  if(total===null){total=part.size;mimeType=part.mimeType||mimeType}
-  if(part.size!==total)throw new Error('The media file changed while downloading.');
-  const bytes=base64ToBytes(part.chunk);
-  const expectedLength=Math.min(MEDIA_CHUNK_BYTES,total-offset);
-  if(bytes.length!==expectedLength||part.nextOffset!==offset+bytes.length)throw new Error('The media download is incomplete.');
-  chunks.push(bytes);offset+=bytes.length;
+ try{
+  const chunks=[];let offset=0,total=null,mimeType=kind==='Photo'?'image/jpeg':'application/octet-stream';
+  while(total===null||offset<total){
+   const length=total===null?MEDIA_CHUNK_BYTES:Math.min(MEDIA_CHUNK_BYTES,total-offset);
+   const part=await api({type:'event_media_read_chunk',ref:id,kind,offset,length});
+   if(part.offset!==offset||!part.chunk||!Number.isSafeInteger(part.size)||part.size<1)throw new Error('The media download returned an invalid chunk.');
+   if(total===null){total=part.size;mimeType=part.mimeType||mimeType}
+   if(part.size!==total)throw new Error('The media file changed while downloading.');
+   const bytes=base64ToBytes(part.chunk);
+   const expectedLength=Math.min(MEDIA_CHUNK_BYTES,total-offset);
+   if(bytes.length!==expectedLength||part.nextOffset!==offset+bytes.length)throw new Error('The media download is incomplete.');
+   chunks.push(bytes);offset+=bytes.length;
+  }
+  return new Blob(chunks,{type:mimeType});
+ }catch(chunkError){
+  if(kind!=='Photo')throw chunkError;
+  try{
+   // Backward-compatible fallback for existing Drive and database-backed photos.
+   const legacy=await api({type:'img',ref:id});
+   if(typeof legacy.img!=='string'||!legacy.img.startsWith('data:image/'))throw new Error('The legacy image endpoint returned no image.');
+   const response=await fetch(legacy.img),blob=await response.blob();
+   if(!blob.size)throw new Error('The legacy image response was empty.');
+   return blob;
+  }catch(legacyError){
+   throw new Error('Image loading failed. '+(legacyError.message||chunkError.message));
+  }
  }
- return new Blob(chunks,{type:mimeType});
 };
 window.loadEventPhoto=async id=>URL.createObjectURL(await fetchEventMediaBlob(id,'Photo'));
 window.downloadEventMedia=async(id,name,kind='File')=>{
