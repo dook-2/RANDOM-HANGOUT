@@ -133,11 +133,9 @@ if (sessionStorage.getItem('rh2-join')) {
 }
 const requestBeforeRSVP = request;
 request = async payload => {
-  const loaded = await requestBeforeRSVP(payload);
-  if (payload.type === 'load' && loaded && auth?.gid && data && location.pathname === '/signin') {
-    history.replaceState(null, '', '/dashboard');
-    syncRouteTitle();
-  }
+  await requestBeforeRSVP(payload);
+  // Keep /signin as the explicit group-selection screen. A saved group session
+  // must not bypass the user's ability to create or join another group.
   if (payload.type !== 'load') return;
   const pending = readPendingRSVP();
   if (!pending || !pending.gid || pending.gid !== auth?.gid || !data) return;
@@ -159,7 +157,16 @@ if (location.pathname === '/homepage' || location.pathname === '/index-v2.html' 
   location.replace('/signin' + location.search + location.hash);
 }
 syncRouteTitle();
-if (auth && !inviteWaiting) request({ type: 'load' }); else { auth = null; login(); }
+if (location.pathname === '/signin') {
+  // /signin always presents My groups, Create group and Join group,
+  // including when the user already has an active group session.
+  login();
+} else if (auth && !inviteWaiting) {
+  request({ type: 'load' });
+} else {
+  auth = null;
+  login();
+}
 
 document.addEventListener('input', ev => {
   if (ev.target?.id !== 'rh-invite-before-signin') return;
