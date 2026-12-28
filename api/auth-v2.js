@@ -22,7 +22,7 @@ export default async function handler(req, res) {
       const nonce = randomBytes(16).toString('hex');
       res.setHeader('Set-Cookie', cookie('ho', seal({ nonce, gid: go === 'drive' ? String(g) : '' }), 600));
       return res.redirect(authLink(go === 'drive'
-        ? { scope: 'https://www.googleapis.com/auth/drive.file', access_type: 'offline', prompt: 'consent', state: nonce }
+        ? { scope: 'openid email profile https://www.googleapis.com/auth/drive.file', access_type: 'offline', prompt: 'consent', state: nonce }
         : { scope: 'openid email profile', prompt: 'select_account', state: nonce }));
     }
     const stateCookie = readCookie(req, 'ho');
@@ -41,8 +41,20 @@ export default async function handler(req, res) {
       const [active] = await sql`select 1 from hg2_sessions where sid = ${me?.sid || ''} and sub = ${me?.sub || ''} and revoked_at is null and expires_at > now()`;
       if (!active) throw new Error('Session expired. Sign in again.');
       const [m] = await sql`select 1 from hg2_members where gid = ${saved.gid} and sub = ${me.sub} and role = 'host'`;
-      if (!m || !out.refresh_token) throw new Error('Not allowed');
-      await sql`update hg2_groups set drive = ${seal({ refresh: out.refresh_token, folders: {} })} where id = ${saved.gid}`;
+      if (!m || !out.refresh_token || !out.id_token) throw new Error('Not allowed');
+      const verifyUrl = new URL('https://oauth2.googleapis.com/tokeninfo');
+      verifyUrl.searchParams.set('id_token', out.id_token);
+      const verification = await fetch(verifyUrl);
+      const identity = await verification.json();
+      const issuerOk = identity.iss === 'https://accounts.google.com' || identity.iss === 'accounts.google.com';
+      if (!verification.ok || identity.aud !== process.env.GOOGLE_CLIENT_ID || !issuerOk ||
+          !identity.sub || Number(identity.exp) * 1000 <= Date.now()) {
+        throw new Error('Google Drive account could not be verified.');
+      }
+      await sql`update hg2_groups set drive = ${seal({
+        refresh: out.refresh_token, folders: {}, driveAccountSub: identity.sub,
+        driveAccountEmail: identity.email || null, driveConnectionId: randomUUID()
+      })} where id = ${saved.gid}`;
     } else {
       // Verify the token with Google. Decoding an ID-token payload does not verify its signature.
       if (!out.id_token) throw new Error('Google did not return an ID token.');
