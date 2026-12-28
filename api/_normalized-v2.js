@@ -74,7 +74,7 @@ export async function saveNormalizedRecords(sql, gid, expectedVersion, data) {
       where g.id = i.gid and g.v = i.expected_version
       returning g.id
     ),
-    delete_events as (
+    deleted_events as (
       delete from hg2_events e using updated u, input i
       where e.gid = u.id and not exists (
         select 1 from jsonb_array_elements(coalesce(i.payload->'events', '[]'::jsonb)) item
@@ -124,9 +124,12 @@ export async function saveNormalizedRecords(sql, gid, expectedVersion, data) {
     ),
     delete_payments as (
       delete from hg2_payments p using updated u, input i
-      where p.gid = u.id and not exists (
-        select 1 from jsonb_array_elements(i.payment_rows) item
-        where item->>'eventId' = p.event_id and item->>'paymentId' = p.payment_id
+      where p.gid = u.id and (
+        exists (select 1 from deleted_events removed where removed.event_id = p.event_id)
+        or not exists (
+          select 1 from jsonb_array_elements(i.payment_rows) item
+          where item->>'eventId' = p.event_id and item->>'paymentId' = p.payment_id
+        )
       )
       returning p.payment_id
     ),
@@ -145,7 +148,9 @@ export async function saveNormalizedRecords(sql, gid, expectedVersion, data) {
         created_at = excluded.created_at
       returning payment_id
     )
-    select id from updated
+    select u.id from updated u
+    cross join (select count(*) from deleted_events) event_cleanup
+    cross join (select count(*) from delete_payments) payment_cleanup
   `;
   return saved ? [saved] : [];
 }
