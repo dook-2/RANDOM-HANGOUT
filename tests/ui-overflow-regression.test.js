@@ -100,6 +100,9 @@ test('group settings invitation and removal actions use accessible icons', () =>
   assert.match(groupSettingsScript, /aria-label="Share invitation"/);
   assert.match(groupSettingsScript, /navigator\.share\(\{ title, text, url: link \}\)/);
   assert.doesNotMatch(groupSettingsScript, /wa\.me\//);
+  for (const label of ["Copy code", "Copy link", "Share", "Regenerate"]) {
+    assert.ok(groupSettingsScript.includes('<span class="icon-action-label">' + label + "</span>"), "Missing visible invitation action label: " + label);
+  }
   assert.match(groupSettingsScript, /aria-label="Regenerate invitation code"/);
   assert.match(groupSettingsScript, /aria-label="Remove selected member"/);
   assert.match(groupSettingsCss, /\.group-membership-actions\{display:flex;align-items:center;justify-content:flex-end/);
