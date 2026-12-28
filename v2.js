@@ -62,7 +62,7 @@ document.addEventListener('click', async ev => {
   const b = ev.target.closest('button');
   if (!b) return;
   const stop = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
-  if (b.dataset.group) { stop(); enter(b.dataset.group); }
+  if (b.dataset.group) { stop(); try { sessionStorage.removeItem('rh2-join'); } catch {} enter(b.dataset.group); }
   else if (b.dataset.action === 'signout') { stop(); location.href = '/api/auth-v2?go=logout'; }
   else if (b.dataset.manage) {
     stop();
@@ -138,7 +138,9 @@ request = async payload => {
   section = 'overview';
   render();
 };
-if (auth) request({ type: 'load' }); else login();
+let inviteWaiting = '';
+try { inviteWaiting = sessionStorage.getItem('rh2-join') || ''; } catch {}
+if (auth && !inviteWaiting) request({ type: 'load' }); else { auth = null; login(); }
 
 document.addEventListener('input', ev => {
   if (ev.target?.id !== 'rh-invite-before-signin') return;
