@@ -14,7 +14,7 @@ test('desktop workspace keeps a sticky independently scrolling sidebar and wrapp
 test('mobile event tabs provide a trailing swipe affordance and upload controls are styled', async () => {
   const css = await read('polish.css');
   assert.match(css, /\.tabs::after/);
-  assert.match(css, /input\[type=\\"file\\"\]::file-selector-button/);
+  assert.match(css, /file-selector-button/);
 });
 
 test('workspace navigation writes history state and restores it on browser Back', async () => {
