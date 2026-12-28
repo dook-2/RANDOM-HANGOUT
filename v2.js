@@ -31,7 +31,7 @@ login = async () => {
   const box = html => $('#app').innerHTML = `<div class="login">${html}</div>`;
   let code = '';
   try { code = sessionStorage.getItem('rh2-join') || ''; } catch {}
-  if (me.status === 401) return void ($('#app').innerHTML = `<div class="login welcome-login" style="max-width:820px"><div class="welcome-hero"><span class="welcome-kicker">🎲 YOUR GROUP, YOUR KIND OF FUN</span><h2>Plan hangouts without the group-chat chaos</h2><p>Bring everyone together to plan, contribute and make memories.</p></div><div class="field invite-prefill-field"><label for="rh-invite-before-signin">Invitation code <span class="muted">(optional)</span></label><input id="rh-invite-before-signin" type="text" maxlength="64" autocomplete="off" placeholder="bowling-chess-darts-47" value="${esc(code)}"><small>Got a code? Enter it here, or open your invitation link and we’ll fill it in.</small></div><p><a class="btn primary google-signin" href="/api/auth-v2?go=login" data-google-login>Continue with Google</a></p><div class="welcome-features"><div class="panel"><h3>🗓️ Plan</h3><p>RSVPs, tasks and who brings what.</p></div><div class="panel"><h3>💸 Split</h3><p>Contributions, receipts and expenses.</p></div><div class="panel"><h3>🎉 Play</h3><p>Record winners and climb the leaderboard.</p></div></div><p class="muted">Create a group or join friends after signing in.</p><p><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div>`);
+  if (me.status === 401) return void ($('#app').innerHTML = `<div class="login welcome-login" style="max-width:820px"><div class="welcome-hero"><span class="welcome-kicker">🎲 YOUR GROUP, YOUR KIND OF FUN</span><h2>Plan hangouts without the group-chat chaos</h2><p>Bring everyone together to plan, contribute and make memories.</p></div><p><a class="btn primary google-signin" href="/api/auth-v2?go=login" data-google-login>Continue with Google</a></p><div class="welcome-features"><div class="panel"><h3>🗓️ Plan</h3><p>RSVPs, tasks and who brings what.</p></div><div class="panel"><h3>💸 Split</h3><p>Contributions, receipts and expenses.</p></div><div class="panel"><h3>🎉 Play</h3><p>Record winners and climb the leaderboard.</p></div></div><p class="muted">Create a group or join friends after signing in.</p><p><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p></div>`);
   const pendingRSVP = readPendingRSVP();
   if (code && pendingRSVP && me.status === 200) {
     const resolved = await post({ type: 'invite_check', label: code });
@@ -167,13 +167,3 @@ if (location.pathname === '/signin') {
   auth = null;
   login();
 }
-
-document.addEventListener('input', ev => {
-  if (ev.target?.id !== 'rh-invite-before-signin') return;
-  try { sessionStorage.setItem('rh2-join', ev.target.value.trim()); } catch {}
-});
-document.addEventListener('click', ev => {
-  if (!ev.target.closest('[data-google-login]')) return;
-  const field = document.querySelector('#rh-invite-before-signin');
-  if (field?.value.trim()) try { sessionStorage.setItem('rh2-join', field.value.trim()); } catch {}
-});
