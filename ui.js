@@ -209,16 +209,33 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   const oldProfile = profilePage;
   window.profilePage = () => oldProfile() + `<section class="panel"><h3>Account</h3><p class="muted">Account deletion is managed separately from group membership.</p><button class="btn danger" data-manage="delete_account">Delete my account</button></section>`;
 
+  let lastAutoScrolledTab = null;
+  const revealActiveEventTab = tabs => {
+    if (!tabs || !matchMedia('(max-width:760px)').matches) return;
+    const activeTab = tabs.querySelector('.tab.active');
+    if (!activeTab) { lastAutoScrolledTab = null; return; }
+    const tabKey = activeTab.dataset.section || activeTab.dataset.tab || activeTab.textContent.trim();
+    // Do not animate on unrelated renders (chat updates, form edits, etc.).
+    if (tabKey === lastAutoScrolledTab) return;
+    lastAutoScrolledTab = tabKey;
+    const strip = tabs.getBoundingClientRect(), item = activeTab.getBoundingClientRect();
+    const leftInset = strip.left + tabs.clientLeft;
+    const rightInset = leftInset + tabs.clientWidth;
+    const safeGap = 12;
+    let delta = 0;
+    if (item.left < leftInset + safeGap) delta = item.left - leftInset - safeGap;
+    else if (item.right > rightInset - safeGap) delta = item.right - rightInset + safeGap;
+    // Keep the user's current scroll position when the active tab is already visible.
+    if (delta) tabs.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
   const oldRender = render;
   render = () => {
     open = !!$('#app [aria-label=Filter]')?.parentElement.open;
     oldRender();
     if (activeEvent && section === 'media') void loadMediaThumbs();
     const side = $('#app .sidebar'), tabs = $('#app .tabs');
-    if (tabs && matchMedia('(max-width:760px)').matches) {
-      const activeTab = tabs.querySelector('.tab.active');
-      if (activeTab) tabs.scrollTo({ left: Math.max(0, activeTab.offsetLeft - (tabs.clientWidth - activeTab.offsetWidth) / 2), behavior: 'smooth' });
-    }
+    revealActiveEventTab(tabs);
     $('#app .mobile-bottom-nav')?.remove();
     if (!$('#app .login')) {
       const active = page => !activeEvent && groupPage === page;
