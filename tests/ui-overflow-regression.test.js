@@ -80,12 +80,14 @@ const groupSettingsCss = readFileSync(new URL('../polish.css', import.meta.url),
 
 test('group settings invitation and removal actions use accessible icons', () => {
   assert.match(groupSettingsScript, /class="formactions invite-icon-actions"/);
-  for (const action of ['copycode', 'copy', 'whatsapp', 'newlink']) {
+  for (const action of ['copycode', 'copy', 'share', 'newlink']) {
     assert.ok(groupSettingsScript.includes('data-manage="' + action + '"'));
   }
   assert.match(groupSettingsScript, /aria-label="Copy invitation code"/);
   assert.match(groupSettingsScript, /aria-label="Copy invitation link"/);
-  assert.match(groupSettingsScript, /aria-label="Share invitation on WhatsApp"/);
+  assert.match(groupSettingsScript, /aria-label="Share invitation"/);
+  assert.match(groupSettingsScript, /navigator\.share\(\{ title, text, url: link \}\)/);
+  assert.doesNotMatch(groupSettingsScript, /wa\.me\//);
   assert.match(groupSettingsScript, /aria-label="Regenerate invitation code"/);
   assert.match(groupSettingsScript, /aria-label="Remove selected member"/);
   assert.match(groupSettingsCss, /\.group-membership-actions\{display:flex;align-items:center;justify-content:flex-end/);
