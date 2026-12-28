@@ -133,7 +133,7 @@ if (sessionStorage.getItem('rh2-join')) {
 }
 const requestBeforeRSVP = request;
 request = async payload => {
-  const loaded = await requestBeforeRSVP(payload);
+  await requestBeforeRSVP(payload);
   // Keep /signin as the explicit group-selection screen. A saved group session
   // must not bypass the user's ability to create or join another group.
   if (payload.type !== 'load') return;
