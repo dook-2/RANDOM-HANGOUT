@@ -90,7 +90,7 @@ test('group settings invitation and removal actions use accessible icons', () =>
   assert.ok(copyCodeIcon && copyLinkIcon && copyCodeIcon !== copyLinkIcon, 'Copy code and Copy link must use visually distinct icons');
   assert.match(copyCodeIcon, /M9 4 7 20/);
   assert.match(copyLinkIcon, /M10 13a5 5 0 0 0/);
-  const shareIcon = groupSettingsScript.match(/data-manage="share"[\\s\\S]*?(<svg[\\s\\S]*?<\\/svg>)/)?.[1];
+  const shareIcon = groupSettingsScript.match(/data-manage="share"[\s\S]*?(<svg[\s\S]*?<\/svg>)/)?.[1];
   assert.ok(shareIcon, "Share invitation must have an icon");
   assert.match(shareIcon, /<circle cx="18" cy="5" r="3"\/>/);
   assert.match(shareIcon, /<circle cx="6" cy="12" r="3"\/>/);
@@ -107,5 +107,5 @@ test('group settings invitation and removal actions use accessible icons', () =>
   assert.match(groupSettingsScript, /aria-label="Remove selected member"/);
   assert.match(groupSettingsCss, /\.group-membership-actions\{display:flex;align-items:center;justify-content:flex-end/);
   assert.match(groupSettingsCss, /\.group-membership-actions\{justify-content:center/);
-  assert.match(groupSettingsCss, /\.invite-icon-actions \.icon-action\{display:inline-grid/);
+  assert.match(groupSettingsCss, /\.invite-icon-actions \.icon-action\{display:flex;flex-direction:column/);
 });
