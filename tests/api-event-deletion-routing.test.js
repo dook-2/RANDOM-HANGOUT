@@ -6,7 +6,7 @@ import { isMemberRemovalRequest } from '../api/_app-routing-v2.js';
 
 test('API routes remove with ref to member removal, but remove with id and no ref to event deletion', async () => {
   assert.equal(isMemberRemovalRequest({ type: 'remove', ref: 'Noah' }), true);
-  assert.equal(isMemberRemovalRequest({ type: 'remove', id: eventId }), false);
+  assert.equal(isMemberRemovalRequest({ type: 'remove', id: 'event-1' }), false);
 
   const handler = await readFile(new URL('../api/app-v2.js', import.meta.url), 'utf8');
   assert.match(handler, /isMemberRemovalRequest\(b\)/);
