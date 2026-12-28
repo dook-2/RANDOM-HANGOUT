@@ -618,7 +618,7 @@ html body #app input[type="date"]{
   border-color:var(--line);
   background:var(--surface);
   color:var(--ink);
-  color-scheme:light dark;
+  color-scheme:light;
 }
 html body #app .date-time-trigger-icon{
   background:color-mix(in srgb,var(--purple2) 12%,var(--surface));
@@ -650,6 +650,7 @@ html body #app .date-time-popover{
   color:var(--ink);
   border-color:var(--line);
 }
+html[data-theme="dark"] body #app :is(.date-time-trigger,.picker-nav,.picker-time select,input[type="date"]){color-scheme:dark}
 html[data-theme="dark"] body #app input[type="date"]::-webkit-calendar-picker-indicator{
   filter:invert(1) opacity(.8);
 }
