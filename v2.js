@@ -154,8 +154,10 @@ request = async payload => {
 let inviteWaiting = '';
 try { inviteWaiting = sessionStorage.getItem('rh2-join') || ''; } catch {}
 if (location.pathname === '/homepage' || location.pathname === '/index-v2.html' || (location.pathname === '/dashboard' && !auth?.gid)) {
-  const destination = auth?.gid && !inviteWaiting ? '/dashboard' : '/signin';
-  history.replaceState(null, '', destination + location.search + location.hash);
+  // /homepage was the former sign-in URL; its canonical replacement is /signin.
+  // The public landing page remains / and group workspaces remain /dashboard.
+  const destination = location.pathname === '/dashboard' ? '/signin' : '/signin';
+  location.replace(destination + location.search + location.hash);
 }
 syncRouteTitle();
 if (auth && !inviteWaiting) request({ type: 'load' }); else { auth = null; login(); }
