@@ -103,6 +103,35 @@ export async function drive(config) {
   const folder = async (key, name, parent) => config.folders[key] ||= (await (await call(access, 'https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: parent ? [parent] : undefined }) })).json()).id;
   return {
+    async getMediaStatus(id) {
+      if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('Invalid Google Drive media ID.');
+      const response = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?fields=id,trashed`, { headers: { Authorization: `Bearer ${access}` } });
+      if (response.status === 404) return { found: false, trashed: false };
+      if (!response.ok) throw new Error('Google Drive request failed. A host may need to reconnect Drive.');
+      const file = await response.json();
+      if (!file?.id) throw new Error('Google Drive returned an incomplete media status.');
+      return { found: true, trashed: file.trashed === true };
+    },
+    async listFolderFiles(folderId) {
+      if (!folderId || !/^[A-Za-z0-9_-]+$/.test(folderId)) throw new Error('Invalid Google Drive folder reference.');
+      const files = new Map(); let pageToken = ''; const seen = new Set();
+      do {
+        const address = new URL('https://www.googleapis.com/drive/v3/files');
+        address.searchParams.set('q', `'${folderId}' in parents`);
+        address.searchParams.set('pageSize', '1000');
+        address.searchParams.set('fields', 'nextPageToken,files(id,trashed)');
+        address.searchParams.set('supportsAllDrives', 'true');
+        address.searchParams.set('includeItemsFromAllDrives', 'true');
+        if (pageToken) address.searchParams.set('pageToken', pageToken);
+        const response = await call(access, address.toString()), page = await response.json();
+        if (!Array.isArray(page.files)) throw new Error('Google Drive returned an incomplete media listing.');
+        for (const file of page.files) if (file?.id) files.set(file.id, file.trashed === true);
+        pageToken = page.nextPageToken || '';
+        if (pageToken && seen.has(pageToken)) throw new Error('Google Drive returned a repeated media page.');
+        if (pageToken) seen.add(pageToken);
+      } while (pageToken);
+      return files;
+    },
     async startChatUpload(groupName, fileName, mime, size, appOrigin) {
       const root = await folder('root', `The Random Hangout - ${groupName}`);
       const target = await folder('chatMedia', 'Chat Media', root);

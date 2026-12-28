@@ -111,7 +111,7 @@ function chatPage() {
   const chatImageGroups = new Map();
   for (let i = 0; i < messages.length;) {
     const first = messages[i];
-    if (!first.attachment?.id || first.deleted) { i++; continue; }
+    if (!first.attachment?.id || first.attachment?.unavailable || first.deleted) { i++; continue; }
     const group = [first]; let j = i + 1;
     while (j < messages.length) {
       const previous = group[group.length - 1], next = messages[j], gap = chatTime(next) - chatTime(previous);
@@ -161,7 +161,7 @@ function chatPage() {
         ${sender}
         ${quote(p)}
         <div class="msg-text">${p.deleted ? '<em class="deleted-message">This message was deleted</em>' : esc(p.text) + (p.edited ? ' <small class="edited-label">edited</small>' : '')}${!p.attachment?.id && stamp ? ` <small class="msg-timestamp" aria-label="Sent at ${esc(stamp)}">${stamp}</small>` : ''}</div>
-        ${!p.deleted ? attachment : ''}${!p.deleted ? attachmentStamp : ''}
+        ${!p.deleted && !p.attachment?.unavailable ? attachment : ''}${p.attachment?.unavailable ? '<div class="chat-attachment-unavailable" role="status">Image no longer available in Google Drive</div>' : !p.deleted ? attachmentStamp : ''}
         ${reactionBar ? `<div class="chat-reaction-bar" aria-label="Add a reaction">${reactionBar}</div>` : ''}
         <div class="msg-actions"><span class="swipe-reply-label" aria-hidden="true">↪ Reply</span></div>
         ${editForm}
@@ -204,10 +204,20 @@ function chatPage() {
     </div>
   </section>`;
 }
+let mediaSyncPromise=null;
+window.syncDriveMedia=async()=>{
+ const active=!!data&&!!auth&&((activeEvent&&section==='media')||(!activeEvent&&['gallery','chat','chat-info'].includes(groupPage)));
+ if(!active||mediaSyncPromise)return mediaSyncPromise;
+ mediaSyncPromise=(async()=>{const result=await api({type:'media_sync'}),eventIds=result.removedEventIds||[],chatIds=result.removedChatIds||[];if(!eventIds.length&&!chatIds.length)return result;
+ const es=new Set(eventIds),cs=new Set(chatIds);for(const event of data.events||[])event.photos=(event.photos||[]).filter(photo=>!es.has(photo.id));
+ for(const message of data.chat||[])if(message.attachment?.id&&cs.has(message.attachment.id))message.attachment.unavailable=true;
+ window.clearMediaImageCaches?.([...eventIds,...chatIds]);render();return result
+})().catch(error=>{console.warn('Drive media availability check was not completed:',error);return{skipped:true,error:error.message}}).finally(()=>{mediaSyncPromise=null});return mediaSyncPromise
+};
 let chatInfoTab = 'overview';
 function chatInfoPage() {
   const members = data.members || [], messages = data.chat || [];
-  const media = messages.filter(message => !message.deleted && message.attachment?.id);
+  const media = messages.filter(message => !message.deleted && message.attachment?.id && !message.attachment?.unavailable);
   const mediaIds = media.map(item => item.attachment.id);
   const tab = (key, label, count = '') => `<button type="button" class="chat-info-tab ${chatInfoTab === key ? 'active' : ''}" data-chat-info-tab="${key}" aria-pressed="${chatInfoTab === key}">${label}${count ? ` <span>${count}</span>` : ''}</button>`;
   const memberRows = members.map(name => {
@@ -278,7 +288,7 @@ document.addEventListener('contextmenu', ev => {
 });
 document.addEventListener('click', ev => {
   const infoTab = ev.target.closest('[data-chat-info-tab]');
-  if (infoTab) { chatInfoTab = infoTab.dataset.chatInfoTab || 'overview'; render(); return; }
+  if (infoTab) { chatInfoTab = infoTab.dataset.chatInfoTab || 'overview'; render(); if(chatInfoTab==='media')window.syncDriveMedia?.(); return; }
   const edit = ev.target.closest('[data-chat-edit]');
   if (edit) { const message = edit.closest('.msg'), details = message?.querySelector('.pen'); if (details) { details.open = true; details.querySelector('input[name="text"]')?.focus(); } return; }
   const remove = ev.target.closest('[data-chat-delete]');
@@ -293,6 +303,24 @@ document.addEventListener('click', ev => {
 const CHAT_IMAGE_CACHE_MAX_ENTRIES = 6, CHAT_IMAGE_CACHE_MAX_BYTES = 18 * 1024 * 1024;
 const chatImageCache = new Map(), chatImageLoads = new Map();
 let chatImageCacheBytes = 0;
+window.clearMediaImageCaches = ids => {
+  const removed = new Set(ids || []);
+  for (const id of removed) {
+    const cached = chatImageCache.get(id);
+    if (cached) { chatImageCache.delete(id); chatImageCacheBytes -= cached.bytes; }
+    chatImageLoads.delete(id);
+  }
+  window.clearEventMediaCache?.([...removed]);
+  window.clearGroupGalleryCache?.([...removed]);
+  for (const item of chatViewerItems) if (removed.has(item.id) && item.source === 'event' && item.src?.startsWith('blob:')) { URL.revokeObjectURL(item.src); item.src = ''; }
+  if (chatViewerItems.some(item => removed.has(item.id))) {
+    const viewer = document.getElementById('chat-image-viewer');
+    viewer?.querySelector('[data-chat-viewer-image]')?.removeAttribute('src');
+    const caption = viewer?.querySelector('[data-chat-viewer-caption]');
+    if (caption) caption.textContent = 'Image no longer available in Google Drive.';
+    viewer?.querySelector('[data-chat-viewer-download]')?.removeAttribute('href');
+  }
+};
 function cacheChatImage(id, src) {
   const bytes = Math.ceil(src.length * 0.75);
   if (bytes > CHAT_IMAGE_CACHE_MAX_BYTES) return src;
@@ -397,11 +425,13 @@ async function uploadChatFile(uploadToken, file, mime, onProgress) {
 }
 
 async function loadChatImageData(id) {
+  const item = data.chat?.find(message => message.attachment?.id === id)?.attachment;
+  if (!item || item.unavailable) throw new Error('Image attachment is no longer available.');
   if (chatImageCache.has(id)) { const cached = chatImageCache.get(id); chatImageCache.delete(id); chatImageCache.set(id, cached); return cached.src; }
   if (chatImageLoads.has(id)) return chatImageLoads.get(id);
   const task = (async () => {
-    const item = data.chat?.find(message => message.attachment?.id === id)?.attachment;
-    if (!item) throw new Error('Image attachment is no longer available.');
+    const current = data.chat?.find(message => message.attachment?.id === id)?.attachment;
+    if (!current || current.unavailable) throw new Error('Image attachment is no longer available.');
     let imageData = '';
     if (item.drive) {
       const chunks = [], size = Number(item.size), chunkSize = 3 * 1024 * 1024;
@@ -423,6 +453,8 @@ async function loadChatImageData(id) {
       imageData = result.img || '';
       if (!imageData) throw new Error(result.error || 'Image unavailable.');
     }
+    const latest = data.chat?.find(message => message.attachment?.id === id)?.attachment;
+    if (!latest || latest.unavailable) throw new Error('Image attachment is no longer available.');
     return cacheChatImage(id, imageData);
   })();
   chatImageLoads.set(id, task);
@@ -445,49 +477,36 @@ function hydrateChatThumbnails() {
     }).finally(() => { delete img.dataset.loading; });
   });
 }
-let chatViewerIds = [], chatViewerIndex = 0;
-async function updateChatImageViewer() {
-  const viewer = document.getElementById('chat-image-viewer');
-  if (!viewer || !chatViewerIds.length) return;
-  const id = chatViewerIds[chatViewerIndex], image = viewer.querySelector('[data-chat-viewer-image]');
-  const counter = viewer.querySelector('[data-chat-viewer-count]'), caption = viewer.querySelector('[data-chat-viewer-caption]');
-  if (counter) counter.textContent = (chatViewerIndex + 1) + ' / ' + chatViewerIds.length;
-  if (image) { image.removeAttribute('src'); image.alt = 'Loading shared image'; }
-  if (caption) caption.textContent = '';
-  try { const src = await loadChatImageData(id); if (!viewer.isConnected || chatViewerIds[chatViewerIndex] !== id) return; image.src = src; image.alt = 'Shared group image'; }
-  catch (error) { if (caption) caption.textContent = error.message || 'Image unavailable.'; }
+let chatViewerItems=[],chatViewerIndex=0,chatViewerSwipe=null;
+async function updateChatImageViewer(){
+ const viewer=document.getElementById('chat-image-viewer');if(!viewer||!chatViewerItems.length)return;
+ const item=chatViewerItems[chatViewerIndex],image=viewer.querySelector('[data-chat-viewer-image]'),counter=viewer.querySelector('[data-chat-viewer-count]'),caption=viewer.querySelector('[data-chat-viewer-caption]'),download=viewer.querySelector('[data-chat-viewer-download]');
+ if(counter)counter.textContent=(chatViewerIndex+1)+' / '+chatViewerItems.length;
+ if(image){image.removeAttribute('src');image.alt='Loading shared image'}if(caption)caption.textContent='';
+ if(download){download.removeAttribute('href');download.download=item.name||'shared-image'}
+ try{const src=item.src||(item.source==='event'?await window.loadEventPhoto(item.id):await loadChatImageData(item.id));if(item.source==='event')item.src=src;if(!viewer.isConnected||chatViewerItems[chatViewerIndex]!==item)return;image.src=src;image.alt=item.name||'Shared image';if(download){download.href=src;download.download=item.name||(item.source==='event'?'event-photo.jpg':'chat-image')}}
+ catch(error){if(caption)caption.textContent=error.message||'Image unavailable.'}
 }
 function openChatImageViewer(ids, index = 0) {
-  chatViewerIds = ids.filter(Boolean); chatViewerIndex = Math.max(0, Math.min(index, chatViewerIds.length - 1));
-  if (!chatViewerIds.length) return;
-  if (!document.getElementById('chat-image-viewer')) document.body.insertAdjacentHTML('beforeend', `<div id="chat-image-viewer" class="chat-image-viewer" role="dialog" aria-modal="true" aria-label="Shared image viewer"><button type="button" class="chat-viewer-close" data-chat-viewer-close aria-label="Close image viewer">×</button><button type="button" class="chat-viewer-nav previous" data-chat-viewer-prev aria-label="Previous image">‹</button><figure><img data-chat-viewer-image alt="Shared group image"><figcaption><span data-chat-viewer-count></span><span data-chat-viewer-caption role="status"></span></figcaption></figure><button type="button" class="chat-viewer-nav next" data-chat-viewer-next aria-label="Next image">›</button></div>`);
-  document.getElementById('chat-image-viewer').hidden = false;
-  document.body.classList.add('chat-viewer-open'); updateChatImageViewer();
-  document.querySelector('[data-chat-viewer-close]')?.focus();
+ chatViewerItems = ids.filter(Boolean).map(id => typeof id === 'object' ? id : ({ id, source: 'chat' }));chatViewerIndex=Math.max(0,Math.min(index,chatViewerItems.length-1));if(!chatViewerItems.length)return;
+ if(!document.getElementById('chat-image-viewer'))document.body.insertAdjacentHTML('beforeend',`<div id="chat-image-viewer" class="chat-image-viewer" role="dialog" aria-modal="true" aria-label="Shared image viewer"><button type="button" class="chat-viewer-close" data-chat-viewer-close aria-label="Close image viewer">×</button><button type="button" class="chat-viewer-nav previous" data-chat-viewer-prev aria-label="Previous image">‹</button><figure><img data-chat-viewer-image alt="Shared image"><figcaption><span data-chat-viewer-count></span><span data-chat-viewer-caption role="status"></span></figcaption><a class="chat-viewer-download" data-chat-viewer-download download>Download</a></figure><button type="button" class="chat-viewer-nav next" data-chat-viewer-next aria-label="Next image">›</button></div>`);
+ document.getElementById('chat-image-viewer').hidden=false;document.body.classList.add('chat-viewer-open');updateChatImageViewer();document.querySelector('[data-chat-viewer-close]')?.focus();
 }
-function closeChatImageViewer() {
-  const viewer = document.getElementById('chat-image-viewer'); if (viewer) viewer.hidden = true;
-  document.body.classList.remove('chat-viewer-open'); chatViewerIds = []; chatViewerIndex = 0;
-}
-document.addEventListener('keydown', ev => {
-  const viewer = document.getElementById('chat-image-viewer'); if (!viewer || viewer.hidden) return;
-  if (ev.key === 'Escape') closeChatImageViewer();
-  if (ev.key === 'ArrowLeft' && chatViewerIndex > 0) { chatViewerIndex--; updateChatImageViewer(); }
-  if (ev.key === 'ArrowRight' && chatViewerIndex < chatViewerIds.length - 1) { chatViewerIndex++; updateChatImageViewer(); }
+function closeChatImageViewer(){const viewer=document.getElementById('chat-image-viewer');if(viewer)viewer.hidden=true;for(const item of chatViewerItems)if(item.source==='event'&&item.src?.startsWith('blob:'))URL.revokeObjectURL(item.src);document.body.classList.remove('chat-viewer-open');chatViewerItems=[];chatViewerIndex=0;chatViewerSwipe=null}
+document.addEventListener('keydown',ev=>{const viewer=document.getElementById('chat-image-viewer');if(!viewer||viewer.hidden)return;if(ev.key==='Escape')closeChatImageViewer();if(ev.key==='ArrowLeft'&&chatViewerIndex>0){chatViewerIndex--;updateChatImageViewer()}if(ev.key==='ArrowRight'&&chatViewerIndex<chatViewerItems.length-1){chatViewerIndex++;updateChatImageViewer()}});
+document.addEventListener('pointerdown',ev=>{if(ev.target.closest('#chat-image-viewer [data-chat-viewer-image]'))chatViewerSwipe={x:ev.clientX,y:ev.clientY,pointerId:ev.pointerId}});
+document.addEventListener('pointercancel',()=>{chatViewerSwipe=null});
+document.addEventListener('pointerup',ev=>{if(!chatViewerSwipe||ev.pointerId!==chatViewerSwipe.pointerId)return;const dx=ev.clientX-chatViewerSwipe.x,dy=ev.clientY-chatViewerSwipe.y;chatViewerSwipe=null;if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.2)return;if(dx<0&&chatViewerIndex<chatViewerItems.length-1)chatViewerIndex++;else if(dx>0&&chatViewerIndex>0)chatViewerIndex--;else return;updateChatImageViewer()});
+document.addEventListener('click',ev=>{
+ if (ev.target.closest('.chat-thumb-fallback')) return;
+ if(ev.target.closest('[data-chat-viewer-close]')||ev.target.id==='chat-image-viewer'){closeChatImageViewer();return}
+ if(ev.target.closest('[data-chat-viewer-prev]')){if(chatViewerIndex>0){chatViewerIndex--;updateChatImageViewer()}return}
+ if(ev.target.closest('[data-chat-viewer-next]')){if(chatViewerIndex<chatViewerItems.length-1){chatViewerIndex++;updateChatImageViewer()}return}
+ const eventPhoto=ev.target.closest('[data-event-photo]');
+ if(eventPhoto){ev.preventDefault();let ids=[eventPhoto.dataset.eventPhoto];try{ids=JSON.parse(eventPhoto.dataset.eventGallery||'[]')}catch{}const selected=ids.indexOf(eventPhoto.dataset.eventPhoto);openChatImageViewer(ids.map(id => ({ id, source: 'event' })), Math.max(0, selected));return}
+ const attachment=ev.target.closest('[data-chat-attachment]');if(!attachment)return;
+ let ids=[attachment.dataset.chatAttachment];try{ids=JSON.parse(attachment.dataset.chatGallery||'[]')}catch{}const selected=ids.indexOf(attachment.dataset.chatAttachment);openChatImageViewer(ids.length?ids:[attachment.dataset.chatAttachment],Math.max(0,selected));
 });
-document.addEventListener('click', ev => {
-  if (ev.target.closest('.chat-thumb-fallback')) return;
-  if (ev.target.closest('[data-chat-viewer-close]') || ev.target.id === 'chat-image-viewer') { closeChatImageViewer(); return; }
-  if (ev.target.closest('[data-chat-viewer-prev]')) { if (chatViewerIndex > 0) { chatViewerIndex--; updateChatImageViewer(); } return; }
-  if (ev.target.closest('[data-chat-viewer-next]')) { if (chatViewerIndex < chatViewerIds.length - 1) { chatViewerIndex++; updateChatImageViewer(); } return; }
-  const attachment = ev.target.closest('[data-chat-attachment]');
-  if (!attachment) return;
-  let ids = [attachment.dataset.chatAttachment];
-  try { ids = JSON.parse(attachment.dataset.chatGallery || '[]'); } catch {}
-  const selected = ids.indexOf(attachment.dataset.chatAttachment);
-  openChatImageViewer(ids.length ? ids : [attachment.dataset.chatAttachment], Math.max(0, selected));
-});
-
 document.addEventListener('click', async ev => {
   const react = ev.target.closest('[data-chat-react]');
   if (react) { request({ type: 'chat_react', ref: react.dataset.chatReact, emoji: react.dataset.emoji }); return; }

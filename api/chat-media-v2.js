@@ -4,6 +4,7 @@ import { session, drive, seal, unseal, uploadChatChunk, uploadEventChunk } from 
 import { apply, chatOf } from './_core-v2.js';
 import { loadNormalizedRecords, saveNormalizedRecords } from './_normalized-v2.js';
 import { isAllowedAppOrigin } from './_origin-v2.js';
+import { reconcileDriveMedia } from './_media-sync-v2.js';
 
 const str = (value, max = 80) => String(value ?? '').trim().slice(0, max);
 const IMAGE_MIME = /^image\/(jpeg|png|gif|webp|avif|bmp|tiff|heic|heif)$/i;
@@ -47,6 +48,21 @@ export default async function handler(req, res) {
       }
     }
     const useDrive = async () => store ||= await drive(config);
+
+    if (b.type === 'media_sync') {
+      if (!config) return res.json({ skipped: true, removedEventIds: [], removedChatIds: [] });
+      const previousConnection = config.syncConnectionId;
+      if (!config.syncConnectionId) config.syncConnectionId = randomUUID();
+      const result = await reconcileDriveMedia(d, await useDrive(), config, config.syncConnectionId);
+      if (result.changed) {
+        const saved = await saveNormalizedRecords(sql, gid, group.v, d);
+        if (!saved.length) return no(409, 'The group changed while media availability was being checked. Refresh and retry.');
+      }
+      if (!previousConnection || previousConnection !== config.syncConnectionId || store) {
+        await sql`update hg2_groups set drive = ${seal(config)} where id = ${gid}`;
+      }
+      return res.json(result);
+    }
 
     if (b.type === 'event_media_read_chunk') {
       const ref = str(b.ref, 200), kind = b.kind === 'File' ? 'File' : 'Photo';

@@ -6,7 +6,7 @@
 .review{border:1px solid var(--line);border-left:4px solid var(--purple2);border-radius:14px;padding:16px;margin-bottom:12px}
 .sidebar #close-menu{display:none}
 @media(max-width:760px){
- #menu{display:block!important;margin-left:auto;font-size:22px;background:none;border:0;color:#fff}
+ #menu{display:grid!important;place-items:center;margin-left:auto;background:none;border:0;color:#fff}
  .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;max-width:82vw;height:100dvh;max-height:100dvh;overflow-y:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;background:var(--surface,#fff);display:flex!important;flex-direction:column!important;border-radius:0}
  .sidebar .nav{display:flex;width:100%}
  body.open .sidebar{transform:none;box-shadow:0 0 0 100vmax #0008}
@@ -47,7 +47,7 @@ body{background-image:radial-gradient(circle at 4% 9%,#ffd34e20 0 90px,transpare
  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
  .mobile-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);box-shadow:0 -5px 22px #26195912}
  .mobile-nav-item{position:relative;display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-weight:800}
- .mobile-nav-item span{font-size:19px;line-height:1.15}
+ .mobile-nav-item span{display:grid;place-items:center;line-height:1.15}.nav-svg{display:block;width:20px;height:20px;flex:0 0 auto}.nav .nav-icon{display:grid;place-items:center;width:22px;flex:0 0 22px}
  .mobile-nav-item small{font-size:11px}
  .mobile-nav-item.active{background:var(--hangout-lilac);color:var(--purple)}
  .mobile-nav-item:focus-visible{outline:3px solid #9b83d3;outline-offset:2px}
@@ -88,6 +88,10 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
 .chat-settings-panel label{display:block;margin-bottom:6px;font-size:12px;font-weight:800;color:var(--ink)}
 .chat-settings-panel input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
 .chat-settings>summary:focus-visible,.chat-settings-panel input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.chat-viewer-download{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-weight:800;text-decoration:none}
+.chat-viewer-download:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.chat-image-viewer [data-chat-viewer-image]{touch-action:pan-y}
+.chat-attachment-unavailable{margin-top:7px;color:var(--muted);font-size:12px;font-style:italic}
 @media(hover:none){.chat-scroll .msg:hover .chat-reaction-bar{opacity:0;visibility:hidden;pointer-events:none}}
 @media(prefers-reduced-motion:reduce){.chat-reaction-bar{transition:none}}
 </style>`);
@@ -97,7 +101,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     link.setAttribute('aria-label', 'The Random Hangout dashboard'); link.style.textDecoration = 'none';
     link.innerHTML = brand.innerHTML; brand.replaceWith(link);
   }
-  document.querySelector('.topbar .brand').parentElement.insertAdjacentHTML('beforeend', '<button id="menu" aria-label="Open navigation menu" aria-expanded="false">☰</button>');
+  document.querySelector('.topbar .brand').parentElement.insertAdjacentHTML('beforeend', '<button id="menu" aria-label="Open navigation menu" aria-expanded="false">'+(window.rhIcon?.('menu')||'Menu')+'</button>');
   document.addEventListener('click', ev => {
     if (ev.target.closest('#menu, [data-open-menu]')) { ev.preventDefault(); document.body.classList.add('open'); $('#menu')?.setAttribute('aria-expanded', 'true'); }
     else if (!ev.target.closest('.sidebar') || ev.target.closest('.sidebar button')) { document.body.classList.remove('open'); $('#menu')?.setAttribute('aria-expanded', 'false'); }
@@ -129,7 +133,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     const photos = (Array.isArray(e.photos) ? e.photos : []).filter(p => p && p.id);
     const files = Array.isArray(e.files) ? e.files.filter(f => f && f.id) : [];
     return `<section class="panel"><h3>Photos</h3>
-      ${photos.length ? `<div class="media-grid">${photos.map((p, i) => `<figure class="media-tile"><a data-thumb="${esc(p.id)}" data-download="event-photo-${i + 1}.jpg" tabindex="0" aria-label="Loading event photo ${i + 1}">Loading…</a><figcaption>Added by ${esc(p.n || 'A member')}</figcaption></figure>`).join('')}</div>` : '<p class="empty">No photos yet. Add the first one.</p>'}
+      ${photos.length ? `<div class="media-grid">${photos.map((p, i) => `<figure class="media-tile"><a data-thumb="${esc(p.id)}" data-event-photo="${esc(p.id)}" data-event-id="${esc(e.id)}" data-event-gallery="${esc(JSON.stringify(photos.map(x=>x.id)))}" data-download="event-photo-${i + 1}.jpg" tabindex="0" aria-label="Loading event photo ${i + 1}">Loading…</a><figcaption>Added by ${esc(p.n || 'A member')}</figcaption></figure>`).join('')}</div>` : '<p class="empty">No photos yet. Add the first one.</p>'}
       <label class="upload">Add a photo (up to 10 MB)<input type="file" accept="image/*,.heic,.heif" data-kind="Photo" data-id="${esc(e.id)}"></label></section>
       <section class="panel"><h3>Files</h3>${files.map(f => `<div class="line"><span>${esc(f.name || 'File')} <small>${esc(f.n || 'A member')}</small></span><button type="button" class="btn light small" data-file="${esc(f.id)}" data-name="${esc(f.name || 'download')}">Download</button></div>`).join('') || '<p class="muted">No files yet.</p>'}
       <label class="upload">Add a file (up to 10 MB)<input type="file" id="doc" data-kind="File" data-id="${esc(e.id)}"></label></section>`;
@@ -138,6 +142,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
   // Load only the thumbnails rendered in the active event Media tab.
   // Successful responses are cached; failed requests can retry on the next render.
   const mediaThumbCache = new Map();
+  window.clearEventMediaCache=ids=>{for(const id of ids||[]){const pending=mediaThumbCache.get(id);if(pending)pending.then(url=>URL.revokeObjectURL(url)).catch(()=>{});mediaThumbCache.delete(id)}};
   async function loadMediaThumbs() {
     const anchors = [...document.querySelectorAll('#app a[data-thumb]:not([data-thumb-loaded])')];
     await Promise.all(anchors.map(async a => {
@@ -206,15 +211,15 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     if (!$('#app .login')) {
       const active = page => !activeEvent && groupPage === page;
       const mobileNav = `<nav class="mobile-bottom-nav" aria-label="Primary navigation">
-        <button class="mobile-nav-item ${active('dashboard') ? 'active' : ''}" data-action="page" data-page="dashboard"><span>🏠</span><small>Home</small></button>
-        <button class="mobile-nav-item ${active('events') || !!activeEvent ? 'active' : ''}" data-action="page" data-page="events"><span>🗓️</span><small>Events</small></button>
-        <button class="mobile-nav-item ${active('chat') ? 'active' : ''}" data-action="page" data-page="chat"><span>💬</span><small>Chat</small>${data.chatUnread ? `<b class="chat-unread-badge">${data.chatUnread > 99 ? "99+" : data.chatUnread}</b>` : ""}</button>
-        <button class="mobile-nav-item" type="button" data-open-menu aria-label="Open more navigation options"><span>☰</span><small>More</small></button>
+        <button class="mobile-nav-item ${active('dashboard') ? 'active' : ''}" data-action="page" data-page="dashboard"><span>${window.rhIcon('home')}</span><small>Home</small></button>
+        <button class="mobile-nav-item ${active('events') || !!activeEvent ? 'active' : ''}" data-action="page" data-page="events"><span>${window.rhIcon('calendar')}</span><small>Events</small></button>
+        <button class="mobile-nav-item ${active('chat') ? 'active' : ''}" data-action="page" data-page="chat"><span>${window.rhIcon('message')}</span><small>Chat</small>${data.chatUnread ? `<b class="chat-unread-badge">${data.chatUnread > 99 ? "99+" : data.chatUnread}</b>` : ""}</button>
+        <button class="mobile-nav-item" type="button" data-open-menu aria-label="Open more navigation options"><span>${window.rhIcon('menu')}</span><small>More</small></button>
       </nav>`;
       $('#app .layout')?.insertAdjacentHTML('afterend', mobileNav);
     }
     if (side) {
-      side.insertAdjacentHTML('afterbegin', '<button type="button" id="close-menu" class="btn light small" aria-label="Close navigation menu">✕ Close menu</button>');
+      side.insertAdjacentHTML('afterbegin', '<button type="button" id="close-menu" class="btn light small" aria-label="Close navigation menu">'+(window.rhIcon?.('close')||'Close')+' Close menu</button>');
       if (tabs && matchMedia('(max-width:760px)').matches) side.insertAdjacentHTML('afterbegin', '<div class="eyebrow">This event</div>' + [...tabs.children].map(t => t.outerHTML.replace('class="', 'class="nav ')).join(''));
       side.insertAdjacentHTML('beforeend', '<button class="btn light out" data-action="signout">Sign out</button><div class="sidebar-legal" aria-label="Legal information"><a href="/privacy.html">Privacy Policy</a><span aria-hidden="true">·</span><a href="/terms.html">Terms of Service</a></div>');
     }
