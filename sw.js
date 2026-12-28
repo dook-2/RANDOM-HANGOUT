@@ -1,1 +1,1 @@
-self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(clients.openWindow('/homepage')); });
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(clients.openWindow('/dashboard')); });

@@ -1,7 +1,7 @@
 {
  "name":"The Random Hangout",
  "short_name":"Hangout",
- "start_url":"/homepage",
+ "start_url":"/dashboard",
  "display":"standalone",
  "background_color":"#2b1b6b",
  "theme_color":"#2b1b6b",

@@ -2,6 +2,7 @@ const post = body => fetch('/api/app-v2', { method: 'POST', headers: { 'Content-
 const readPendingRSVP = () => { try { return JSON.parse(sessionStorage.getItem('rh2-rsvp') || 'null'); } catch { return null; } };
 const savePendingRSVP = value => { try { sessionStorage.setItem('rh2-rsvp', JSON.stringify(value)); } catch {} };
 const enter = gid => {
+  history.replaceState(null, '', '/dashboard');
   auth = { gid };
   const pending = readPendingRSVP();
   if (pending && !pending.gid) savePendingRSVP({ ...pending, gid });
@@ -67,12 +68,12 @@ document.addEventListener('click', async ev => {
   else if (b.dataset.manage) {
     stop();
     const kind = b.dataset.manage;
-    if (kind === 'switch') { auth = null; data = null; try { localStorage.removeItem('rh2'); } catch {} return login(); }
+    if (kind === 'switch') { history.replaceState(null, '', '/signin'); auth = null; data = null; try { localStorage.removeItem('rh2'); } catch {} return login(); }
     if (kind === 'drive') return void (location.href = '/api/auth-v2?go=drive&g=' + encodeURIComponent(auth.gid));
-    if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/homepage#join=' + encodeURIComponent(data.invite)).then(() => b.textContent = 'Copied');
+    if (kind === 'copy') return navigator.clipboard.writeText(location.origin + '/signin#join=' + encodeURIComponent(data.invite)).then(() => b.textContent = 'Copied');
     if (kind === 'copycode') return navigator.clipboard.writeText(data.invite || '').then(() => b.textContent = 'Copied');
     if (kind === 'whatsapp') {
-      const link = location.origin + '/homepage#join=' + encodeURIComponent(data.invite || '');
+      const link = location.origin + '/signin#join=' + encodeURIComponent(data.invite || '');
       const message = 'Join our Random Hangout group: ' + link;
       window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
       return;
@@ -86,7 +87,7 @@ document.addEventListener('click', async ev => {
       const out = await post({ type: 'leave', gid: auth.gid, confirm: 'LEAVE' });
       if (out.error) { $('#msg').textContent = out.error; return; }
       auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
-      return login();
+      history.replaceState(null, '', '/signin'); return login();
     }
     if (kind === 'delete_account') {
       if (!confirm('Delete your Random Hangout account? Your group access will be removed. Shared event and financial history will be retained with your identity anonymised where possible.')) return;
@@ -94,7 +95,7 @@ document.addEventListener('click', async ev => {
       const out = await post({ type: 'delete_account', confirm: 'DELETE' });
       if (out.error) { $('#msg').textContent = out.error; return; }
       auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
-      location.href = '/homepage'; return;
+      location.href = '/signin'; return;
     }
     const out = await post({ type: kind, gid: auth.gid, ref: target, ...(kind === 'transfer' ? { confirm: 'TRANSFER' } : {}) });
     if (out.error) $('#msg').textContent = out.error; else request({ type: 'load' });
@@ -124,7 +125,8 @@ if (sessionStorage.getItem('rh2-join')) {
 }
 const requestBeforeRSVP = request;
 request = async payload => {
-  await requestBeforeRSVP(payload);
+  const loaded = await requestBeforeRSVP(payload);
+  if (payload.type === 'load' && loaded && auth?.gid && data && location.pathname === '/signin') history.replaceState(null, '', '/dashboard');
   if (payload.type !== 'load') return;
   const pending = readPendingRSVP();
   if (!pending || !pending.gid || pending.gid !== auth?.gid || !data) return;
