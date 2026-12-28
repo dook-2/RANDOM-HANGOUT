@@ -78,6 +78,23 @@ test('group settings has dedicated semantic cards and a mobile-first action layo
 const groupSettingsScript = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
 const groupSettingsCss = readFileSync(new URL('../polish.css', import.meta.url), 'utf8');
 
+test('event and poll scheduling use the shared calendar and time picker', () => {
+  assert.match(appPage, /const dateTimeField=/);
+  assert.match(appPage, /data-date-picker-wrap/);
+  assert.match(appPage, /data-picker-nav/);
+  assert.match(appPage, /data-picker-day/);
+  assert.match(appPage, /data-picker-hour/);
+  assert.match(appPage, /data-picker-minute/);
+  assert.match(appPage, /data-picker-period/);
+  assert.match(appPage, /data-picker-clear>Clear/);
+  assert.match(appPage, /pickerDateString/);
+  assert.match(appPage, /dateTimeField\('when'/);
+  assert.match(appPage, /dateTimeField\('deadline'/);
+  assert.match(groupSettingsCss, /\.date-time-popover/);
+  assert.match(groupSettingsCss, /\.picker-days/);
+  assert.match(groupSettingsCss, /@media\(max-width:540px\)\{\.date-time-popover/);
+});
+
 test('group settings invitation and removal actions use accessible icons', () => {
   assert.match(groupSettingsScript, /class="formactions invite-icon-actions"/);
   for (const action of ['copycode', 'copy', 'share', 'newlink']) {
