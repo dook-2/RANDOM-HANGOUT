@@ -47,3 +47,14 @@ test('mobile budget plan gives quantity a dedicated readable column', async () =
   assert.match(css, /\.budget-plan-table td:nth-child\(3\)/);
   assert.match(css, /\.budget-plan-table td\[data-label\]:not\(:first-child\)::before/);
 });
+
+
+test('mobile event tab auto-scroll only reacts to active-tab changes and reveals the nearest edge', async () => {
+  const js = await read('ui.js');
+  assert.match(js, /let lastAutoScrolledTab = null/);
+  assert.match(js, /if \(tabKey === lastAutoScrolledTab\) return/);
+  assert.match(js, /item\.left < leftInset \+ safeGap/);
+  assert.match(js, /item\.right > rightInset - safeGap/);
+  assert.match(js, /tabs\.scrollBy\(\{ left: delta, behavior: 'smooth' \}\)/);
+  assert.doesNotMatch(js, /tabs\.scrollTo\(\{ left: Math\.max\(0, activeTab\.offsetLeft/);
+});
