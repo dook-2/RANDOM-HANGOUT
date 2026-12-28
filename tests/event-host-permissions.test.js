@@ -160,7 +160,9 @@ test('legacy event host can delete an event when its original subject was not st
   const [mine] = view(d, 'Maya', false, 'google-sub-maya');
   const [other] = view(d, 'Noah', false, 'google-sub-noah');
   assert.equal(mine.canManage, true);
+  assert.equal(mine.isEventHost, true);
   assert.equal(other.canManage, false);
+  assert.equal(other.isEventHost, false);
   apply(d, { type: 'remove', id }, 'Maya', false, 'google-sub-maya', 'group-1');
   assert.equal(d.events.length, 0);
 });
