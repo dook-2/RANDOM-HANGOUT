@@ -157,3 +157,12 @@ test('desktop task layout remains a two-column row with its edit panel below', (
   assert.match(polish, /\.task-row-actions\{display:contents\}/);
   assert.match(polish, /@media\(max-width:760px\)[\s\S]*?\.task-row\{display:flex/);
 });
+
+
+test('calendar and date controls follow active theme tokens', () => {
+  assert.match(polish, /\.date-time-trigger[\s\S]*?background:var\(--surface\)[\s\S]*?color:var\(--ink\)/);
+  assert.match(polish, /\.picker-day:hover[\s\S]*?color-mix\(in srgb,var\(--purple2\)/);
+  assert.match(polish, /\.picker-day\.is-selected[\s\S]*?background:var\(--purple\)/);
+  assert.match(polish, /\.picker-time select[\s\S]*?color-scheme:light dark/);
+  assert.match(polish, /html\[data-theme="dark"\].*calendar-picker-indicator/);
+});
