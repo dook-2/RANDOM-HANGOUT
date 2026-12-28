@@ -96,10 +96,9 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
 @media(prefers-reduced-motion:reduce){.chat-reaction-bar{transition:none}}
 </style>`);
   const brand = document.querySelector('.topbar .brand');
-  const brandDestination = () => {
-    try { return JSON.parse(localStorage.getItem('rh2') || 'null')?.gid ? '/dashboard' : '/'; }
-    catch { return '/'; }
-  };
+  // The brand action is contextual: group workspace -> dashboard;
+  // landing and sign-in surfaces -> public landing page.
+  const brandDestination = () => location.pathname === '/dashboard' ? '/dashboard' : '/';
   if (brand && brand.tagName !== 'A') {
     const link = document.createElement('a'); link.href = brandDestination(); link.className = 'brand';
     link.setAttribute('aria-label', 'The Random Hangout home'); link.style.textDecoration = 'none';
