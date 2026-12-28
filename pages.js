@@ -494,6 +494,7 @@ function openChatImageViewer(ids, index = 0) {
 function closeChatImageViewer(){const viewer=document.getElementById('chat-image-viewer');if(viewer)viewer.hidden=true;document.body.classList.remove('chat-viewer-open');chatViewerItems=[];chatViewerIndex=0;chatViewerSwipe=null}
 document.addEventListener('keydown',ev=>{const viewer=document.getElementById('chat-image-viewer');if(!viewer||viewer.hidden)return;if(ev.key==='Escape')closeChatImageViewer();if(ev.key==='ArrowLeft'&&chatViewerIndex>0){chatViewerIndex--;updateChatImageViewer()}if(ev.key==='ArrowRight'&&chatViewerIndex<chatViewerItems.length-1){chatViewerIndex++;updateChatImageViewer()}});
 document.addEventListener('pointerdown',ev=>{if(ev.target.closest('#chat-image-viewer [data-chat-viewer-image]'))chatViewerSwipe={x:ev.clientX,y:ev.clientY,pointerId:ev.pointerId}});
+document.addEventListener('pointercancel',()=>{chatViewerSwipe=null});
 document.addEventListener('pointerup',ev=>{if(!chatViewerSwipe||ev.pointerId!==chatViewerSwipe.pointerId)return;const dx=ev.clientX-chatViewerSwipe.x,dy=ev.clientY-chatViewerSwipe.y;chatViewerSwipe=null;if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.2)return;if(dx<0&&chatViewerIndex<chatViewerItems.length-1)chatViewerIndex++;else if(dx>0&&chatViewerIndex>0)chatViewerIndex--;else return;updateChatImageViewer()});
 document.addEventListener('click',ev=>{
  if (ev.target.closest('.chat-thumb-fallback')) return;
@@ -503,7 +504,7 @@ document.addEventListener('click',ev=>{
  const eventPhoto=ev.target.closest('[data-event-photo]');
  if(eventPhoto){ev.preventDefault();let ids=[eventPhoto.dataset.eventPhoto];try{ids=JSON.parse(eventPhoto.dataset.eventGallery||'[]')}catch{}const selected=ids.indexOf(eventPhoto.dataset.eventPhoto);openChatImageViewer(ids.map(id => ({ id, source: 'event' })), Math.max(0, selected));return}
  const attachment=ev.target.closest('[data-chat-attachment]');if(!attachment)return;
- let ids=[attachment.dataset.chatAttachment];try{ids=JSON.parse(attachment.dataset.chatGallery||'[]')}catch{}const selected=ids.indexOf(attachment.dataset.chatAttachment);openChatImageViewer(ids,Math.max(0,selected));
+ let ids=[attachment.dataset.chatAttachment];try{ids=JSON.parse(attachment.dataset.chatGallery||'[]')}catch{}const selected=ids.indexOf(attachment.dataset.chatAttachment);openChatImageViewer(ids.length?ids:[attachment.dataset.chatAttachment],Math.max(0,selected));
 });
 document.addEventListener('click', async ev => {
   const react = ev.target.closest('[data-chat-react]');
