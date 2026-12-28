@@ -658,3 +658,56 @@ html[data-theme="dark"] body #app input[type="date"]::-webkit-calendar-picker-in
   html body #app .picker-time select,
   html body #app input[type="date"]{min-height:44px;font-size:16px}
 }
+
+
+/* Desktop workspace: wrapped event navigation and an independently scrolling sidebar. */
+@media(min-width:761px){
+  html body #app .layout{grid-template-columns:220px minmax(0,1fr)!important;align-items:start}
+  html body #app .sidebar{
+    position:sticky!important;top:15px;height:calc(100dvh - 30px);min-height:0;
+    max-height:calc(100dvh - 30px);overflow-y:auto;overscroll-behavior:contain;
+    align-self:start;display:flex;flex-direction:column;
+  }
+  html body #app .tabs{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;white-space:normal;padding:4px 0 10px}
+  html body #app .tabs .tab{flex:0 0 auto}
+  html body #app .task-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+  html body #app .task-row-actions{display:contents}
+  html body #app .task-row-actions>details.task-edit{grid-column:2;grid-row:1;justify-self:end;margin:0}
+  html body #app .task-row-actions>details.task-edit>summary{justify-self:end}
+  html body #app .task-row-actions>details.task-edit[open] .task-edit-actions{grid-column:1/-1}
+  html body #app .task-row-actions>.btn{grid-column:2;grid-row:1}
+}
+@media(max-width:850px) and (min-width:761px){
+  html body #app .layout{grid-template-columns:205px minmax(0,1fr)!important}
+  html body #app .sidebar{position:sticky!important;flex-direction:column!important}
+}
+
+/* A subtle trailing fade communicates that the mobile tab strip can be swiped. */
+@media(max-width:760px){
+  html body #app .tabs{position:sticky;isolation:isolate;padding-right:30px}
+  html body #app .tabs::after{
+    content:"";position:sticky;right:0;top:0;flex:0 0 22px;width:22px;
+    height:40px;margin-left:-22px;align-self:center;pointer-events:none;
+    background:linear-gradient(90deg,transparent,var(--bg) 88%);
+  }
+  html body #app .member-details:empty,
+  html body #app .member-detail:empty,
+  html body #app .member-card .member-details:empty,
+  html body #app .member-card .member-detail:empty{display:none!important}
+}
+
+/* Consistent native file-input treatment across event and chat uploads. */
+html body #app input[type="file"]{
+  display:block;width:100%;max-width:100%;min-height:48px;padding:8px;
+  border:1px dashed var(--purple2);border-radius:12px;
+  background:color-mix(in srgb,var(--purple2) 5%,var(--surface));
+  color:var(--ink);font-size:13px;cursor:pointer;
+}
+html body #app input[type="file"]::file-selector-button{
+  min-height:34px;margin:0 10px 0 0;padding:7px 13px;
+  border:0;border-radius:999px;background:var(--purple);color:#fff;
+  font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;
+}
+html body #app input[type="file"]:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+html body #app .upload{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-weight:800}
+html body #app .chat-attach-btn{background:var(--surface);color:var(--purple2)}
