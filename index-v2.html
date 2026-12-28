@@ -102,7 +102,7 @@ function soon(){return data.events.filter(e=>{const d=new Date(e.when)-Date.now(
 function addReminder(e){const t=e.when.replace(/[-:]/g,'')+'00',ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:hangout','BEGIN:VEVENT','UID:'+e.id,'DTSTAMP:'+t,'DTSTART:'+t,'SUMMARY:'+e.title,'LOCATION:'+e.venue,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Tomorrow','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'),l=document.createElement('a');l.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));l.download='hangout.ics';l.click()}
 let driveLinks={};
 const CHAT_MEDIA_TYPES=new Set(['media_sync','chat_media_chunk','chat_media_upload_chunk','chat_media_start','chat_media_finish','chat_media_migrate','event_media_start','event_media_chunk','event_media_finish','event_media_read_chunk']);
-const api=async body=>{const r=await fetch(CHAT_MEDIA_TYPES.has(body.type)?'/api/chat-media-v2':'/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Media request failed.');return d};
+const api=async body=>{const r=await fetch(CHAT_MEDIA_TYPES.has(body.type)?'/api/chat-media-v2':'/api/app-v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...auth})});const d=await r.json();if(!r.ok){const error=new Error(d.error||'Media request failed.');error.status=r.status;throw error}return d};
 const MEDIA_CHUNK_BYTES=768*1024;
 const bytesToBase64=bytes=>{let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary)};
 const base64ToBytes=value=>{const binary=atob(value),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes};
@@ -122,7 +122,7 @@ const fetchEventMediaBlob=async(id,kind)=>{
   }
   return new Blob(chunks,{type:mimeType});
  }catch(chunkError){
-  if(kind!=='Photo')throw chunkError;
+  if(kind!=='Photo'||[401,403,409,410].includes(chunkError.status))throw chunkError;
   try{
    // Backward-compatible fallback for existing Drive and database-backed photos.
    const legacy=await api({type:'img',ref:id});
@@ -135,7 +135,7 @@ const fetchEventMediaBlob=async(id,kind)=>{
   }
  }
 };
-window.loadEventPhoto=async id=>URL.createObjectURL(await fetchEventMediaBlob(id,'Photo'));
+window.loadEventPhoto=async id=>{const url=URL.createObjectURL(await fetchEventMediaBlob(id,'Photo'));try{const image=new Image();image.src=url;if(image.decode)await image.decode();else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('The downloaded file is not a readable image.'))});return url}catch(error){URL.revokeObjectURL(url);throw new Error('The downloaded file could not be decoded as an image. '+(error.message||''))}};
 window.downloadEventMedia=async(id,name,kind='File')=>{
  const blob=await fetchEventMediaBlob(id,kind),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=name||'event-file';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
