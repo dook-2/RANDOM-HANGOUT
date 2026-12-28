@@ -45,7 +45,7 @@ login = async () => {
     if (resolved.error) $('#msg').textContent = resolved.error;
   }
   if (me.error) return box(`<p>${esc(me.error)}</p>`);
-  box(`<h2>Welcome back</h2><h3>My groups</h3>${pendingRSVP?.gid ? '<p class="muted">Join the group linked to this event to RSVP.</p>' : me.groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
+  box(`<h2>Choose a group</h2><p class="sub">Open a group dashboard, join with an invitation, or create a new group.</p>${pendingRSVP?.gid ? '<p class="muted">Join the group linked to this event to RSVP.</p>' : me.groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
   <form data-group-form="join"><div class="field"><label for="join-invite-code">Invitation code or link</label><input id="join-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="bowling-chess-darts-47" value="${esc(code)}" required></div>${input('username', 'Your username in this group')}<button class="btn primary">Join group</button></form>
   <form data-group-form="create">${input('label', 'New group name')}${input('username', 'Your username in this group')}<button class="btn light">Create group</button></form>
   <p><a href="/api/auth-v2?go=logout">Sign out of Google</a></p>`);
