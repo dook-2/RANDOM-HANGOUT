@@ -312,6 +312,7 @@ window.clearMediaImageCaches = ids => {
   }
   window.clearEventMediaCache?.([...removed]);
   window.clearGroupGalleryCache?.([...removed]);
+  for (const item of chatViewerItems) if (removed.has(item.id) && item.source === 'event' && item.src?.startsWith('blob:')) { URL.revokeObjectURL(item.src); item.src = ''; }
   if (chatViewerItems.some(item => removed.has(item.id))) {
     const viewer = document.getElementById('chat-image-viewer');
     viewer?.querySelector('[data-chat-viewer-image]')?.removeAttribute('src');
@@ -483,7 +484,7 @@ async function updateChatImageViewer(){
  if(counter)counter.textContent=(chatViewerIndex+1)+' / '+chatViewerItems.length;
  if(image){image.removeAttribute('src');image.alt='Loading shared image'}if(caption)caption.textContent='';
  if(download){download.removeAttribute('href');download.download=item.name||'shared-image'}
- try{const src=item.source==='event'?await window.loadEventPhoto(item.id):await loadChatImageData(item.id);if(!viewer.isConnected||chatViewerItems[chatViewerIndex]!==item)return;image.src=src;image.alt=item.name||'Shared image';if(download){download.href=src;download.download=item.name||(item.source==='event'?'event-photo.jpg':'chat-image')}}
+ try{const src=item.src||(item.source==='event'?await window.loadEventPhoto(item.id):await loadChatImageData(item.id));if(item.source==='event')item.src=src;if(!viewer.isConnected||chatViewerItems[chatViewerIndex]!==item)return;image.src=src;image.alt=item.name||'Shared image';if(download){download.href=src;download.download=item.name||(item.source==='event'?'event-photo.jpg':'chat-image')}}
  catch(error){if(caption)caption.textContent=error.message||'Image unavailable.'}
 }
 function openChatImageViewer(ids, index = 0) {
@@ -491,7 +492,7 @@ function openChatImageViewer(ids, index = 0) {
  if(!document.getElementById('chat-image-viewer'))document.body.insertAdjacentHTML('beforeend',`<div id="chat-image-viewer" class="chat-image-viewer" role="dialog" aria-modal="true" aria-label="Shared image viewer"><button type="button" class="chat-viewer-close" data-chat-viewer-close aria-label="Close image viewer">×</button><button type="button" class="chat-viewer-nav previous" data-chat-viewer-prev aria-label="Previous image">‹</button><figure><img data-chat-viewer-image alt="Shared image"><figcaption><span data-chat-viewer-count></span><span data-chat-viewer-caption role="status"></span></figcaption><a class="chat-viewer-download" data-chat-viewer-download download>Download</a></figure><button type="button" class="chat-viewer-nav next" data-chat-viewer-next aria-label="Next image">›</button></div>`);
  document.getElementById('chat-image-viewer').hidden=false;document.body.classList.add('chat-viewer-open');updateChatImageViewer();document.querySelector('[data-chat-viewer-close]')?.focus();
 }
-function closeChatImageViewer(){const viewer=document.getElementById('chat-image-viewer');if(viewer)viewer.hidden=true;document.body.classList.remove('chat-viewer-open');chatViewerItems=[];chatViewerIndex=0;chatViewerSwipe=null}
+function closeChatImageViewer(){const viewer=document.getElementById('chat-image-viewer');if(viewer)viewer.hidden=true;for(const item of chatViewerItems)if(item.source==='event'&&item.src?.startsWith('blob:'))URL.revokeObjectURL(item.src);document.body.classList.remove('chat-viewer-open');chatViewerItems=[];chatViewerIndex=0;chatViewerSwipe=null}
 document.addEventListener('keydown',ev=>{const viewer=document.getElementById('chat-image-viewer');if(!viewer||viewer.hidden)return;if(ev.key==='Escape')closeChatImageViewer();if(ev.key==='ArrowLeft'&&chatViewerIndex>0){chatViewerIndex--;updateChatImageViewer()}if(ev.key==='ArrowRight'&&chatViewerIndex<chatViewerItems.length-1){chatViewerIndex++;updateChatImageViewer()}});
 document.addEventListener('pointerdown',ev=>{if(ev.target.closest('#chat-image-viewer [data-chat-viewer-image]'))chatViewerSwipe={x:ev.clientX,y:ev.clientY,pointerId:ev.pointerId}});
 document.addEventListener('pointercancel',()=>{chatViewerSwipe=null});
