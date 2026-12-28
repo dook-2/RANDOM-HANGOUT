@@ -303,7 +303,23 @@ document.addEventListener('click', ev => {
 const CHAT_IMAGE_CACHE_MAX_ENTRIES = 6, CHAT_IMAGE_CACHE_MAX_BYTES = 18 * 1024 * 1024;
 const chatImageCache = new Map(), chatImageLoads = new Map();
 let chatImageCacheBytes = 0;
-window.clearMediaImageCaches=ids=>{for(const id of ids||[]){const cached=chatImageCache.get(id);if(cached){chatImageCache.delete(id);chatImageCacheBytes-=cached.bytes}chatImageLoads.delete(id)}window.clearEventMediaCache?.(ids||[]);window.clearGroupGalleryCache?.(ids||[])};
+window.clearMediaImageCaches = ids => {
+  const removed = new Set(ids || []);
+  for (const id of removed) {
+    const cached = chatImageCache.get(id);
+    if (cached) { chatImageCache.delete(id); chatImageCacheBytes -= cached.bytes; }
+    chatImageLoads.delete(id);
+  }
+  window.clearEventMediaCache?.([...removed]);
+  window.clearGroupGalleryCache?.([...removed]);
+  if (chatViewerItems.some(item => removed.has(item.id))) {
+    const viewer = document.getElementById('chat-image-viewer');
+    viewer?.querySelector('[data-chat-viewer-image]')?.removeAttribute('src');
+    const caption = viewer?.querySelector('[data-chat-viewer-caption]');
+    if (caption) caption.textContent = 'Image no longer available in Google Drive.';
+    viewer?.querySelector('[data-chat-viewer-download]')?.removeAttribute('href');
+  }
+};
 function cacheChatImage(id, src) {
   const bytes = Math.ceil(src.length * 0.75);
   if (bytes > CHAT_IMAGE_CACHE_MAX_BYTES) return src;
@@ -470,8 +486,8 @@ async function updateChatImageViewer(){
  try{const src=item.source==='event'?await window.loadEventPhoto(item.id):await loadChatImageData(item.id);if(!viewer.isConnected||chatViewerItems[chatViewerIndex]!==item)return;image.src=src;image.alt=item.name||'Shared image';if(download){download.href=src;download.download=item.name||(item.source==='event'?'event-photo.jpg':'chat-image')}}
  catch(error){if(caption)caption.textContent=error.message||'Image unavailable.'}
 }
-function openChatImageViewer(ids,index=0,source='chat'){
- chatViewerItems=ids.filter(Boolean).map(id=>typeof id==='object'?id:{id,source});chatViewerIndex=Math.max(0,Math.min(index,chatViewerItems.length-1));if(!chatViewerItems.length)return;
+function openChatImageViewer(ids, index = 0) {
+ chatViewerItems = ids.filter(Boolean).map(id => typeof id === 'object' ? id : ({ id, source: 'chat' }));chatViewerIndex=Math.max(0,Math.min(index,chatViewerItems.length-1));if(!chatViewerItems.length)return;
  if(!document.getElementById('chat-image-viewer'))document.body.insertAdjacentHTML('beforeend',`<div id="chat-image-viewer" class="chat-image-viewer" role="dialog" aria-modal="true" aria-label="Shared image viewer"><button type="button" class="chat-viewer-close" data-chat-viewer-close aria-label="Close image viewer">×</button><button type="button" class="chat-viewer-nav previous" data-chat-viewer-prev aria-label="Previous image">‹</button><figure><img data-chat-viewer-image alt="Shared image"><figcaption><span data-chat-viewer-count></span><span data-chat-viewer-caption role="status"></span></figcaption><a class="chat-viewer-download" data-chat-viewer-download download>Download</a></figure><button type="button" class="chat-viewer-nav next" data-chat-viewer-next aria-label="Next image">›</button></div>`);
  document.getElementById('chat-image-viewer').hidden=false;document.body.classList.add('chat-viewer-open');updateChatImageViewer();document.querySelector('[data-chat-viewer-close]')?.focus();
 }
@@ -480,12 +496,12 @@ document.addEventListener('keydown',ev=>{const viewer=document.getElementById('c
 document.addEventListener('pointerdown',ev=>{if(ev.target.closest('#chat-image-viewer [data-chat-viewer-image]'))chatViewerSwipe={x:ev.clientX,y:ev.clientY,pointerId:ev.pointerId}});
 document.addEventListener('pointerup',ev=>{if(!chatViewerSwipe||ev.pointerId!==chatViewerSwipe.pointerId)return;const dx=ev.clientX-chatViewerSwipe.x,dy=ev.clientY-chatViewerSwipe.y;chatViewerSwipe=null;if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.2)return;if(dx<0&&chatViewerIndex<chatViewerItems.length-1)chatViewerIndex++;else if(dx>0&&chatViewerIndex>0)chatViewerIndex--;else return;updateChatImageViewer()});
 document.addEventListener('click',ev=>{
- if(ev.target.closest('.chat-thumb-fallback'))return;
+ if (ev.target.closest('.chat-thumb-fallback')) return;
  if(ev.target.closest('[data-chat-viewer-close]')||ev.target.id==='chat-image-viewer'){closeChatImageViewer();return}
  if(ev.target.closest('[data-chat-viewer-prev]')){if(chatViewerIndex>0){chatViewerIndex--;updateChatImageViewer()}return}
  if(ev.target.closest('[data-chat-viewer-next]')){if(chatViewerIndex<chatViewerItems.length-1){chatViewerIndex++;updateChatImageViewer()}return}
  const eventPhoto=ev.target.closest('[data-event-photo]');
- if(eventPhoto){ev.preventDefault();let ids=[eventPhoto.dataset.eventPhoto];try{ids=JSON.parse(eventPhoto.dataset.eventGallery||'[]')}catch{}const selected=ids.indexOf(eventPhoto.dataset.eventPhoto);openChatImageViewer(ids,Math.max(0,selected),'event');return}
+ if(eventPhoto){ev.preventDefault();let ids=[eventPhoto.dataset.eventPhoto];try{ids=JSON.parse(eventPhoto.dataset.eventGallery||'[]')}catch{}const selected=ids.indexOf(eventPhoto.dataset.eventPhoto);openChatImageViewer(ids.map(id => ({ id, source: 'event' })), Math.max(0, selected));return}
  const attachment=ev.target.closest('[data-chat-attachment]');if(!attachment)return;
  let ids=[attachment.dataset.chatAttachment];try{ids=JSON.parse(attachment.dataset.chatGallery||'[]')}catch{}const selected=ids.indexOf(attachment.dataset.chatAttachment);openChatImageViewer(ids,Math.max(0,selected));
 });
