@@ -63,6 +63,7 @@ test('Drive media sync is routed through the dedicated chat media API', async ()
  const html=await read('../index-v2.html');
  assert.match(html,/CHAT_MEDIA_TYPES=new Set\(\['media_sync'/);
  assert.match(html,/const api=async body=>\{const r=await fetch\(CHAT_MEDIA_TYPES\.has\(body\.type\)\?'\/api\/chat-media-v2':'\/api\/app-v2'/);
+ assert.match(html,/if\(!r\.ok\)\{const error=new Error\(d\.error\|\|'Media request failed\.'\);error\.status=r\.status;throw error\}/);
 });
 
 test('deleting any event, including a cloned event, returns to the group dashboard only after server success', async () => {
