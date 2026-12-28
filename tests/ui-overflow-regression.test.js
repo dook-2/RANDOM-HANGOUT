@@ -151,3 +151,9 @@ test('mobile form controls and buttons meet 44px target and 16px input text', ()
   assert.match(polish, /#app input:not\(\[type="hidden"\]\),[\s\S]*?font-size:16px/);
   assert.match(polish, /#app \.btn,[\s\S]*?min-height:44px/);
 });
+
+test('desktop task layout remains a two-column row with its edit panel below', () => {
+  assert.match(polish, /\.task-row\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+  assert.match(polish, /\.task-row-actions\{display:contents\}/);
+  assert.match(polish, /@media\(max-width:760px\)[\s\S]*?\.task-row\{display:flex/);
+});
