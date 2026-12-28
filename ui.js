@@ -261,4 +261,52 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
       if (fresh.length && window.Notification?.permission === 'granted' && (() => { try { return localStorage.getItem('rh-alerts-enabled') === 'true'; } catch { return false; } })()) { const sw = await navigator.serviceWorker.ready; fresh.forEach(body => sw.showNotification('The Random Hangout', { body })); }
     } catch {}
   }, 8000);
+
+  // Keep client-side workspace navigation in browser history. Each entry stores
+  // only UI state; no API calls or persisted group/event data are changed.
+  const routeSnapshot = () => ({
+    rhWorkspace: true,
+    path: location.pathname,
+    groupPage,
+    activeEvent,
+    section
+  });
+  const pushWorkspaceRoute = () => {
+    const next = routeSnapshot(), current = history.state;
+    if (!current?.rhWorkspace || current.groupPage !== next.groupPage ||
+        current.activeEvent !== next.activeEvent || current.section !== next.section ||
+        current.path !== next.path) history.pushState(next, '', next.path);
+  };
+  if (!history.state?.rhWorkspace) history.replaceState(routeSnapshot(), '', location.href);
+  document.addEventListener('click', ev => {
+    const target = ev.target.closest('[data-action="page"],[data-action="open"],[data-action="section"],[data-switch-gid],[data-manage="switch"],[data-type="back"]');
+    if (!target) return;
+    if (target.matches('[data-action="page"]')) { activeEvent = null; groupPage = target.dataset.page; }
+    else if (target.matches('[data-action="open"]')) { activeEvent = target.dataset.id; section = 'overview'; }
+    else if (target.matches('[data-action="section"]')) section = target.dataset.section;
+    else if (target.hasAttribute('data-switch-gid')) { activeEvent = null; groupPage = 'dashboard'; }
+    else if (target.dataset.manage === 'switch') { activeEvent = null; groupPage = 'dashboard'; }
+    else if (target.dataset.type === 'back') { activeEvent = null; groupPage = 'events'; }
+    pushWorkspaceRoute();
+  }, true);
+  window.addEventListener('popstate', ev => {
+    const state = ev.state;
+    if (!state?.rhWorkspace) {
+      activeEvent = null; groupPage = 'dashboard'; section = 'overview';
+      if (typeof render === 'function' && data) render();
+      return;
+    }
+    activeEvent = state.activeEvent || null;
+    groupPage = state.groupPage || 'dashboard';
+    section = state.section || 'overview';
+    if (typeof render === 'function' && data) render();
+    if (section === 'media') window.syncDriveMedia?.();
+  });
+  document.addEventListener('click', ev => {
+    const switchButton = ev.target.closest('[data-switch-gid]');
+    if (!switchButton) return;
+    activeEvent = null; groupPage = 'dashboard'; section = 'overview';
+    history.replaceState(routeSnapshot(), '', '/dashboard');
+  }, true);
+
 })();
