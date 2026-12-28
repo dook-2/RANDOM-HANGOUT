@@ -131,7 +131,8 @@ test('group settings invitation and removal actions use accessible icons', () =>
 test('mobile event workspace keeps sticky swipeable tabs, compact header and drawer navigation', () => {
   const ui = readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
   assert.match(ui, /\.tabs\{display:flex!important\}/);
-  assert.match(ui, /tabs\.scrollTo\(\{ left:/);
+  assert.match(ui, /revealActiveEventTab/);
+  assert.match(ui, /tabs\.scrollBy\(\{ left: delta, behavior: 'smooth' \}\)/);
   assert.match(ui, /\.map\(t => t\.outerHTML\.replace/);
   assert.match(appPage, /class="eventhero mobile-event-header"/);
   assert.match(polish, /html body #app \.tabs\{[\s\S]*?position:sticky/);
