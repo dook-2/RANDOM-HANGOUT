@@ -82,7 +82,7 @@ test('event deletion result survives the UI request wrapper and gallery supports
 
 test('event photo loading falls back to the established image endpoint when chunk reads fail', async () => {
  const html=await read('../index-v2.html');
- assert.match(html,/catch\(chunkError\)[\s\S]*?if\(kind!=='Photo'\)throw chunkError;[\s\S]*?api\(\{type:'img',ref:id\}\)/);
+ assert.match(html,/catch\(chunkError\)[\s\S]*?if\(kind!=='Photo'\|\|\[401,403,409,410\]\.includes\(chunkError\.status\)\)throw chunkError;[\s\S]*?api\(\{type:'img',ref:id\}\)/);
 });
 
 test('reconnecting another Drive account, uploading media, then syncing preserves previous-account and unknown records', async () => {
