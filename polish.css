@@ -442,3 +442,51 @@ html{scroll-padding-top:80px}
 
 /* The workspace drawer is unavailable on the sign-in/group-selection screen. */
 body:has(.login) .topbar #menu{display:none!important}
+
+
+/* Group settings: a dedicated card system, independent of generic workspace
+   action-row rules. Cards stack cleanly on phones and retain readable controls. */
+html body .group-settings-page{display:grid;gap:14px;min-width:0;width:100%}
+html body .group-settings-heading{margin:0 0 2px}
+html body .group-settings-heading .eyebrow{margin:0 0 4px}
+html body .group-settings-card{min-width:0;width:100%;padding:20px;margin:0;border-radius:18px}
+html body .group-settings-card-heading{display:flex;align-items:flex-start;gap:12px;margin:0 0 16px;min-width:0}
+html body .group-settings-card-heading>div{min-width:0;flex:1}
+html body .group-settings-card-heading h3{margin:0 0 3px;font-size:17px}
+html body .group-settings-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:color-mix(in srgb,var(--purple2) 10%,var(--surface));color:var(--purple2);font-size:20px}
+html body .group-settings-card .line{align-items:flex-start;gap:12px}
+html body .group-settings-card .line>strong{min-width:0;text-align:right;overflow-wrap:anywhere}
+html body .group-settings-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+html body .group-settings-actions>.btn{min-height:44px}
+html body .group-name-form{margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
+html body .group-name-form .field{max-width:520px}
+html body .group-settings-help{margin:12px 0 0;line-height:1.45}
+html body .invite-management .invite-code-display{display:grid;gap:7px;min-width:0;padding:15px;margin:14px 0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--purple2) 5%,var(--surface))}
+html body .invite-management .invite-code-display>span{font-size:11px;font-weight:850;letter-spacing:.09em;color:var(--muted)}
+html body .invite-management .invite-code-display>strong{display:block;min-width:0;font-size:clamp(18px,3vw,24px);line-height:1.25;letter-spacing:.025em;overflow-wrap:anywhere;word-break:break-word}
+html body .invite-management .invite-code-display>small{color:var(--muted)}
+html body .invite-management .formactions{display:flex;flex-wrap:wrap;gap:9px}
+html body .invite-management .formactions>.btn{min-height:44px}
+html body .group-drive-panel>.btn{min-height:44px;margin-top:12px}
+html body .group-membership-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body .group-membership-actions>.btn{width:100%;min-height:46px}
+html body .group-switch-list{display:grid;gap:8px;margin-top:12px}
+html body .group-switch-list>.btn{width:100%;justify-content:flex-start;min-height:44px;white-space:normal;text-align:left}
+@media(max-width:560px){
+ html body .group-settings-page{gap:11px}
+ html body .group-settings-card{padding:15px;border-radius:15px}
+ html body .group-settings-card-heading{gap:10px;margin-bottom:13px}
+ html body .group-settings-icon{width:38px;height:38px;flex-basis:38px;font-size:18px}
+ html body .group-settings-card .line{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:9px 0}
+ html body .group-settings-card .line>strong{text-align:left;font-size:15px}
+ html body .group-settings-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ html body .group-settings-actions>.btn{width:100%;justify-content:center}
+ html body .invite-management .formactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ html body .invite-management .formactions>.btn{width:100%;min-width:0;min-height:46px;padding:9px 8px;font-size:13px;white-space:normal!important;text-align:center;line-height:1.25}
+ html body .group-membership-actions{grid-template-columns:minmax(0,1fr)}
+ html body .group-membership-actions>.btn{width:100%}
+ html body .group-drive-panel>.btn{width:100%}
+}
+@media(max-width:360px){
+ html body .invite-management .formactions{grid-template-columns:minmax(0,1fr)}
+}
