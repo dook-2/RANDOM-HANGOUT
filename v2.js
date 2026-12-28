@@ -1,9 +1,16 @@
 const post = body => fetch('/api/app-v2', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, ...await r.json() }));
 const readPendingRSVP = () => { try { return JSON.parse(sessionStorage.getItem('rh2-rsvp') || 'null'); } catch { return null; } };
 const savePendingRSVP = value => { try { sessionStorage.setItem('rh2-rsvp', JSON.stringify(value)); } catch {} };
+function syncRouteTitle() {
+  document.title = location.pathname === '/dashboard'
+    ? 'Dashboard · The Random Hangout'
+    : location.pathname === '/signin'
+      ? 'Sign in · The Random Hangout'
+      : 'The Random Hangout';
+}
 const enter = gid => {
   history.replaceState(null, '', '/dashboard');
-  if (typeof syncRouteTitle === 'function') syncRouteTitle();
+  syncRouteTitle();
   auth = { gid };
   const pending = readPendingRSVP();
   if (pending && !pending.gid) savePendingRSVP({ ...pending, gid });
@@ -88,7 +95,7 @@ document.addEventListener('click', async ev => {
       const out = await post({ type: 'leave', gid: auth.gid, confirm: 'LEAVE' });
       if (out.error) { $('#msg').textContent = out.error; return; }
       auth = null; data = null; activeEvent = null; try { localStorage.removeItem('rh2'); } catch {}
-      history.replaceState(null, '', '/signin'); return login();
+      history.replaceState(null, '', '/signin'); syncRouteTitle(); return login();
     }
     if (kind === 'delete_account') {
       if (!confirm('Delete your Random Hangout account? Your group access will be removed. Shared event and financial history will be retained with your identity anonymised where possible.')) return;
@@ -127,7 +134,10 @@ if (sessionStorage.getItem('rh2-join')) {
 const requestBeforeRSVP = request;
 request = async payload => {
   const loaded = await requestBeforeRSVP(payload);
-  if (payload.type === 'load' && loaded && auth?.gid && data && location.pathname === '/signin') history.replaceState(null, '', '/dashboard');
+  if (payload.type === 'load' && loaded && auth?.gid && data && location.pathname === '/signin') {
+    history.replaceState(null, '', '/dashboard');
+    syncRouteTitle();
+  }
   if (payload.type !== 'load') return;
   const pending = readPendingRSVP();
   if (!pending || !pending.gid || pending.gid !== auth?.gid || !data) return;
@@ -147,13 +157,6 @@ if (location.pathname === '/homepage' || location.pathname === '/index-v2.html' 
   const destination = auth?.gid && !inviteWaiting ? '/dashboard' : '/signin';
   history.replaceState(null, '', destination + location.search + location.hash);
 }
-const syncRouteTitle = () => {
-  document.title = location.pathname === '/dashboard'
-    ? 'Dashboard · The Random Hangout'
-    : location.pathname === '/signin'
-      ? 'Sign in · The Random Hangout'
-      : 'The Random Hangout';
-};
 syncRouteTitle();
 if (auth && !inviteWaiting) request({ type: 'load' }); else { auth = null; login(); }
 
