@@ -590,7 +590,7 @@ html body #app .task-row-actions .task-edit-actions{width:100%}
   html body #app .task-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
   html body #app .task-row-copy{flex:1 1 110px;min-width:0;display:grid;gap:2px}
   html body #app .task-row-copy small{font-size:12px;line-height:1.35;color:var(--muted)}
-  html body #app .task-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:0 0 auto;min-width:0}
+  html body #app .task-row-actions{display:contents}
   html body #app details.task-edit{display:contents}
   html body #app details.task-edit>summary{
     display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;
