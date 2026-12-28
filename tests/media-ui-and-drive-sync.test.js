@@ -119,3 +119,26 @@ test('Drive account and connection ownership are saved on OAuth connection and m
  assert.match(api,/stage\.drive_connection_id !== config\.driveConnectionId/);
  assert.match(auth,/driveAccountSub: identity\.sub/);assert.match(auth,/driveConnectionId: randomUUID\(\)/);
 });
+
+
+test('Drive image reads validate account ownership but do not require the file to remain in its original folder', async () => {
+ const api=await read('../api/chat-media-v2.js');
+ assert.match(api,/media\.driveAccountSub && config\.driveAccountSub && media\.driveAccountSub !== config\.driveAccountSub/);
+ assert.match(api,/const helper = await useDrive\(\), status = await helper\.getMediaStatus\(ref\)/);
+ assert.match(api,/const meta = await helper\.verifyChatUpload\(ref\)/);
+ assert.doesNotMatch(api,/const helper = await useDrive\(\), meta = await helper\.verifyEventUpload\(ref, event, kind\)/);
+});
+
+test('chat image reads reject cross-account media and verify the current Drive file before streaming', async () => {
+ const api=await read('../api/chat-media-v2.js');
+ assert.match(api,/attachment\.driveAccountSub && config\.driveAccountSub && attachment\.driveAccountSub !== config\.driveAccountSub/);
+ assert.match(api,/const meta = await helper\.verifyChatUpload\(b\.ref\)/);
+ assert.match(api,/const range = await helper\.rawRange\(b\.ref, offset, end\)/);
+});
+
+test('image loader preserves authorization errors and decodes image bytes before rendering thumbnails', async () => {
+ const html=await read('../index-v2.html');
+ assert.match(html,/\[401,403,409,410\]\.includes\(chunkError\.status\)/);
+ assert.match(html,/await image\.decode\(\)/);
+ assert.match(html,/error\.status=r\.status/);
+});
