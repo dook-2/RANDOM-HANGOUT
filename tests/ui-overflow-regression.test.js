@@ -38,7 +38,7 @@ test('public landing page has a clear mobile-first navigation and primary conver
   assert.match(landing, /class="hero-grid"/);
   assert.match(landing, /href="\/signin"[^>]*>Get started<\/a>/);
   assert.match(landing, /max-width:820px[\s\S]*?overflow-x:auto/);
-  assert.match(landing, /aria-label="The Random Hangout group dashboard/);
+  assert.match(landing, /alt="The Random Hangout group dashboard/);
 });
 
 test('mobile workspace retains the drawer and bottom-navigation architecture', () => {
