@@ -1,0 +1,79 @@
+import { useState } from 'react';
+
+export default function WelcomeDashboard({
+  onCreateGroup = async () => {},
+  onJoinGroup = async () => {},
+  initialInviteCode = ''
+}) {
+  const [mode, setMode] = useState(initialInviteCode ? 'join' : null);
+  const [groupName, setGroupName] = useState('');
+  const [createUsername, setCreateUsername] = useState('');
+  const [inviteCode, setInviteCode] = useState(initialInviteCode);
+  const [joinUsername, setJoinUsername] = useState('');
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function submit(event, action, payload) {
+    event.preventDefault();
+    setError('');
+    setPending(true);
+    try {
+      const result = await action(payload);
+      if (result?.error) setError(result.error);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Something went wrong. Try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <main className="rh-react-onboarding" aria-labelledby="rh-welcome-title">
+      <section className="rh-react-hero">
+        <span className="rh-react-kicker">YOUR GROUP, YOUR KIND OF FUN</span>
+        <h1 id="rh-welcome-title">Welcome! What would you like to do?</h1>
+        <p>Start a hangout with your group, or join friends using an invitation code.</p>
+      </section>
+
+      {!mode && (
+        <div className="rh-react-actions">
+          <button className="rh-react-button rh-react-primary" type="button" onClick={() => setMode('create')}>Start a hangout</button>
+          <button className="rh-react-button rh-react-secondary" type="button" onClick={() => setMode('join')}>Join with a code</button>
+        </div>
+      )}
+
+      {mode === 'create' && (
+        <form className="rh-react-form" onSubmit={event => submit(event, onCreateGroup, { label: groupName.trim(), username: createUsername.trim() })}>
+          <h2>Set up your group</h2>
+          <p>Choose a group name and the username your friends will see.</p>
+          <label htmlFor="rh-create-group-name">Group name</label>
+          <input id="rh-create-group-name" name="label" autoComplete="organization" maxLength={40} required value={groupName} onChange={event => setGroupName(event.target.value)} placeholder="e.g. Weekend crew" />
+          <label htmlFor="rh-create-group-username">Your group username</label>
+          <input id="rh-create-group-username" name="username" autoComplete="nickname" maxLength={24} required value={createUsername} onChange={event => setCreateUsername(event.target.value)} placeholder="The name friends will see" />
+          <div className="rh-react-form-actions">
+            <button className="rh-react-button rh-react-primary" type="submit" disabled={pending}>{pending ? 'Creating…' : 'Create group and continue'}</button>
+            <button className="rh-react-button rh-react-secondary" type="button" disabled={pending} onClick={() => { setMode(null); setError(''); }}>Back</button>
+          </div>
+        </form>
+      )}
+
+      {mode === 'join' && (
+        <form className="rh-react-form" onSubmit={event => submit(event, onJoinGroup, { label: inviteCode.trim(), username: joinUsername.trim() })}>
+          <h2>Join a group</h2>
+          <p>Enter the invitation code shared by your host.</p>
+          <label htmlFor="rh-invite-code">Invitation code</label>
+          <input id="rh-invite-code" name="label" autoComplete="off" maxLength={300} required value={inviteCode} onChange={event => setInviteCode(event.target.value)} placeholder="bowling-chess-dart-47" />
+          <label htmlFor="rh-join-username">Your group username</label>
+          <input id="rh-join-username" name="username" autoComplete="nickname" maxLength={24} required value={joinUsername} onChange={event => setJoinUsername(event.target.value)} placeholder="The name friends will see" />
+          <div className="rh-react-form-actions">
+            <button className="rh-react-button rh-react-primary" type="submit" disabled={pending}>{pending ? 'Joining…' : 'Join group'}</button>
+            <button className="rh-react-button rh-react-secondary" type="button" disabled={pending} onClick={() => { setMode(null); setError(''); }}>Back</button>
+          </div>
+        </form>
+      )}
+
+      <p className="rh-react-note">After creating your group, you’ll choose an event template before adding event details.</p>
+      <p className="rh-react-error" role="status" aria-live="polite">{error}</p>
+    </main>
+  );
+}

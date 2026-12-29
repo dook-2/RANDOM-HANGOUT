@@ -2,11 +2,19 @@
   "name": "random-hangout",
   "private": true,
   "type": "module",
-  "dependencies": {
-    "@neondatabase/serverless": "^1.0.0"
-  },
+  "engines": {"node": ">=20.19.0"},
   "scripts": {
     "db:migrate": "node scripts/migrate.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "build:react": "vite build --config vite.react.config.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "5.0.4",
+    "vite": "7.2.2"
   }
 }
