@@ -384,7 +384,7 @@ export function GuestTab({ event, me = '', isHost = false, profiles = {} }) {
               </div>
             </span>
             {(isHost || person.n === me) && (
-              <div className="rh-guest-actions">
+              <div className="actions">
                 {['going', 'maybe', 'no'].map(status => (
                   <button className="btn light small" type="button" key={status} data-type="rsvp" data-id={event.id} data-status={status} data-guest={person.n}>
                     {(person.s === status ? '✓ ' : '') + labels[status]}
