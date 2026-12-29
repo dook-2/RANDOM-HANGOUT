@@ -28,7 +28,7 @@
 .rh-react-button:focus-visible, .rh-react-form input:focus-visible { outline: 3px solid #9b83d3; outline-offset: 2px; }
 .rh-react-button:disabled { opacity: .55; cursor: wait; }
 .rh-react-primary { color: #30245d; background: #ffd34e; }
-.rh-react-secondary { color: var(--ink, #241b49); background: #fff; border-color: var(--line, #e9e5f2); }
+.rh-react-secondary { color: var(--ink, #241b49); background: var(--surface, #fff); border-color: var(--line, #e9e5f2); }
 .rh-react-form { display: grid; gap: 9px; max-width: 560px; }
 .rh-react-form h2 { margin: 0; }
 .rh-react-form p { margin: 0 0 6px; color: var(--muted, #77718b); }
@@ -82,8 +82,10 @@
   border: 1px solid var(--line, #e9e5f2); border-radius: 12px;
   text-align: left; cursor: pointer;
 }
-.rh-react-group-option:hover { border-color: #9b83d3; background: #faf8ff; }
+.rh-react-group-option:hover { border-color: #9b83d3; }
 .rh-react-group-option:focus-visible { outline: 3px solid #9b83d3; outline-offset: 2px; }
 .rh-react-group-option strong, .rh-react-group-option small { display: block; }
 .rh-react-group-option small { margin-top: 2px; color: var(--muted, #77718b); }
 .rh-react-group-option > span:last-child { font-size: 22px; color: var(--purple2, #51409a); }
+
+.rh-react-join-action { margin-top: 14px; }
