@@ -65,7 +65,7 @@ test('creating the first group opens the existing event creator', async () => {
 test('a signed-in group with no events sees event creation, not group joining', async () => {
   const html = await read('index-v2.html');
   const v2 = await read('v2.js');
-  assert.match(html, /if\(!es\.length\)return welcomeDashboard\(\)/);
+  assert.match(html, /if\(!es\.length&&!data\.hasCreatedEvent\)return welcomeDashboard\(\)/);
   assert.match(html, /Your group is ready for its first hangout/);
   assert.match(html, /data-action="new-event">Create your first event/);
   assert.doesNotMatch(html.slice(html.indexOf('function welcomeDashboard'), html.indexOf('function onboardingChecklist')), /Join with a code|href="\/signin"/);
