@@ -96,3 +96,13 @@ test('React My Events preserves RSVP counts, waitlist exclusions and status styl
   assert.match(css, /my-events-create\{min-height:46px/);
   assert.match(css, /my-events-create\{width:100%;min-height:48px/);
 });
+
+
+test('React My Events root is cleaned up when the host leaves the screen', async () => {
+  const entry = await read('src/react/main.jsx');
+  const legacy = await read('index-v2.html');
+  assert.match(entry, /export function unmountMyEvents/);
+  assert.match(legacy, /function unmountReactMyEvents\(\)/);
+  assert.match(legacy, /function login\(\)\{unmountReactMyEvents\(\)/);
+  assert.match(legacy, /if\(!target\?\.isConnected\)\{module\?\.unmountMyEvents\?\.\(\);return\}/);
+});
