@@ -112,15 +112,23 @@ login = async () => {
     enter(pendingRSVP.gid);
     return;
   }
-  if (groups.length === 1) {
-    enter(groups[0].id);
-    return;
-  }
   $('#app').innerHTML = '<div id="rh-react-group-picker-root"></div>';
   const target = document.getElementById('rh-react-group-picker-root');
   mountReact().then(module => {
     if (target?.isConnected && module?.mountGroupPicker) {
-      module.mountGroupPicker(target, { groups, onSelectGroup: gid => enter(gid) });
+      module.mountGroupPicker(target, {
+        groups,
+        createdGroupCount: Number(me.createdGroupCount) || 0,
+        groupCreationLimit: Number(me.groupCreationLimit) || 10,
+        onSelectGroup: gid => enter(gid),
+        onCreateGroup: async payload => {
+          const out = await post({ type: 'create', ...payload });
+          if (!out.gid) return { error: out.error || 'Could not create the group. Try again.' };
+          try { sessionStorage.removeItem('rh2-join'); } catch {}
+          enter(out.gid, true);
+          return { success: true };
+        }
+      });
     }
   });
 
