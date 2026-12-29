@@ -57,3 +57,12 @@ test('React invite join flow preserves the explicit invitation intent', async ()
   assert.match(component, /Back to my groups/);
   assert.match(entry, /export function mountInviteJoin/);
 });
+
+test('group picker includes a create-group flow and displays the ten-group cap', async () => {
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const picker = component.slice(component.indexOf('export function GroupPicker'), component.indexOf('export function InviteJoin'));
+  assert.match(picker, /Create a new group/);
+  assert.match(picker, /createdGroupCount/);
+  assert.match(picker, /groupCreationLimit/);
+  assert.match(picker, /You have reached the limit/);
+});
