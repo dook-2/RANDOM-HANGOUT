@@ -35,3 +35,19 @@ test('Google login sessions have a bounded seven-day lifetime and server-side re
   assert.match(auth, /insert into hg2_sessions/);
   assert.match(google, /s\.exp > Date\.now\(\)/);
 });
+
+
+test('app API, sign-in, OAuth callback and logout share the pinned database when configured', () => {
+  const api = readFileSync(new URL('../api/app-v2.js', import.meta.url), 'utf8');
+  const authSource = readFileSync(new URL('../api/auth-v2.js', import.meta.url), 'utf8');
+  const selection = 'RANDOM_HANGOUT_DATABASE_URL || process.env.DATABASE_URL';
+  assert.ok(api.includes(selection));
+  assert.equal(authSource.split(selection).length - 1, 3);
+});
+
+test('stale group membership clears cached group selection and returns to sign-in', () => {
+  const html = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+  assert.ok(html.includes("r.status===403&&d.error==='You are not in that group.'"));
+  assert.ok(html.includes("localStorage.removeItem('rh2')"));
+  assert.ok(html.includes('auth=null;data=null;activeEvent=null'));
+});
