@@ -25,7 +25,7 @@ test('My Events keeps the empty state and event actions wired to legacy navigati
   assert.match(html, /id="rh-react-my-events-root"/);
   assert.match(html, /module\?\.mountMyEvents/);
   assert.match(html, /activeEvent = id/);
-  assert.match(html, /groupPage = 'create'/);
+  assert.match(html, /groupPage = 'create'/);\n  assert.match(html, /function legacyEventList\\(\\)/);\n  assert.match(html, /React My Events could not load; using the legacy view/);
   assert.match(html, /window\.rhUnmountMyEvents\?\./);
 });
 
