@@ -8,8 +8,10 @@ function syncRouteTitle() {
       ? 'Sign in · The Random Hangout'
       : 'The Random Hangout';
 }
-const enter = gid => {
+let startFirstEventAfterGroupCreation = false;
+const enter = (gid, openEventCreator = false) => {
   history.replaceState(null, '', '/dashboard');
+  activeEvent = null; section = 'overview'; groupPage = openEventCreator ? 'create' : 'dashboard';
   syncRouteTitle();
   auth = { gid };
   const pending = readPendingRSVP();
@@ -45,8 +47,19 @@ login = async () => {
     if (resolved.error) $('#msg').textContent = resolved.error;
   }
   if (me.error) return box(`<p>${esc(me.error)}</p>`);
-  box(`<h2>Choose a group</h2><p class="sub">Open a group dashboard, join with an invitation, or create a new group.</p>${pendingRSVP?.gid ? '<p class="muted">Join the group linked to this event to RSVP.</p>' : me.groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
-  <form data-group-form="join"><div class="field"><label for="join-invite-code">Invitation code or link</label><input id="join-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="bowling-chess-darts-47" value="${esc(code)}" required></div>${input('username', 'Your username in this group')}<button class="btn primary">Join group</button></form>
+  const groups = Array.isArray(me.groups) ? me.groups : [];
+  if (!groups.length && !pendingRSVP?.gid) {
+    $('#app').innerHTML = `<div class="login welcome-login welcome-onboarding">
+    <div class="welcome-dashboard-hero"><span class="welcome-kicker">🎲 YOUR GROUP, YOUR KIND OF FUN</span><h2>Welcome! What would you like to do?</h2><p>Start a hangout with your group, or join friends using an invitation code.</p></div>
+    <div class="welcome-dashboard-actions"><button type="button" class="btn primary" data-welcome-action="create">＋ Start a hangout</button><button type="button" class="btn light" data-welcome-action="join">Join with a code</button></div>
+    <form class="welcome-flow-form" data-group-form="create" hidden><h3>Set up your group</h3><p class="sub">Give your hangout group a name and choose the username your friends will see.</p><div class="field"><label for="welcome-group-name">Group name</label><input id="welcome-group-name" name="label" maxlength="40" placeholder="e.g. Weekend crew" required></div><div class="field"><label for="welcome-group-username">Your group username</label><input id="welcome-group-username" name="username" maxlength="24" placeholder="Your name in this group" required></div><div class="formactions"><button class="btn primary" type="submit">Create group and continue</button><button class="btn light" type="button" data-welcome-action="back">Back</button></div></form>
+    <form class="welcome-flow-form" data-group-form="join" ${code ? '' : 'hidden'}><h3>Join a group</h3><p class="sub">Enter the invitation code shared by your host.</p><div class="field"><label for="welcome-invite-code">Invitation code</label><input id="welcome-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="bowling-chess-dart" value="${esc(code)}" required></div><div class="field"><label for="welcome-join-username">Your group username</label><input id="welcome-join-username" name="username" maxlength="24" placeholder="Your name in this group" required></div><div class="formactions"><button class="btn primary" type="submit">Join group</button><button class="btn light" type="button" data-welcome-action="back">Back</button></div></form>
+    <p class="welcome-dashboard-note">After creating your group, you’ll choose an event template before adding the event details.</p><p><a href="/api/auth-v2?go=logout">Sign out</a></p>
+  </div>`;
+    return;
+  }
+  box(`<h2>Choose a group</h2><p class="sub">Open a group dashboard, join with an invitation, or create a new group.</p>${pendingRSVP?.gid ? '<p class="muted">Join the group linked to this event to RSVP.</p>' : groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
+  <form data-group-form="join"><div class="field"><label for="join-invite-code">Invitation code or link</label><input id="join-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="bowling-chess-dart" value="${esc(code)}" required></div>${input('username', 'Your username in this group')}<button class="btn primary">Join group</button></form>
   <form data-group-form="create">${input('label', 'New group name')}${input('username', 'Your username in this group')}<button class="btn light">Create group</button></form>
   <p><a href="/api/auth-v2?go=logout">Sign out of Google</a></p>`);
   if (code) $('[data-group-form=join] input').value = code;
@@ -64,13 +77,25 @@ document.addEventListener('submit', async ev => {
     if (pending) savePendingRSVP({ ...pending, gid: out.gid });
     history.replaceState(null, '', location.pathname + location.search);
   }
-  enter(out.gid);
+  const openEventCreator = type === 'create' && startFirstEventAfterGroupCreation;
+  startFirstEventAfterGroupCreation = false;
+  enter(out.gid, openEventCreator);
 }, true);
 
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('button');
   if (!b) return;
   const stop = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
+  if (b.dataset.welcomeAction) {
+    stop();
+    const action = b.dataset.welcomeAction;
+    const createForm = document.querySelector('[data-group-form="create"]');
+    const joinForm = document.querySelector('[data-group-form="join"]');
+    if (action === 'create') { startFirstEventAfterGroupCreation = true; if (createForm) { createForm.hidden = false; createForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); createForm.querySelector('input[name="label"]')?.focus(); } if (joinForm) joinForm.hidden = true; }
+    else if (action === 'join') { startFirstEventAfterGroupCreation = false; if (joinForm) { joinForm.hidden = false; joinForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); joinForm.querySelector('input[name="label"]')?.focus(); } if (createForm) createForm.hidden = true; }
+    else if (action === 'back') { startFirstEventAfterGroupCreation = false; if (createForm) createForm.hidden = true; if (joinForm) joinForm.hidden = true; }
+    return;
+  }
   if (b.dataset.group) { stop(); try { sessionStorage.removeItem('rh2-join'); } catch {} enter(b.dataset.group); }
   else if (b.dataset.action === 'signout') { stop(); location.href = '/api/auth-v2?go=logout'; }
   else if (b.dataset.manage) {
@@ -130,7 +155,7 @@ const oldMembers = membersPage;
 membersPage = () => {
   const act = (kind, label) => kind === 'remove' ? `<button class="btn danger small icon-action" type="button" data-manage="${kind}" aria-label="Remove selected member" title="Remove selected member"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg></button>` : `<button class="btn light small" data-manage="${kind}">${label}</button>`;
   const targets = (data.members || []).filter(n => n !== data.me);
-  const memberManagement = data.host ? `<section class="panel member-management-panel"><h3>Host-only member management</h3><p class="sub">Choose a member before changing their role or group access.</p>${targets.length ? `<div class="field"><label for="member-management-target">Group member</label><select id="member-management-target">${targets.map(n => `<option value="${esc(n)}">${esc(n)}${data.roles?.[n] === 'host' ? ' · Co-host' : ''}</option>`).join('')}</select></div><div class="formactions member-management-actions">${act('cohost_add', 'Make co-host')} ${act('cohost_remove', 'Remove co-host')} ${act('remove', 'Remove member')}</div>` : '<p class="muted">There are no other members to manage yet.</p>'}</section>` : '';
+  const memberManagement = data.host ? `<section class="panel member-management-panel"><h3>Host-only member management</h3><p class="sub">Choose a member before changing their role or group access.</p>${targets.length ? `<div class="field"><label for="member-management-target">Group member</label><select id="member-management-target">${targets.map(n => `<option value="${esc(n)}">${esc(n)}${data.roles?.[n] === 'host' ? ' · Co-host' : ''}</option>`).join('')}</select></div><div class="formactions member-management-actions">${act('cohost_add', 'Make co-host')} ${act('cohost_remove', 'Remove co-host')} ${act('remove', 'Remove member')}</div>` : emptyState('No other members to manage yet','Invite someone to the group before changing member roles or access.','<button type="button" class="btn light small" data-action="page" data-page="settings">Open invitations</button>')}</section>` : '';
   const ownership = data.host && data.isOwner && targets.length ? `<section class="panel ownership-management-panel"><h3>Transfer ownership</h3><p class="sub">This high-impact action is kept separate from routine member management. Select the intended member above before continuing.</p><button type="button" class="btn danger" data-manage="transfer">Transfer ownership</button></section>` : '';
   return oldMembers() + memberManagement + ownership;
 };

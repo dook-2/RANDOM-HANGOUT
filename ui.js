@@ -94,6 +94,57 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
 .chat-attachment-unavailable{margin-top:7px;color:var(--muted);font-size:12px;font-style:italic}
 @media(hover:none){.chat-scroll .msg:hover .chat-reaction-bar{opacity:0;visibility:hidden;pointer-events:none}}
 @media(prefers-reduced-motion:reduce){.chat-reaction-bar{transition:none}}
+
+/* New-user welcome, onboarding checklist and consistent next-step empty states. */
+.welcome-dashboard,.welcome-onboarding{width:100%;max-width:760px;margin:clamp(18px,5vh,56px) auto;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
+.welcome-dashboard-hero{position:relative;padding:clamp(22px,5vw,38px);overflow:hidden;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff}
+.welcome-dashboard-hero:after{content:"🎲";position:absolute;right:clamp(12px,4vw,30px);bottom:-26px;font-size:clamp(78px,13vw,116px);opacity:.16;transform:rotate(-12deg);pointer-events:none}
+.welcome-dashboard-hero .welcome-kicker{position:relative;z-index:1}
+.welcome-dashboard-hero h2{position:relative;z-index:1;max-width:540px;margin:9px 0;color:#fff;font-size:clamp(27px,4vw,38px);line-height:1.12}
+.welcome-dashboard-hero p{position:relative;z-index:1;max-width:540px;margin:0;color:#eee8ff;font-size:15px}
+.welcome-dashboard-actions{display:flex;flex-wrap:wrap;gap:10px;padding:22px clamp(18px,4vw,32px) 10px}
+.welcome-dashboard-actions .btn{min-height:48px;min-width:min(190px,100%);text-decoration:none}
+.welcome-dashboard-note{margin:8px clamp(18px,4vw,32px) 24px;color:var(--muted);font-size:13px}
+.welcome-flow-form{display:grid;gap:9px;margin:14px clamp(18px,4vw,32px);padding:17px;border:1px solid var(--line);border-radius:15px;background:color-mix(in srgb,var(--purple2) 4%,var(--surface))}
+.welcome-flow-form h3,.welcome-flow-form p{margin:0}
+.welcome-flow-form .formactions{display:flex;flex-wrap:wrap;gap:8px}
+.welcome-flow-form .btn{min-height:44px}
+.welcome-flow-form[hidden]{display:none!important}
+.onboarding-checklist{padding:17px}
+.onboarding-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+.onboarding-heading .eyebrow{margin:0 0 3px}
+.onboarding-heading h3{margin:0 0 3px;font-size:18px}
+.onboarding-dismiss{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font-size:24px;line-height:1}
+.onboarding-checklist-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.onboarding-step{display:flex;align-items:center;gap:10px;min-width:0;min-height:72px;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);text-align:left;text-decoration:none}
+button.onboarding-step{cursor:pointer}
+.onboarding-step:hover{border-color:var(--purple2);background:color-mix(in srgb,var(--purple2) 5%,var(--surface))}
+.onboarding-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:var(--hangout-lilac,#eee8ff);color:var(--purple);font-size:18px;font-weight:900}
+.onboarding-step-copy{display:grid;gap:2px;min-width:0;flex:1}
+.onboarding-step-copy strong{font-size:13px;line-height:1.25}
+.onboarding-step-copy small{color:var(--muted);font-size:11px;line-height:1.3}
+.onboarding-arrow{color:var(--purple2);font-size:18px}
+.onboarding-step.is-done{background:color-mix(in srgb,var(--green) 6%,var(--surface));border-color:color-mix(in srgb,var(--green) 28%,var(--line))}
+.onboarding-step.is-done .onboarding-icon{background:color-mix(in srgb,var(--green) 15%,var(--surface));color:var(--green)}
+.onboarding-state{flex:0 0 auto;color:var(--green);font-size:11px;font-weight:900}
+.empty-state{display:grid;justify-items:center;gap:7px;padding:23px 16px;text-align:center}
+.empty-state>strong{color:var(--ink);font-size:15px}
+.empty-state>p{max-width:470px;margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.empty-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:5px}
+.empty-actions .btn{min-height:44px}
+@media(max-width:760px){
+ .welcome-dashboard,.welcome-onboarding{margin:12px auto;border-radius:17px}
+ .welcome-dashboard-actions{display:grid;grid-template-columns:1fr;padding-top:17px}
+ .welcome-dashboard-actions .btn{width:100%;min-width:0}
+ .welcome-dashboard-note{margin-bottom:18px}
+ .onboarding-checklist{padding:14px}
+ .onboarding-checklist-steps{grid-template-columns:1fr;gap:7px}
+ .onboarding-step{min-height:60px}
+ .welcome-flow-form{padding:13px}
+ .welcome-flow-form .formactions{display:grid;grid-template-columns:1fr}
+ .welcome-flow-form .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.welcome-dashboard *,.onboarding-checklist *{scroll-behavior:auto!important;transition:none!important}}
 </style>`);
   const brand = document.querySelector('.topbar .brand');
   // The brand action is contextual: group workspace -> dashboard;
@@ -133,7 +184,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     const stars = `<div class="field"><label>Your rating</label><select name="stars" required><option value="">Choose stars</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${mine?.stars === n ? 'selected' : ''}>${'★'.repeat(n)}</option>`).join('')}</select></div>`;
     return `<div class="stats">${card('Invited', e.rsvp.length)}${card('Attended', e.attended)}</div>
     <section class="panel"><h3>Reviews</h3>${score ? `<p>${star(score)} ${score.toFixed(1)}</p>` : ''}
-    ${Object.entries(e.reviews || {}).map(([n, r]) => `<article class="review"><strong>${esc(n)}</strong> ${r.stars ? star(r.stars) : ''}${questions.filter(([k]) => r[k]).map(([k, l]) => `<p><small>${l}</small><br>${esc(sentence(r[k]))}</p>`).join('')}</article>`).join('') || '<p class="muted">No reviews yet.</p>'}
+    ${Object.entries(e.reviews || {}).map(([n, r]) => `<article class="review"><strong>${esc(n)}</strong> ${r.stars ? star(r.stars) : ''}${questions.filter(([k]) => r[k]).map(([k, l]) => `<p><small>${l}</small><br>${esc(sentence(r[k]))}</p>`).join('')}</article>`).join('') || emptyState('No reviews yet','Reviews help your group learn what worked well after an event.',went?'<button type="button" class="btn light small" data-action="focus-review">Write a review</button>':'<button type="button" class="btn light small" data-action="section" data-section="guests">Check your attendance</button>')}
     ${went ? `<details class="add"><summary>${mine ? 'Edit my review' : 'Leave a review'}</summary>${form('review', e.id, stars + fields, 'Publish review')}</details>` : '<p class="muted">Members who are checked in can leave a review.</p>'}</section>`;
   };
 
@@ -141,9 +192,9 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     const photos = (Array.isArray(e.photos) ? e.photos : []).filter(p => p && p.id);
     const files = Array.isArray(e.files) ? e.files.filter(f => f && f.id) : [];
     return `<section class="panel"><h3>Photos</h3>
-      ${photos.length ? `<div class="media-grid">${photos.map((p, i) => `<figure class="media-tile"><a data-thumb="${esc(p.id)}" data-event-photo="${esc(p.id)}" data-event-id="${esc(e.id)}" data-event-gallery="${esc(JSON.stringify(photos.map(x=>x.id)))}" data-download="event-photo-${i + 1}.jpg" tabindex="0" aria-label="Loading event photo ${i + 1}">Loading…</a><figcaption>Added by ${esc(p.n || 'A member')}</figcaption></figure>`).join('')}</div>` : '<p class="empty">No photos yet. Add the first one.</p>'}
+      ${photos.length ? `<div class="media-grid">${photos.map((p, i) => `<figure class="media-tile"><a data-thumb="${esc(p.id)}" data-event-photo="${esc(p.id)}" data-event-id="${esc(e.id)}" data-event-gallery="${esc(JSON.stringify(photos.map(x=>x.id)))}" data-download="event-photo-${i + 1}.jpg" tabindex="0" aria-label="Loading event photo ${i + 1}">Loading…</a><figcaption>Added by ${esc(p.n || 'A member')}</figcaption></figure>`).join('')}</div>` : emptyState('No photos yet','Photos added here become part of this event’s shared gallery.','<button type="button" class="btn light small" data-action="focus-event-photo">Choose a photo</button>')}
       <label class="upload">Add a photo (up to 10 MB)<input type="file" accept="image/*,.heic,.heif" data-kind="Photo" data-id="${esc(e.id)}"></label></section>
-      <section class="panel"><h3>Files</h3>${files.map(f => `<div class="line"><span>${esc(f.name || 'File')} <small>${esc(f.n || 'A member')}</small></span><button type="button" class="btn light small" data-file="${esc(f.id)}" data-name="${esc(f.name || 'download')}">Download</button></div>`).join('') || '<p class="muted">No files yet.</p>'}
+      <section class="panel"><h3>Files</h3>${files.map(f => `<div class="line"><span>${esc(f.name || 'File')} <small>${esc(f.n || 'A member')}</small></span><button type="button" class="btn light small" data-file="${esc(f.id)}" data-name="${esc(f.name || 'download')}">Download</button></div>`).join('') || emptyState('No files yet','Share documents and other event files with the group.','<button type="button" class="btn light small" data-action="focus-event-file">Choose a file</button>')}
       <label class="upload">Add a file (up to 10 MB)<input type="file" id="doc" data-kind="File" data-id="${esc(e.id)}"></label></section>`;
   };
 
@@ -299,7 +350,7 @@ html[data-theme=dark] .mobile-nav-item.active{background:#393052;color:#fff}
     const target = ev.target.closest('[data-action="page"],[data-action="open"],[data-action="section"],[data-switch-gid],[data-manage="switch"],[data-type="back"]');
     if (!target) return;
     if (target.matches('[data-action="page"]')) { activeEvent = null; groupPage = target.dataset.page; }
-    else if (target.matches('[data-action="open"]')) { activeEvent = target.dataset.id; section = 'overview'; }
+    else if (target.matches('[data-action="open"]')) { activeEvent = target.dataset.id; section = target.dataset.section || 'overview'; }
     else if (target.matches('[data-action="section"]')) section = target.dataset.section;
     else if (target.hasAttribute('data-switch-gid')) { activeEvent = null; groupPage = 'dashboard'; }
     else if (target.dataset.manage === 'switch') { activeEvent = null; groupPage = 'dashboard'; }
