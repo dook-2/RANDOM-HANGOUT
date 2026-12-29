@@ -34,7 +34,8 @@ test('React group-empty state offers event creation without invitation joining',
   assert.match(component, /export function GroupEmptyState/);
   assert.match(component, /Your group is ready for its first hangout/);
   assert.match(component, /Create your first event/);
-  assert.doesNotMatch(component.slice(component.indexOf('export function GroupEmptyState')), /Join with a code|invitation code/);
+  const emptyState = component.slice(component.indexOf('export function GroupEmptyState'), component.indexOf('export function GroupPicker'));
+  assert.doesNotMatch(emptyState, /Join with a code|invitation code/);
   assert.match(entry, /export function mountGroupEmptyState/);
 });
 
