@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin } from './WelcomeDashboard.jsx';
+import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin, MyEvents } from './WelcomeDashboard.jsx';
 import './styles.css';
 
 // Explicit mount only. The legacy app continues to own every production
@@ -61,6 +61,23 @@ export function mountInviteJoin(target, props = {}) {
     mountedRoots.set(target, root);
   }
   root.render(<InviteJoin {...props} />);
+  return () => {
+    root.unmount();
+    mountedRoots.delete(target);
+  };
+}
+
+
+export function mountMyEvents(target, props = {}) {
+  if (!(target instanceof Element)) {
+    throw new TypeError('mountMyEvents requires a DOM element.');
+  }
+  let root = mountedRoots.get(target);
+  if (!root) {
+    root = createRoot(target);
+    mountedRoots.set(target, root);
+  }
+  root.render(<MyEvents {...props} />);
   return () => {
     root.unmount();
     mountedRoots.delete(target);

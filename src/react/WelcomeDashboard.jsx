@@ -213,3 +213,78 @@ export function InviteJoin({ initialInviteCode = '', isEventRsvp = false, onJoin
     </main>
   );
 }
+
+
+function eventDateLabel(value) {
+  if (!value) return 'Date to be confirmed';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString('en', {
+    dateStyle: 'medium',
+    ...(String(value).includes('T') ? { timeStyle: 'short' } : {})
+  });
+}
+
+function eventCounts(event) {
+  const rsvps = Array.isArray(event.rsvp) ? event.rsvp : [];
+  const waitlist = Array.isArray(event.waitlist) ? event.waitlist : [];
+  return {
+    invited: rsvps.length,
+    going: rsvps.filter(person => person.s === 'going' && !waitlist.includes(person.n)).length
+  };
+}
+
+export function MyEvents({ events = [], onOpenEvent = () => {}, onCreateEvent = () => {} }) {
+  const list = Array.isArray(events) ? events : [];
+  return (
+    <section className="my-events-page" aria-labelledby="rh-my-events-title">
+      <div className="head my-events-header">
+        <div>
+          <p className="eyebrow">Your plans</p>
+          <h2 id="rh-my-events-title">My events</h2>
+          <p className="sub">Manage your upcoming and past events in one place.</p>
+        </div>
+        <button className="btn primary my-events-create" type="button" onClick={onCreateEvent}>＋ Create event</button>
+      </div>
+      <div className="event-list my-events-list" aria-live="polite">
+        {list.length ? list.map(event => {
+          const counts = eventCounts(event);
+          const status = event.status || 'planning';
+          const statusClass = status === 'confirmed' || status === 'completed'
+            ? 'green'
+            : status === 'cancelled' ? 'redpill' : 'yellow';
+          return (
+            <article className="event-card" key={event.id}>
+              <div className="event-top">
+                <div>
+                  <div className="event-title">{event.title || 'Untitled event'}</div>
+                  <div className="meta">
+                    <span>▦ {eventDateLabel(event.when)}</span>
+                    <span>⌖ {event.venue || 'Venue pending'}</span>
+                  </div>
+                </div>
+                <span className={`pill ${statusClass}`}>{status}</span>
+              </div>
+              <div className="event-bottom">
+                <div className="actions">
+                  {event.isEventHost && <span className="chip">Your event</span>}
+                  <span className="chip">👥 {counts.invited} invited</span>
+                  <span className="chip">✓ {counts.going} going</span>
+                </div>
+                <button className="btn dark small" type="button" onClick={() => onOpenEvent(event.id)} aria-label={`Open ${event.title || 'event'}`}>Open event →</button>
+              </div>
+            </article>
+          );
+        }) : (
+          <div className="empty empty-state">
+            <strong>No events yet</strong>
+            <p>Your event list is clear. Create an event when your group is ready to plan.</p>
+            <div className="empty-actions">
+              <button className="btn primary small" type="button" onClick={onCreateEvent}>Create an event</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
