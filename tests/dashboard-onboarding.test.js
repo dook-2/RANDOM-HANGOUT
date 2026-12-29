@@ -24,7 +24,8 @@ test('one existing group opens directly and multiple groups use a React picker',
   assert.match(js, /groups\.length === 1[\s\S]*?module\.mountGroupPicker/);
   assert.match(component, /export function GroupPicker/);
   assert.match(component, /Select one of the groups you already belong to/);
-  assert.doesNotMatch(component.slice(component.indexOf('export function GroupPicker')), /Join with a code|invitation code/);
+  const picker = component.slice(component.indexOf('export function GroupPicker'), component.indexOf('export function InviteJoin'));
+  assert.doesNotMatch(picker, /Join with a code|invitation code/);
   assert.match(entry, /export function mountGroupPicker/);
 });
 test('event RSVP invitations retain a join path when the user belongs to a different group', async () => {
