@@ -131,6 +131,7 @@ function apply(d, b, me, host, senderId = '', groupId = '', memberId = '') {
     });
     const tasks = selected('todo').map(label => ({ id: randomUUID(), by: me, label: str(label, 200) || fail('A To do item is missing its name.'), assignee: '', due: '', done: false }));
     const title = str(b.title) || 'New event';
+    d.hasCreatedEvent = true;
     d.events.push({ id: randomUUID(), title, hostSub: senderId, hostName: me, when: str(b.when), venue: str(b.venue),
       payToNumber: str(b.payToNumber, 30), payToName: str(b.payToName, 80), fee: num(b.fee), cap: num(b.cap), rsvp: [],
       notes: str(b.notes, 400), status: 'planning', tasks, items: bring, lines: buy, menu: [], pays: [], expenses: [], scores: [] });
@@ -144,7 +145,7 @@ function apply(d, b, me, host, senderId = '', groupId = '', memberId = '') {
   const find = (list) => list.find(x => x.id === b.ref) || fail('That entry no longer exists.');
   const label = () => str(b.label) || fail('Enter a name first.');
   switch (b.type) {
-    case 'remove': needEventHost(); d.events = d.events.filter(x => x !== e); break;
+    case 'remove': needEventHost(); d.hasCreatedEvent = true; d.events = d.events.filter(x => x !== e); break;
     case 'rsvp': {
       const who = eventHost && b.guest ? str(b.guest, 30) : me;
       const going = b.status === 'going';
