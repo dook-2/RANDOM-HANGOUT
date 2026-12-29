@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin } from './WelcomeDashboard.jsx';
+import MyEvents from './MyEvents.jsx';
 import './styles.css';
 
 // Explicit mount only. The legacy app continues to own every production
@@ -65,4 +66,29 @@ export function mountInviteJoin(target, props = {}) {
     root.unmount();
     mountedRoots.delete(target);
   };
+}
+
+
+// My Events is mounted as an isolated React-owned subtree. The host page
+// continues to own data loading, permissions, and navigation.
+let myEventsRoot = null;
+let myEventsTarget = null;
+
+export function mountMyEvents(target, props = {}) {
+  if (!(target instanceof Element)) {
+    throw new TypeError('mountMyEvents requires a DOM element.');
+  }
+  if (myEventsTarget !== target) {
+    myEventsRoot?.unmount();
+    myEventsRoot = createRoot(target);
+    myEventsTarget = target;
+  }
+  myEventsRoot.render(<MyEvents {...props} />);
+  return unmountMyEvents;
+}
+
+export function unmountMyEvents() {
+  myEventsRoot?.unmount();
+  myEventsRoot = null;
+  myEventsTarget = null;
 }
