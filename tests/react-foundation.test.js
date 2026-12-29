@@ -66,3 +66,33 @@ test('group picker includes a create-group flow and displays the ten-group cap',
   assert.match(picker, /groupCreationLimit/);
   assert.match(picker, /You have reached the limit/);
 });
+
+
+test('React My Events owns its list subtree and delegates event navigation', async () => {
+  const component = await read('src/react/MyEvents.jsx');
+  const entry = await read('src/react/main.jsx');
+  const legacy = await read('index-v2.html');
+  const listRenderer = legacy.slice(legacy.indexOf('function eventList'), legacy.indexOf('function calendarPage'));
+
+  assert.match(component, /export default function MyEvents/);
+  assert.match(component, /items\.map\(event =>/);
+  assert.match(component, /onOpenEvent\(event\.id\)/);
+  assert.match(component, /onCreateEvent/);
+  assert.match(component, /aria-labelledby="my-events-title"/);
+  assert.match(entry, /export function mountMyEvents/);
+  assert.match(entry, /export function unmountMyEvents/);
+  assert.match(entry, /myEventsRoot\?\.unmount\(\)/);
+  assert.match(listRenderer, /rh-react-my-events-root/);
+  assert.doesNotMatch(listRenderer, /eventCard/);
+  assert.match(legacy, /onOpenEvent:id=>\{activeEvent=id;section='overview';render\(\)\}/);
+});
+
+test('React My Events preserves RSVP counts, waitlist exclusions and status styling', async () => {
+  const component = await read('src/react/MyEvents.jsx');
+  const css = await read('polish.css');
+  assert.match(component, /rsvp\.filter\(person => person\.s === 'going' && !waitlist\.has\(person\.n\)\)/);
+  assert.match(component, /status === 'confirmed' \|\| status === 'completed'/);
+  assert.match(component, /status === 'cancelled'/);
+  assert.match(css, /my-events-create\{min-height:46px/);
+  assert.match(css, /my-events-create\{width:100%;min-height:48px/);
+});
