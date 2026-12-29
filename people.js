@@ -34,7 +34,7 @@ function gamesTab(e) {
   <section class="panel"><h3>All-time leaderboard</h3>${Object.entries(wins()).sort((a, b) => b[1] - a[1]).map(([n, c]) => line(esc(displayMemberName(n)), c + ' wins')).join('') || emptyState('No wins yet','The leaderboard updates when game results are recorded.','<button type="button" class="btn light small" data-action="focus-game">Record a winner</button>')}</section>`;
 }
 
-function tasksTab(e) {
+function legacyTasksTab(e) {
   const h = !!data.host || !!e.canManage || !!e.isEventHost;
   const tasks = e.tasks || [];
   // Only guests who have responded Going or Maybe to this event can be assigned.
@@ -84,4 +84,9 @@ function myPlans() {
 
 function guestsTab(e) {
   return '<div id="rh-react-guests-root"><p class="sub" role="status">Loading guests…</p></div>';
+}
+
+
+function tasksTab(e) {
+  return '<div id="rh-react-tasks-root"><p class="sub" role="status">Loading tasks…</p></div>';
 }

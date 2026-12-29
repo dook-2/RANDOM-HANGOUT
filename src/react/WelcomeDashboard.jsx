@@ -432,3 +432,89 @@ export function GuestTab({ event, me = '', isHost = false, profiles = {} }) {
     </>
   );
 }
+
+
+export function TaskTab({ event, me = '', isHost = false }) {
+  const tasks = Array.isArray(event?.tasks) ? event.tasks : [];
+  const names = [...new Set((Array.isArray(event?.rsvp) ? event.rsvp : [])
+    .filter(person => person && ['going', 'maybe'].includes(person.s) && typeof person.n === 'string' && person.n.trim())
+    .map(person => person.n))].sort((a, b) => a.localeCompare(b));
+
+  const assigneeSelect = (current = '') => {
+    const selected = names.includes(current) ? current : '';
+    return (
+      <div className="field">
+        <label>Assign to</label>
+        <select name="assignee" aria-label="Assign to" defaultValue={selected}>
+          <option value="">Unassigned</option>
+          {names.map(name => <option value={name} key={name}>{name}</option>)}
+        </select>
+      </div>
+    );
+  };
+
+  return (
+    <section className="panel">
+      <h3>Event tasks</h3>
+      {tasks.length ? tasks.map(task => {
+        const canEdit = isHost || task.by === me;
+        return (
+          <div className="task-item" key={task.id}>
+            <div className="task-row">
+              <div className="task-row-copy">
+                <strong>{task.label}</strong>
+                <small>{task.assignee ? 'Assigned to ' + task.assignee : 'Unassigned'}{task.due ? ' · Due ' + task.due : ''}</small>
+              </div>
+              <div className="task-row-actions">
+                <button className="btn light small" type="button" data-type="done" data-id={event.id} data-ref={task.id}>
+                  {task.done ? '✓ Done' : 'Mark done'}
+                </button>
+                {canEdit && (
+                  <details className="pen task-edit">
+                    <summary aria-label="Edit task" title="Edit task">✏️</summary>
+                    <div className="task-edit-actions">
+                      <form data-type="task_save" data-id={event.id}>
+                        <input type="hidden" name="ref" value={task.id} />
+                        <div className="task-edit-fields">
+                          <div className="field">
+                            <label>Task</label>
+                            <input name="label" aria-label="Task" defaultValue={task.label} required />
+                          </div>
+                          {assigneeSelect(task.assignee || '')}
+                          <div className="field">
+                            <label>Due date</label>
+                            <input type="date" name="due" aria-label="Due date" defaultValue={task.due || ''} />
+                          </div>
+                        </div>
+                        <div className="formactions"><button className="btn primary" type="submit">Save task</button></div>
+                      </form>
+                      <div className="task-edit-delete">
+                        <button className="btn light small" type="button" data-type="task_del" data-id={event.id} data-ref={task.id} data-sure="1">Delete</button>
+                      </div>
+                    </div>
+                  </details>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      }) : (
+        <div className="empty empty-state">
+          <strong>No tasks yet</strong>
+          <p>Tasks help the group split up preparation and see what still needs doing.</p>
+          {isHost
+            ? <button className="btn light small" type="button" data-action="focus-task-form">Add a task</button>
+            : <button className="btn light small" type="button" data-action="page" data-page="chat">Ask the host about tasks</button>}
+        </div>
+      )}
+      {isHost ? (
+        <form data-type="task" data-id={event.id}>
+          <div className="field"><input name="label" aria-label="Task description" placeholder="Task description" required /></div>
+          {assigneeSelect('')}
+          <div className="field"><label>Due date</label><input name="due" type="date" aria-label="Due date" /></div>
+          <div className="formactions"><button className="btn primary" type="submit">Add task</button></div>
+        </form>
+      ) : <p className="muted">The event host manages and assigns tasks.</p>}
+    </section>
+  );
+}
