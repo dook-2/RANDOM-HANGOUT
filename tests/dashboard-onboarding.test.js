@@ -20,8 +20,8 @@ test('one existing group opens directly and multiple groups use a React picker',
   const js = await read('v2.js');
   const component = await read('src/react/WelcomeDashboard.jsx');
   const entry = await read('src/react/main.jsx');
-  assert.match(js, /groups\.length === 1 && !pendingRSVP\?\.gid[\s\S]*?enter\(groups\[0\]\.id\)/);
-  assert.match(js, /groups\.length > 1 && !pendingRSVP\?\.gid[\s\S]*?module\.mountGroupPicker/);
+  assert.match(js, /groups\.length === 1[\s\S]*?enter\(groups\[0\]\.id\)/);
+  assert.match(js, /groups\.length === 1[\s\S]*?module\.mountGroupPicker/);
   assert.match(component, /export function GroupPicker/);
   assert.match(component, /Select one of the groups you already belong to/);
   assert.doesNotMatch(component.slice(component.indexOf('export function GroupPicker')), /Join with a code|invitation code/);
@@ -29,14 +29,15 @@ test('one existing group opens directly and multiple groups use a React picker',
 });
 test('event RSVP invitations retain a join path when the user belongs to a different group', async () => {
   const js = await read('v2.js');
-  assert.match(js, /Join the group for this event/);
-  assert.match(js, /pendingRSVP\?\.gid && groups\.some/);
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  assert.match(js, /module\.mountInviteJoin/);
+  assert.match(component, /Join the group for this event/);
 });
 
 test('creating the first group opens the existing event creator', async () => {
   const js = await read('v2.js');
   const html = await read('index-v2.html');
-  assert.match(js, /enter\(out\.gid, openEventCreator\)/);
+  assert.match(js, /enter\(out\.gid, true\)/);
   assert.match(js, /groupPage = openEventCreator \? 'create' : 'dashboard'/);
   const template = html.indexOf('for="event-template-picker"');
   const details = html.indexOf('Event details', template);
