@@ -2,28 +2,38 @@
 
 ## Current boundary
 
-The production application remains the existing vanilla JavaScript application. React is introduced as an isolated screen layer; no legacy script is removed, no API route is changed, and no database or authentication contract is modified in this foundation step.
+The production application still uses its established vanilla JavaScript host for authentication, API requests, permissions, persistence and global navigation. React owns only explicitly mounted screen subtrees. No legacy script is removed, no API route or database contract is changed, and no screen has two rendering owners.
 
-## Foundation
+## Completed foundation and onboarding integration
 
-- React and React DOM are pinned in package.json.
-- Vite compiles the JSX entry into the ignored react-build/ directory.
-- mountOnboarding(element, props) is an explicit mount function. It never mounts itself and is not loaded by the current production HTML.
-- The first component is the welcome/create/join screen. It receives callbacks from its host and does not call APIs or access session storage directly.
-- The component owns only its local form state. The existing application remains responsible for authentication, group creation/join requests, navigation and persistence.
+- React and React DOM are pinned in `package.json`; Vite builds the isolated browser bundle into the ignored `react-build/` directory.
+- Explicit mount adapters cover welcome/create/join, group picker, invite join and the first-group empty state.
+- The legacy host supplies callbacks for authentication, group selection, creation, joining and event creation.
+- The React components do not call application APIs or access session storage directly.
+
+## Current feature increment: My Events
+
+- `src/react/MyEvents.jsx` owns the My Events list and its responsive event-card subtree.
+- The legacy host supplies the existing event records and navigation callbacks.
+- Event open continues to set the active event and its Overview section; Create event continues to use the existing event-template flow.
+- RSVP totals, waitlist exclusions, event status labels and host badges retain the established data semantics.
+- A single React root is reused for the active My Events mount and unmounted when the host leaves the screen or replaces its DOM target.
+- Existing API contracts, event persistence, permissions, server-side validation, Neon schema, chat/media and Drive integrations remain unchanged.
 
 ## Migration sequence
 
-1. Foundation (this change): add React, Vite, the isolated onboarding component, styles, build validation and migration boundaries.
-2. Onboarding integration: add a dedicated React mount point and a thin adapter to existing API/session/navigation functions. Verify create, join-code prefill, first-event template routing and no-event states.
-3. Reusable UI: extract buttons, fields, dialogs, cards, tabs, empty states and responsive navigation without changing data contracts.
-4. Feature migration: migrate guests/tasks, budget/payments, chat/media and group settings one module at a time.
-5. Legacy retirement: remove vanilla rendering only after each migrated screen has equivalent behavior, authorization coverage and regression tests.
+1. Foundation: complete.
+2. Onboarding and group-selection integration: complete.
+3. First feature screen (My Events): current increment; require CI, CodeQL and regression checks before merge.
+4. Migrate guests/check-in and tasks, then budget/payments, chat/media and group settings as separate increments.
+5. Extract shared buttons, fields, dialogs, cards, tabs, empty states and responsive navigation where repeated patterns are proven.
+6. Retire legacy rendering only after each screen has equivalent behavior, authorization coverage, data-contract tests and responsive/authenticated acceptance coverage.
 
 ## Non-negotiable safeguards
 
-- One rendering owner per screen; do not let React and legacy scripts mutate the same DOM subtree.
-- Keep existing authentication/session handling, API contracts, server-side permissions, invitation validation, Neon schema and Google Drive integration unchanged unless separately reviewed.
-- Keep existing Vercel static/API routing intact during the foundation and onboarding integration.
+- One rendering owner per screen; never let React and legacy scripts mutate the same DOM subtree.
+- Keep authentication/session handling, API contracts, server-side permissions, invitation validation, Neon schema and Google Drive integration unchanged unless separately reviewed.
+- Keep Vercel static/API routing intact during incremental migration.
 - No database migration is part of the React work.
-- Do not deploy the React bundle until the migrated route has build, regression, responsive and authenticated acceptance coverage.
+- Do not deploy a newly migrated screen until build, regression, responsive and authenticated acceptance coverage pass.
+- Preserve existing data shape and derive displayed metrics from the same source records as the legacy screen.
