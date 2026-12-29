@@ -51,8 +51,10 @@ test('a signed-in group with no events sees event creation, not group joining', 
   assert.match(html, /data-action="new-event">Create your first event/);
   assert.doesNotMatch(html.slice(html.indexOf('function welcomeDashboard'), html.indexOf('function onboardingChecklist')), /Join with a code|href="\/signin"/);
   assert.match(html, /mountGroupEmptyState/);
-  assert.match(v2, /if \(!groups\.length && !pendingRSVP\?\.gid\)/);
-  assert.match(v2, /data-welcome-action="join">Join with a code/);
+  assert.match(v2, /if \(!groups\.length\)/);
+  assert.match(v2, /module\.mountMembership/);
+  const membership = await read('src/react/WelcomeDashboard.jsx');
+  assert.match(membership, /Join with a code/);
 });
 
 test('host checklist is group-scoped, dismissible and links to existing features', async () => {

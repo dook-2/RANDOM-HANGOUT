@@ -57,7 +57,10 @@ test('legal pages return to the public landing route and use responsive layouts'
 
 test('sign-in group selection does not show an inactive workspace menu', () => {
   const app = readFileSync(new URL('../v2.js', import.meta.url), 'utf8');
-  assert.match(app, /<h2>Choose a group<\/h2>/);
+  const picker = readFileSync(new URL('../src/react/WelcomeDashboard.jsx', import.meta.url), 'utf8');
+  assert.match(app, /module\.mountGroupPicker/);
+  assert.match(picker, /<h1 id="rh-group-picker-title">Choose a group<\/h1>/);
+  assert.doesNotMatch(app, /Choose a group[\s\S]*data-group-form="join"/);
   assert.match(polish, /body:has\(\.login\) \.topbar #menu\{display:none!important\}/);
 });
 

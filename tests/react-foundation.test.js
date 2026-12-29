@@ -47,3 +47,12 @@ test('React membership and group picker mount through explicit adapters', async 
   assert.match(component, /export function GroupPicker/);
   assert.match(css, /\.rh-react-group-option/);
 });
+
+test('React invite join flow preserves the explicit invitation intent', async () => {
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const entry = await read('src/react/main.jsx');
+  assert.match(component, /export function InviteJoin/);
+  assert.match(component, /Join the group for this event/);
+  assert.match(component, /Back to my groups/);
+  assert.match(entry, /export function mountInviteJoin/);
+});

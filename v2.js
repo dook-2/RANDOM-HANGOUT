@@ -53,8 +53,41 @@ login = async () => {
   }
   if (me.error) return box(`<p>${esc(me.error)}</p>`);
 
+
   const groups = Array.isArray(me.groups) ? me.groups : [];
+  const joinGroup = async payload => {
+    const out = await post({ type: 'join', ...payload });
+    if (!out.gid) return { error: out.error || 'Could not join the group. Check the invitation code.' };
+    try { sessionStorage.removeItem('rh2-join'); } catch {}
+    const pending = readPendingRSVP();
+    if (pending) savePendingRSVP({ ...pending, gid: out.gid });
+    history.replaceState(null, '', location.pathname + location.search);
+    enter(out.gid);
+    return { success: true };
+  };
   const mountReact = () => window.rhLoadReact ? window.rhLoadReact() : Promise.resolve(null);
+  const mountInviteJoin = isEventRsvp => {
+    $('#app').innerHTML = '<div id="rh-react-invite-join-root"></div>';
+    const target = document.getElementById('rh-react-invite-join-root');
+    mountReact().then(module => {
+      if (target?.isConnected && module?.mountInviteJoin) {
+        module.mountInviteJoin(target, {
+          initialInviteCode: code,
+          isEventRsvp,
+          onJoinGroup: joinGroup,
+          onCancel: () => {
+            try { sessionStorage.removeItem('rh2-join'); } catch {}
+            history.replaceState(null, '', '/signin');
+            login();
+          }
+        });
+      }
+    });
+  };
+  if (groups.length && (code || (pendingRSVP?.gid && !groups.some(group => String(group.id) === String(pendingRSVP.gid))))) {
+    mountInviteJoin(Boolean(pendingRSVP?.gid));
+    return;
+  }
   if (!groups.length) {
     $('#app').innerHTML = '<div id="rh-react-membership-root"></div>';
     const target = document.getElementById('rh-react-membership-root');
@@ -70,16 +103,7 @@ login = async () => {
           enter(out.gid, true);
           return { success: true };
         },
-        onJoinGroup: async payload => {
-          const out = await post({ type: 'join', ...payload });
-          if (!out.gid) return { error: out.error || 'Could not join the group. Check the invitation code.' };
-          try { sessionStorage.removeItem('rh2-join'); } catch {}
-          const pending = readPendingRSVP();
-          if (pending) savePendingRSVP({ ...pending, gid: out.gid });
-          history.replaceState(null, '', location.pathname + location.search);
-          enter(out.gid);
-          return { success: true };
-        }
+        onJoinGroup: joinGroup
       });
     });
     return;
@@ -88,23 +112,17 @@ login = async () => {
     enter(pendingRSVP.gid);
     return;
   }
-  if (groups.length === 1 && !pendingRSVP?.gid) {
+  if (groups.length === 1) {
     enter(groups[0].id);
     return;
   }
-  if (groups.length > 1 && !pendingRSVP?.gid) {
-    $('#app').innerHTML = '<div id="rh-react-group-picker-root"></div>';
-    const target = document.getElementById('rh-react-group-picker-root');
-    mountReact().then(module => {
-      if (target?.isConnected && module?.mountGroupPicker) {
-        module.mountGroupPicker(target, { groups, onSelectGroup: gid => enter(gid) });
-      }
-    });
-    return;
-  }
-  box(`<h2>Join the group for this event</h2><p class="sub">You are already a member of another group. To RSVP to this event, join the group that shared its invitation.</p>
-  <form data-group-form="join"><div class="field"><label for="join-invite-code">Invitation code or link</label><input id="join-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="Paste the event group's invitation code" value="${esc(code)}" required></div>${input('username', 'Your username in this group')}<button class="btn primary">Join event group</button></form>
-  <p><a href="/api/auth-v2?go=logout">Sign out of Google</a></p>`);
+  $('#app').innerHTML = '<div id="rh-react-group-picker-root"></div>';
+  const target = document.getElementById('rh-react-group-picker-root');
+  mountReact().then(module => {
+    if (target?.isConnected && module?.mountGroupPicker) {
+      module.mountGroupPicker(target, { groups, onSelectGroup: gid => enter(gid) });
+    }
+  });
 
 };
 

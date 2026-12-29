@@ -116,3 +116,45 @@ export function GroupPicker({ groups = [], onSelectGroup = () => {} }) {
     </main>
   );
 }
+
+export function InviteJoin({ initialInviteCode = '', isEventRsvp = false, onJoinGroup = async () => {}, onCancel = () => {} }) {
+  const [inviteCode, setInviteCode] = useState(initialInviteCode);
+  const [username, setUsername] = useState('');
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    setError('');
+    setPending(true);
+    try {
+      const result = await onJoinGroup({ label: inviteCode.trim(), username: username.trim() });
+      if (result?.error) setError(result.error);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not join this group. Try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <main className="rh-react-onboarding" aria-labelledby="rh-invite-join-title">
+      <section className="rh-react-hero">
+        <span className="rh-react-kicker">YOUR HANGOUTS</span>
+        <h1 id="rh-invite-join-title">{isEventRsvp ? 'Join the group for this event' : 'Join another group'}</h1>
+        <p>{isEventRsvp ? 'Join the group that shared this event invitation so you can continue to its RSVP.' : 'You are already a member of a group. This invitation will add another group to your account.'}</p>
+      </section>
+      <form className="rh-react-form" onSubmit={submit}>
+        <label htmlFor="rh-existing-invite-code">Invitation code or link</label>
+        <input id="rh-existing-invite-code" name="label" autoComplete="off" maxLength={300} required value={inviteCode} onChange={event => setInviteCode(event.target.value)} placeholder="Paste the invitation code" />
+        <label htmlFor="rh-existing-join-username">Your username in this group</label>
+        <input id="rh-existing-join-username" name="username" autoComplete="nickname" maxLength={24} required value={username} onChange={event => setUsername(event.target.value)} placeholder="The name friends will see" />
+        <div className="rh-react-form-actions">
+          <button className="rh-react-button rh-react-primary" type="submit" disabled={pending}>{pending ? 'Joining…' : 'Join group'}</button>
+          <button className="rh-react-button rh-react-secondary" type="button" disabled={pending} onClick={onCancel}>Back to my groups</button>
+        </div>
+      </form>
+      <p className="rh-react-error" role="status" aria-live="polite">{error}</p>
+    </main>
+  );
+}
