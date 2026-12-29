@@ -16,6 +16,12 @@ test('accounts without group memberships receive the React create/join flow', as
   assert.match(component, /onJoinGroup/);
   assert.match(entry, /export function mountMembership/);
 });
+test('the Group settings Switch group action navigates to the React group selection page', async () => {
+  const html = await read('index-v2.html');
+  assert.ok(html.includes("if(b.hasAttribute('data-switch-groups')){location.assign('/signin');return}"));
+  assert.doesNotMatch(html, /if\(b\.hasAttribute\('data-switch-groups'\)\)\{\$\('#group-switch-list'\)/);
+});
+
 test('switching groups always opens the picker, including for one group, with a create option', async () => {
   const js = await read('v2.js');
   const component = await read('src/react/WelcomeDashboard.jsx');
