@@ -25,8 +25,9 @@ test('existing and archived events count as prior group activity', async () => {
 
 test('My Events uses a concise subtitle and the first-hangout screen is history-gated', async () => {
   const html = await readFile(new URL('../index-v2.html', import.meta.url), 'utf8');
+  const reactEvents = await readFile(new URL('../src/react/MyEvents.jsx', import.meta.url), 'utf8');
   assert.match(html, /if\(!es\.length&&!data\.hasCreatedEvent\)return welcomeDashboard\(\)/);
-  assert.match(html, /Manage your upcoming and past events in one place\./);
+  assert.match(reactEvents, /Manage your upcoming and past events in one place\./);
   assert.doesNotMatch(html, /Every event has its own guests, finances, tasks and conversations\./);
   assert.match(html, /No open tasks yet/);
   const css = await readFile(new URL('../polish.css', import.meta.url), 'utf8');
