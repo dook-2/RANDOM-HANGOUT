@@ -65,9 +65,13 @@ login = async () => {
     enter(out.gid);
     return { success: true };
   };
-  const mountReact = () => window.rhLoadReact ? window.rhLoadReact() : Promise.resolve(null);
+  const mountReact = async () => {
+    const module = window.rhLoadReact ? await window.rhLoadReact() : null;
+    if (!module) box('<h2>This page could not load</h2><p class="sub">Check your connection, then try again.</p><p><a class="btn primary" href="/signin">Try again</a></p><p><a href="/api/auth-v2?go=logout">Sign out</a></p>');
+    return module;
+  };
   const mountInviteJoin = isEventRsvp => {
-    $('#app').innerHTML = '<div id="rh-react-invite-join-root"></div>';
+    $('#app').innerHTML = '<div id="rh-react-invite-join-root"><p class="sub" role="status">Loading…</p></div>';
     const target = document.getElementById('rh-react-invite-join-root');
     mountReact().then(module => {
       if (target?.isConnected && module?.mountInviteJoin) {
@@ -89,7 +93,7 @@ login = async () => {
     return;
   }
   if (!groups.length) {
-    $('#app').innerHTML = '<div id="rh-react-membership-root"></div>';
+    $('#app').innerHTML = '<div id="rh-react-membership-root"><p class="sub" role="status">Loading…</p></div>';
     const target = document.getElementById('rh-react-membership-root');
     mountReact().then(module => {
       if (!target?.isConnected || !module?.mountMembership) return;
@@ -112,7 +116,7 @@ login = async () => {
     enter(pendingRSVP.gid);
     return;
   }
-  $('#app').innerHTML = '<div id="rh-react-group-picker-root"></div>';
+  $('#app').innerHTML = '<div id="rh-react-group-picker-root"><p class="sub" role="status">Loading…</p></div>';
   const target = document.getElementById('rh-react-group-picker-root');
   mountReact().then(module => {
     if (target?.isConnected && module?.mountGroupPicker) {
@@ -121,6 +125,7 @@ login = async () => {
         createdGroupCount: Number(me.createdGroupCount) || 0,
         groupCreationLimit: Number(me.groupCreationLimit) || 10,
         onSelectGroup: gid => enter(gid),
+        onJoinWithCode: () => mountInviteJoin(false),
         onCreateGroup: async payload => {
           const out = await post({ type: 'create', ...payload });
           if (!out.gid) return { error: out.error || 'Could not create the group. Try again.' };
