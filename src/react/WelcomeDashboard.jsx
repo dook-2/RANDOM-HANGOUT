@@ -95,3 +95,24 @@ export function GroupEmptyState({ onCreateEvent = () => {} }) {
     </main>
   );
 }
+
+export function GroupPicker({ groups = [], onSelectGroup = () => {} }) {
+  return (
+    <main className="rh-react-onboarding rh-react-group-picker" aria-labelledby="rh-group-picker-title">
+      <section className="rh-react-hero">
+        <span className="rh-react-kicker">YOUR HANGOUTS</span>
+        <h1 id="rh-group-picker-title">Choose a group</h1>
+        <p>Select one of the groups you already belong to and continue to its dashboard.</p>
+      </section>
+      <div className="rh-react-group-list">
+        {groups.map(group => (
+          <button className="rh-react-group-option" type="button" key={group.id} onClick={() => onSelectGroup(group.id)}>
+            <span><strong>{group.name}</strong><small>{group.role || 'Member'}</small></span>
+            <span aria-hidden="true">→</span>
+          </button>
+        ))}
+      </div>
+      <p className="rh-react-note"><a href="/api/auth-v2?go=logout">Sign out</a></p>
+    </main>
+  );
+}

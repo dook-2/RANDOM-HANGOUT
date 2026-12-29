@@ -4,14 +4,33 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('signed-in accounts without groups receive create and invitation-code choices', async () => {
+test('accounts without group memberships receive the React create/join flow', async () => {
   const js = await read('v2.js');
-  assert.match(js, /if \(!groups\.length && !pendingRSVP\?\.gid\)/);
-  assert.match(js, /Welcome! What would you like to do\?/);
-  assert.match(js, /data-welcome-action="create">[^<]*Start a hangout/);
-  assert.match(js, /data-welcome-action="join">Join with a code/);
-  assert.match(js, /placeholder="bowling-chess-dart"/);
-  assert.match(js, /value="\$\{esc\(code\)\}"/);
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const entry = await read('src/react/main.jsx');
+  assert.match(js, /if \(!groups\.length\)/);
+  assert.match(js, /module\.mountMembership\(target/);
+  assert.match(js, /initialInviteCode: code/);
+  assert.match(component, /Join with a code/);
+  assert.match(component, /onCreateGroup/);
+  assert.match(component, /onJoinGroup/);
+  assert.match(entry, /export function mountMembership/);
+});
+test('one existing group opens directly and multiple groups use a React picker', async () => {
+  const js = await read('v2.js');
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const entry = await read('src/react/main.jsx');
+  assert.match(js, /groups\.length === 1 && !pendingRSVP\?\.gid[\s\S]*?enter\(groups\[0\]\.id\)/);
+  assert.match(js, /groups\.length > 1 && !pendingRSVP\?\.gid[\s\S]*?module\.mountGroupPicker/);
+  assert.match(component, /export function GroupPicker/);
+  assert.match(component, /Select one of the groups you already belong to/);
+  assert.doesNotMatch(component.slice(component.indexOf('export function GroupPicker')), /Join with a code|invitation code/);
+  assert.match(entry, /export function mountGroupPicker/);
+});
+test('event RSVP invitations retain a join path when the user belongs to a different group', async () => {
+  const js = await read('v2.js');
+  assert.match(js, /Join the group for this event/);
+  assert.match(js, /pendingRSVP\?\.gid && groups\.some/);
 });
 
 test('creating the first group opens the existing event creator', async () => {

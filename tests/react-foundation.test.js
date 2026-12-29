@@ -37,3 +37,13 @@ test('React group-empty state offers event creation without invitation joining',
   assert.doesNotMatch(component.slice(component.indexOf('export function GroupEmptyState')), /Join with a code|invitation code/);
   assert.match(entry, /export function mountGroupEmptyState/);
 });
+
+test('React membership and group picker mount through explicit adapters', async () => {
+  const entry = await read('src/react/main.jsx');
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const css = await read('src/react/styles.css');
+  assert.match(entry, /export function mountMembership/);
+  assert.match(entry, /export function mountGroupPicker/);
+  assert.match(component, /export function GroupPicker/);
+  assert.match(css, /\.rh-react-group-option/);
+});
