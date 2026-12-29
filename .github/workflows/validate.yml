@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Build isolated React foundation
-        run: npm run build:react && ! grep -q 'process\\.env' react-build/react-onboarding.js
+        run: npm run build:react && ! grep -q 'process\.env' react-build/react-onboarding.js
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Run core unit and regression tests
