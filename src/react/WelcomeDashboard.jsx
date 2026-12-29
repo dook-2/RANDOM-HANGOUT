@@ -99,6 +99,7 @@ export function GroupEmptyState({ onCreateEvent = () => {} }) {
 export function GroupPicker({
   groups = [],
   onSelectGroup = () => {},
+  onJoinWithCode = () => {},
   onCreateGroup = async () => {},
   createdGroupCount = 0,
   groupCreationLimit = 10
@@ -138,6 +139,9 @@ export function GroupPicker({
             <span aria-hidden="true">→</span>
           </button>
         ))}
+      </div>
+      <div className="rh-react-actions rh-react-join-action">
+        <button className="rh-react-button rh-react-secondary" type="button" onClick={onJoinWithCode}>Join with a code</button>
       </div>
       <section className="rh-react-create-group">
         <p className="rh-react-note">Groups created: {createdGroupCount} of {groupCreationLimit}</p>
@@ -193,7 +197,7 @@ export function InviteJoin({ initialInviteCode = '', isEventRsvp = false, onJoin
       <section className="rh-react-hero">
         <span className="rh-react-kicker">YOUR HANGOUTS</span>
         <h1 id="rh-invite-join-title">{isEventRsvp ? 'Join the group for this event' : 'Join another group'}</h1>
-        <p>{isEventRsvp ? 'Join the group that shared this event invitation so you can continue to its RSVP.' : 'You are already a member of a group. This invitation will add another group to your account.'}</p>
+        <p>{isEventRsvp ? 'Join the group that shared this event invitation so you can continue to its RSVP.' : 'Joining adds another group to your account.'}</p>
       </section>
       <form className="rh-react-form" onSubmit={submit}>
         <label htmlFor="rh-existing-invite-code">Invitation code or link</label>

@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 // until a screen is explicitly migrated and verified.
 export default defineConfig({
   plugins: [react()],
+  // Library builds keep process.env references, which do not exist in a browser.
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   build: {
     outDir: 'react-build',
     emptyOutDir: true,

@@ -263,6 +263,7 @@ function mountReactGroupEmptyState(){
  if(!target||!window.rhLoadReact)return;
  window.rhLoadReact().then(module=>{
   if(target.isConnected&&module?.mountGroupEmptyState){
+   target.className='';
    module.mountGroupEmptyState(target,{onCreateEvent:()=>document.dispatchEvent(new Event('rh:create-event'))});
   }
  });
