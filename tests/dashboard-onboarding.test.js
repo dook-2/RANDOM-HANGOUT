@@ -20,9 +20,9 @@ test('switching groups always opens the picker, including for one group, with a 
   const js = await read('v2.js');
   const component = await read('src/react/WelcomeDashboard.jsx');
   const entry = await read('src/react/main.jsx');
-  assert.doesNotMatch(js, /groups\\.length === 1[\\s\\S]*?enter\\(groups\\[0\\]\\.id\\)/);
-  assert.match(js, /module\\.mountGroupPicker/);
-  assert.match(js, /createdGroupCount: Number\\(me\\.createdGroupCount\\)/);
+  assert.equal(js.includes('if (groups.length === 1)'), false);
+  assert.ok(js.includes('module.mountGroupPicker'));
+  assert.ok(js.includes('createdGroupCount: Number(me.createdGroupCount)'));
   assert.match(component, /export function GroupPicker/);
   const picker = component.slice(component.indexOf('export function GroupPicker'), component.indexOf('export function InviteJoin'));
   assert.match(picker, /Create a new group/);
@@ -33,10 +33,10 @@ test('switching groups always opens the picker, including for one group, with a 
 
 test('group creation is capped at ten groups per account on the server', async () => {
   const api = await read('api/app-v2.js');
-  assert.match(api, /count\\(\\*\\)::int as n from hg2_groups where owner = \\$\\{me\\.sub\\}/);
-  assert.match(api, /n >= 10/);
-  assert.match(api, /You can create up to 10 groups/);
-  assert.match(api, /groupCreationLimit: 10/);
+  assert.ok(api.includes('count(*)::int as n from hg2_groups where owner = ${me.sub}'));
+  assert.ok(api.includes('n >= 10'));
+  assert.ok(api.includes('You can create up to 10 groups'));
+  assert.ok(api.includes('groupCreationLimit: 10'));
 });
 
 test('event RSVP invitations retain a join path when the user belongs to a different group', async () => {
