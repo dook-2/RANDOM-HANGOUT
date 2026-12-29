@@ -145,6 +145,53 @@ button.onboarding-step{cursor:pointer}
  .welcome-flow-form .btn{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.welcome-dashboard *,.onboarding-checklist *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Keep the native file input out of the chat composer layout.
+   Author-level input rules can otherwise override the browser's hidden attribute. */
+#chat-attachment[hidden],
+.chat-send-form > input[type="file"][hidden] {
+  display: none !important;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+.chat-shell,
+.chat-compose,
+.chat-send-form { min-width: 0; }
+.chat-send-form {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  isolation: isolate;
+}
+.chat-send-form > .chat-attach-btn,
+.chat-send-form > .chat-emoji-wrap,
+.chat-send-form > .chat-send-btn {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+}
+.chat-send-form > #chat-compose-input {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .chat-send-form { gap: 6px; }
+  .chat-send-form > .chat-attach-btn,
+  .chat-send-form > .chat-send-btn { flex-basis: 40px; }
+}
 </style>`);
   const brand = document.querySelector('.topbar .brand');
   // The brand action is contextual: group workspace -> dashboard;
