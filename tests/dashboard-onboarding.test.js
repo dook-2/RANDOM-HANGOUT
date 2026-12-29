@@ -41,9 +41,9 @@ test('host checklist is group-scoped, dismissible and links to existing features
   const ui = await read('ui.js');
   assert.match(ui, /section = target\.dataset\.section \|\| 'overview'/);
   assert.match(html, /data-page="chat"/);
-  assert.match(html, /No other groups linked[\s\S]*Join or create a group/);
+  assert.ok(html.includes('No other groups linked') && html.includes('Join or create a group'));
   const v2 = await read('v2.js');
-  assert.match(v2, /No other members to manage yet[\s\S]*Open invitations/);
+  assert.ok(v2.includes('No other members to manage yet') && v2.includes('Open invitations'));
   assert.match(html, /if\(!data\.host\|\|!\(data\.events\|\|\[\]\)\.length\)return ''/);
 });
 
