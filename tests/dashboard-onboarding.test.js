@@ -16,18 +16,29 @@ test('accounts without group memberships receive the React create/join flow', as
   assert.match(component, /onJoinGroup/);
   assert.match(entry, /export function mountMembership/);
 });
-test('one existing group opens directly and multiple groups use a React picker', async () => {
+test('switching groups always opens the picker, including for one group, with a create option', async () => {
   const js = await read('v2.js');
   const component = await read('src/react/WelcomeDashboard.jsx');
   const entry = await read('src/react/main.jsx');
-  assert.match(js, /groups\.length === 1[\s\S]*?enter\(groups\[0\]\.id\)/);
-  assert.match(js, /groups\.length === 1[\s\S]*?module\.mountGroupPicker/);
+  assert.doesNotMatch(js, /groups\\.length === 1[\\s\\S]*?enter\\(groups\\[0\\]\\.id\\)/);
+  assert.match(js, /module\\.mountGroupPicker/);
+  assert.match(js, /createdGroupCount: Number\\(me\\.createdGroupCount\\)/);
   assert.match(component, /export function GroupPicker/);
-  assert.match(component, /Select one of the groups you already belong to/);
   const picker = component.slice(component.indexOf('export function GroupPicker'), component.indexOf('export function InviteJoin'));
-  assert.doesNotMatch(picker, /Join with a code|invitation code/);
+  assert.match(picker, /Create a new group/);
+  assert.match(picker, /onCreateGroup/);
+  assert.match(picker, /groupCreationLimit/);
   assert.match(entry, /export function mountGroupPicker/);
 });
+
+test('group creation is capped at ten groups per account on the server', async () => {
+  const api = await read('api/app-v2.js');
+  assert.match(api, /count\\(\\*\\)::int as n from hg2_groups where owner = \\$\\{me\\.sub\\}/);
+  assert.match(api, /n >= 10/);
+  assert.match(api, /You can create up to 10 groups/);
+  assert.match(api, /groupCreationLimit: 10/);
+});
+
 test('event RSVP invitations retain a join path when the user belongs to a different group', async () => {
   const js = await read('v2.js');
   const component = await read('src/react/WelcomeDashboard.jsx');
