@@ -748,3 +748,49 @@ html body #app .chat-attach-btn{background:var(--surface);color:var(--purple2)}
   html body #app .budget-plan-table td:nth-child(3){font-size:15px!important;font-weight:900}
   html body #app .budget-plan-table td.money-actions-cell{grid-column:1/-1!important;display:flex!important;justify-content:flex-end!important;padding-top:5px!important}
 }
+
+
+/* My Events: clearer page hierarchy and touch-first event cards. */
+html body #app .my-events-page{display:grid;gap:16px;min-width:0;width:100%}
+html body #app .my-events-header{align-items:flex-end;margin:0;gap:16px}
+html body #app .my-events-header>div{min-width:0}
+html body #app .my-events-header .eyebrow{margin:0 0 3px}
+html body #app .my-events-header h2{margin:0 0 5px}
+html body #app .my-events-header .sub{font-size:14px;line-height:1.45}
+html body #app .my-events-create{min-height:46px;white-space:nowrap}
+html body #app .my-events-list{display:grid;gap:13px;min-width:0}
+html body #app .my-events-list .event-card{min-width:0;padding:17px;border-radius:17px;box-shadow:0 3px 0 var(--line)}
+html body #app .my-events-list .event-top{align-items:flex-start;gap:12px}
+html body #app .my-events-list .event-top>div{min-width:0;flex:1}
+html body #app .my-events-list .event-title{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+html body #app .my-events-list .event-top>.pill{flex:0 0 auto;margin-top:1px}
+html body #app .my-events-list .meta{gap:5px 14px;line-height:1.4}
+html body #app .my-events-list .event-bottom{align-items:center;gap:12px;padding-top:12px;border-top:1px dashed var(--line)}
+html body #app .my-events-list .event-bottom .actions{min-width:0;display:flex;flex-wrap:wrap;gap:7px}
+html body #app .my-events-list .event-bottom .chip{max-width:100%;overflow-wrap:anywhere}
+html body #app .my-events-list .event-bottom>.btn{min-height:44px;white-space:nowrap}
+html body #app .my-events-list .empty-state{padding:28px 18px}
+html body #app .my-events-list .empty-state .empty-actions{margin-top:13px}
+html body #app .my-events-list .empty-state .btn{min-height:44px}
+@media(max-width:760px){
+  html body #app .my-events-page{gap:13px}
+  html body #app .my-events-header{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px;margin:0 0 2px}
+  html body #app .my-events-header h2{font-size:25px;line-height:1.15}
+  html body #app .my-events-header .sub{max-width:34ch;font-size:13px}
+  html body #app .my-events-create{width:100%;min-height:48px;justify-content:center}
+  html body #app .my-events-list{gap:11px}
+  html body #app .my-events-list .event-card{display:grid;gap:12px;padding:14px;border-radius:15px}
+  html body #app .my-events-list .event-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:9px}
+  html body #app .my-events-list .event-title{font-size:16px;line-height:1.3}
+  html body #app .my-events-list .meta{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin-top:6px;font-size:12px}
+  html body #app .my-events-list .event-top>.pill{max-width:120px;white-space:normal;text-align:center;line-height:1.2;padding:5px 8px;font-size:11px}
+  html body #app .my-events-list .event-bottom{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding-top:11px}
+  html body #app .my-events-list .event-bottom .actions{display:flex;gap:7px}
+  html body #app .my-events-list .event-bottom .chip{font-size:11px;padding:5px 8px}
+  html body #app .my-events-list .event-bottom>.btn{width:100%;min-height:46px}
+  html body #app .my-events-list .empty-state{padding:24px 14px}
+}
+@media(max-width:360px){
+  html body #app .my-events-list .event-top{grid-template-columns:minmax(0,1fr)}
+  html body #app .my-events-list .event-top>.pill{justify-self:start;max-width:none}
+}
