@@ -4,20 +4,52 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('signed-in accounts without groups receive create and invitation-code choices', async () => {
+test('accounts without group memberships receive the React create/join flow', async () => {
   const js = await read('v2.js');
-  assert.match(js, /if \(!groups\.length && !pendingRSVP\?\.gid\)/);
-  assert.match(js, /Welcome! What would you like to do\?/);
-  assert.match(js, /data-welcome-action="create">[^<]*Start a hangout/);
-  assert.match(js, /data-welcome-action="join">Join with a code/);
-  assert.match(js, /placeholder="bowling-chess-dart"/);
-  assert.match(js, /value="\$\{esc\(code\)\}"/);
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const entry = await read('src/react/main.jsx');
+  assert.match(js, /if \(!groups\.length\)/);
+  assert.match(js, /module\.mountMembership\(target/);
+  assert.match(js, /initialInviteCode: code/);
+  assert.match(component, /Join with a code/);
+  assert.match(component, /onCreateGroup/);
+  assert.match(component, /onJoinGroup/);
+  assert.match(entry, /export function mountMembership/);
+});
+test('switching groups always opens the picker, including for one group, with a create option', async () => {
+  const js = await read('v2.js');
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const entry = await read('src/react/main.jsx');
+  assert.equal(js.includes('if (groups.length === 1)'), false);
+  assert.ok(js.includes('module.mountGroupPicker'));
+  assert.ok(js.includes('createdGroupCount: Number(me.createdGroupCount)'));
+  assert.match(component, /export function GroupPicker/);
+  const picker = component.slice(component.indexOf('export function GroupPicker'), component.indexOf('export function InviteJoin'));
+  assert.match(picker, /Create a new group/);
+  assert.match(picker, /onCreateGroup/);
+  assert.match(picker, /groupCreationLimit/);
+  assert.match(entry, /export function mountGroupPicker/);
+});
+
+test('group creation is capped at ten groups per account on the server', async () => {
+  const api = await read('api/app-v2.js');
+  assert.ok(api.includes('count(*)::int as n from hg2_groups where owner = ${me.sub}'));
+  assert.ok(api.includes('n >= 10'));
+  assert.ok(api.includes('You can create up to 10 groups'));
+  assert.ok(api.includes('groupCreationLimit: 10'));
+});
+
+test('event RSVP invitations retain a join path when the user belongs to a different group', async () => {
+  const js = await read('v2.js');
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  assert.match(js, /module\.mountInviteJoin/);
+  assert.match(component, /Join the group for this event/);
 });
 
 test('creating the first group opens the existing event creator', async () => {
   const js = await read('v2.js');
   const html = await read('index-v2.html');
-  assert.match(js, /enter\(out\.gid, openEventCreator\)/);
+  assert.match(js, /enter\(out\.gid, true\)/);
   assert.match(js, /groupPage = openEventCreator \? 'create' : 'dashboard'/);
   const template = html.indexOf('for="event-template-picker"');
   const details = html.indexOf('Event details', template);
@@ -32,8 +64,10 @@ test('a signed-in group with no events sees event creation, not group joining', 
   assert.match(html, /data-action="new-event">Create your first event/);
   assert.doesNotMatch(html.slice(html.indexOf('function welcomeDashboard'), html.indexOf('function onboardingChecklist')), /Join with a code|href="\/signin"/);
   assert.match(html, /mountGroupEmptyState/);
-  assert.match(v2, /if \(!groups\.length && !pendingRSVP\?\.gid\)/);
-  assert.match(v2, /data-welcome-action="join">Join with a code/);
+  assert.match(v2, /if \(!groups\.length\)/);
+  assert.match(v2, /module\.mountMembership/);
+  const membership = await read('src/react/WelcomeDashboard.jsx');
+  assert.match(membership, /Join with a code/);
 });
 
 test('host checklist is group-scoped, dismissible and links to existing features', async () => {

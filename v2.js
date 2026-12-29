@@ -9,6 +9,11 @@ function syncRouteTitle() {
       : 'The Random Hangout';
 }
 let startFirstEventAfterGroupCreation = false;
+window.rhLoadReact = () => window.rhReactReady || (window.rhReactReady = import('/react-build/react-onboarding.js').catch(error => {
+  console.error('React UI failed to load', error);
+  $('#msg').textContent = 'The page could not load. Refresh and try again.';
+  return null;
+}));
 const enter = (gid, openEventCreator = false) => {
   history.replaceState(null, '', '/dashboard');
   activeEvent = null; section = 'overview'; groupPage = openEventCreator ? 'create' : 'dashboard';
@@ -47,22 +52,86 @@ login = async () => {
     if (resolved.error) $('#msg').textContent = resolved.error;
   }
   if (me.error) return box(`<p>${esc(me.error)}</p>`);
+
+
   const groups = Array.isArray(me.groups) ? me.groups : [];
-  if (!groups.length && !pendingRSVP?.gid) {
-    $('#app').innerHTML = `<div class="login welcome-login welcome-onboarding">
-    <div class="welcome-dashboard-hero"><span class="welcome-kicker">🎲 YOUR GROUP, YOUR KIND OF FUN</span><h2>Welcome! What would you like to do?</h2><p>Start a hangout with your group, or join friends using an invitation code.</p></div>
-    <div class="welcome-dashboard-actions"><button type="button" class="btn primary" data-welcome-action="create">＋ Start a hangout</button><button type="button" class="btn light" data-welcome-action="join">Join with a code</button></div>
-    <form class="welcome-flow-form" data-group-form="create" hidden><h3>Set up your group</h3><p class="sub">Give your hangout group a name and choose the username your friends will see.</p><div class="field"><label for="welcome-group-name">Group name</label><input id="welcome-group-name" name="label" maxlength="40" placeholder="e.g. Weekend crew" required></div><div class="field"><label for="welcome-group-username">Your group username</label><input id="welcome-group-username" name="username" maxlength="24" placeholder="Your name in this group" required></div><div class="formactions"><button class="btn primary" type="submit">Create group and continue</button><button class="btn light" type="button" data-welcome-action="back">Back</button></div></form>
-    <form class="welcome-flow-form" data-group-form="join" ${code ? '' : 'hidden'}><h3>Join a group</h3><p class="sub">Enter the invitation code shared by your host.</p><div class="field"><label for="welcome-invite-code">Invitation code</label><input id="welcome-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="bowling-chess-dart" value="${esc(code)}" required></div><div class="field"><label for="welcome-join-username">Your group username</label><input id="welcome-join-username" name="username" maxlength="24" placeholder="Your name in this group" required></div><div class="formactions"><button class="btn primary" type="submit">Join group</button><button class="btn light" type="button" data-welcome-action="back">Back</button></div></form>
-    <p class="welcome-dashboard-note">After creating your group, you’ll choose an event template before adding the event details.</p><p><a href="/api/auth-v2?go=logout">Sign out</a></p>
-  </div>`;
+  const joinGroup = async payload => {
+    const out = await post({ type: 'join', ...payload });
+    if (!out.gid) return { error: out.error || 'Could not join the group. Check the invitation code.' };
+    try { sessionStorage.removeItem('rh2-join'); } catch {}
+    const pending = readPendingRSVP();
+    if (pending) savePendingRSVP({ ...pending, gid: out.gid });
+    history.replaceState(null, '', location.pathname + location.search);
+    enter(out.gid);
+    return { success: true };
+  };
+  const mountReact = () => window.rhLoadReact ? window.rhLoadReact() : Promise.resolve(null);
+  const mountInviteJoin = isEventRsvp => {
+    $('#app').innerHTML = '<div id="rh-react-invite-join-root"></div>';
+    const target = document.getElementById('rh-react-invite-join-root');
+    mountReact().then(module => {
+      if (target?.isConnected && module?.mountInviteJoin) {
+        module.mountInviteJoin(target, {
+          initialInviteCode: code,
+          isEventRsvp,
+          onJoinGroup: joinGroup,
+          onCancel: () => {
+            try { sessionStorage.removeItem('rh2-join'); } catch {}
+            history.replaceState(null, '', '/signin');
+            login();
+          }
+        });
+      }
+    });
+  };
+  if (groups.length && (code || (pendingRSVP?.gid && !groups.some(group => String(group.id) === String(pendingRSVP.gid))))) {
+    mountInviteJoin(Boolean(pendingRSVP?.gid));
     return;
   }
-  box(`<h2>Choose a group</h2><p class="sub">Open a group dashboard, join with an invitation, or create a new group.</p>${pendingRSVP?.gid ? '<p class="muted">Join the group linked to this event to RSVP.</p>' : groups.map(g => `<p><button class="btn light" data-group="${g.id}">${esc(g.name)} (${g.role})</button></p>`).join('') || '<p>You are not in a group yet.</p>'}
-  <form data-group-form="join"><div class="field"><label for="join-invite-code">Invitation code or link</label><input id="join-invite-code" name="label" type="text" maxlength="300" autocomplete="off" placeholder="bowling-chess-dart" value="${esc(code)}" required></div>${input('username', 'Your username in this group')}<button class="btn primary">Join group</button></form>
-  <form data-group-form="create">${input('label', 'New group name')}${input('username', 'Your username in this group')}<button class="btn light">Create group</button></form>
-  <p><a href="/api/auth-v2?go=logout">Sign out of Google</a></p>`);
-  if (code) $('[data-group-form=join] input').value = code;
+  if (!groups.length) {
+    $('#app').innerHTML = '<div id="rh-react-membership-root"></div>';
+    const target = document.getElementById('rh-react-membership-root');
+    mountReact().then(module => {
+      if (!target?.isConnected || !module?.mountMembership) return;
+      module.mountMembership(target, {
+        initialInviteCode: code,
+        onCreateGroup: async payload => {
+          const out = await post({ type: 'create', ...payload });
+          if (!out.gid) return { error: out.error || 'Could not create the group. Try again.' };
+          try { sessionStorage.removeItem('rh2-join'); } catch {}
+          startFirstEventAfterGroupCreation = false;
+          enter(out.gid, true);
+          return { success: true };
+        },
+        onJoinGroup: joinGroup
+      });
+    });
+    return;
+  }
+  if (pendingRSVP?.gid && groups.some(group => String(group.id) === String(pendingRSVP.gid))) {
+    enter(pendingRSVP.gid);
+    return;
+  }
+  $('#app').innerHTML = '<div id="rh-react-group-picker-root"></div>';
+  const target = document.getElementById('rh-react-group-picker-root');
+  mountReact().then(module => {
+    if (target?.isConnected && module?.mountGroupPicker) {
+      module.mountGroupPicker(target, {
+        groups,
+        createdGroupCount: Number(me.createdGroupCount) || 0,
+        groupCreationLimit: Number(me.groupCreationLimit) || 10,
+        onSelectGroup: gid => enter(gid),
+        onCreateGroup: async payload => {
+          const out = await post({ type: 'create', ...payload });
+          if (!out.gid) return { error: out.error || 'Could not create the group. Try again.' };
+          try { sessionStorage.removeItem('rh2-join'); } catch {}
+          enter(out.gid, true);
+          return { success: true };
+        }
+      });
+    }
+  });
+
 };
 
 document.addEventListener('submit', async ev => {

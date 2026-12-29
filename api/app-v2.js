@@ -119,12 +119,16 @@ export default async function handler(req, res) {
       res.setHeader('Set-Cookie', 'hs=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
       return res.json({ done: true, accountDeleted: true });
     }
-    if (b.type === 'me') return res.json({ groups: await sql`select g.id, g.name, m.role from hg2_members m join hg2_groups g on g.id = m.gid where m.sub = ${me.sub} order by g.name` });
+    if (b.type === 'me') {
+      const groups = await sql`select g.id, g.name, m.role from hg2_members m join hg2_groups g on g.id = m.gid where m.sub = ${me.sub} order by g.name`;
+      const [created] = await sql`select count(*)::int as n from hg2_groups where owner = ${me.sub}`;
+      return res.json({ groups, createdGroupCount: Number(created?.n) || 0, groupCreationLimit: 10 });
+    }
     if (b.type === 'create') {
       const name = str(b.label, 40);
       const [{ n }] = await sql`select count(*)::int as n from hg2_groups where owner = ${me.sub}`;
       if (username.length < 2) return no(400, 'Choose a username of 2 or more characters.');
-      if (!name || n >= 3) return no(400, name ? 'You can create up to 3 groups.' : 'Enter a group name.');
+      if (!name || n >= 10) return no(400, name ? 'You can create up to 10 groups.' : 'Enter a group name.');
       const id = randomUUID(), code = invite(), linkToken = legacyInvite();
       await sql`insert into hg2_groups (id, name, owner, data, invite, expires, invite_code_hash, invite_code_secret) values (${id}, ${name}, ${me.sub}, ${JSON.stringify({ name, members: {}, events: [] })}::jsonb, ${linkToken}, now() + interval '14 days', ${inviteHash(code)}, ${seal({ code })})`;
       await sql`insert into hg2_invite_history (gid, token_hash, expires) select ${id}, ${inviteHash(linkToken)}, expires from hg2_groups where id = ${id} on conflict do nothing`;

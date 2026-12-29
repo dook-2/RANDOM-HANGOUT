@@ -260,8 +260,8 @@ const alerts=data.alerts||[];$('#app').innerHTML=`${alerts.length?`<section clas
 
 function mountReactGroupEmptyState(){
  const target=document.getElementById('rh-react-dashboard-empty');
- if(!target||!window.rhReactReady)return;
- window.rhReactReady.then(module=>{
+ if(!target||!window.rhLoadReact)return;
+ window.rhLoadReact().then(module=>{
   if(target.isConnected&&module?.mountGroupEmptyState){
    module.mountGroupEmptyState(target,{onCreateEvent:()=>document.dispatchEvent(new Event('rh:create-event'))});
   }

@@ -34,6 +34,35 @@ test('React group-empty state offers event creation without invitation joining',
   assert.match(component, /export function GroupEmptyState/);
   assert.match(component, /Your group is ready for its first hangout/);
   assert.match(component, /Create your first event/);
-  assert.doesNotMatch(component.slice(component.indexOf('export function GroupEmptyState')), /Join with a code|invitation code/);
+  const emptyState = component.slice(component.indexOf('export function GroupEmptyState'), component.indexOf('export function GroupPicker'));
+  assert.doesNotMatch(emptyState, /Join with a code|invitation code/);
   assert.match(entry, /export function mountGroupEmptyState/);
+});
+
+test('React membership and group picker mount through explicit adapters', async () => {
+  const entry = await read('src/react/main.jsx');
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const css = await read('src/react/styles.css');
+  assert.match(entry, /export function mountMembership/);
+  assert.match(entry, /export function mountGroupPicker/);
+  assert.match(component, /export function GroupPicker/);
+  assert.match(css, /\.rh-react-group-option/);
+});
+
+test('React invite join flow preserves the explicit invitation intent', async () => {
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const entry = await read('src/react/main.jsx');
+  assert.match(component, /export function InviteJoin/);
+  assert.match(component, /Join the group for this event/);
+  assert.match(component, /Back to my groups/);
+  assert.match(entry, /export function mountInviteJoin/);
+});
+
+test('group picker includes a create-group flow and displays the ten-group cap', async () => {
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const picker = component.slice(component.indexOf('export function GroupPicker'), component.indexOf('export function InviteJoin'));
+  assert.match(picker, /Create a new group/);
+  assert.match(picker, /createdGroupCount/);
+  assert.match(picker, /groupCreationLimit/);
+  assert.match(picker, /You have reached the limit/);
 });

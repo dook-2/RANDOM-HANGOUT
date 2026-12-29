@@ -73,3 +73,17 @@
   .rh-react-empty { margin: 16px auto; padding: 18px; }
   .rh-react-empty-hero { margin: -18px -18px 18px; padding: 22px 18px; }
 }
+
+.rh-react-group-list { display: grid; gap: 10px; }
+.rh-react-group-option {
+  display: flex; width: 100%; min-height: 64px; align-items: center;
+  justify-content: space-between; gap: 14px; padding: 12px 15px;
+  color: var(--ink, #241b49); background: var(--surface, #fff);
+  border: 1px solid var(--line, #e9e5f2); border-radius: 12px;
+  text-align: left; cursor: pointer;
+}
+.rh-react-group-option:hover { border-color: #9b83d3; background: #faf8ff; }
+.rh-react-group-option:focus-visible { outline: 3px solid #9b83d3; outline-offset: 2px; }
+.rh-react-group-option strong, .rh-react-group-option small { display: block; }
+.rh-react-group-option small { margin-top: 2px; color: var(--muted, #77718b); }
+.rh-react-group-option > span:last-child { font-size: 22px; color: var(--purple2, #51409a); }
