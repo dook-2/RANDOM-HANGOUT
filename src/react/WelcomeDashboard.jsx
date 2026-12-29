@@ -352,3 +352,83 @@ export function Calendar({ events = [], onCreateEvent = () => {} }) {
     </section>
   );
 }
+
+
+export function GuestTab({ event, me = '', isHost = false, profiles = {} }) {
+  const rsvp = Array.isArray(event?.rsvp) ? event.rsvp : [];
+  const waitlist = Array.isArray(event?.waitlist) ? event.waitlist : [];
+  const listed = rsvp.some(person => person.n === me);
+  const rows = listed ? rsvp : [{ n: me, s: 'pending', ghost: true }, ...rsvp];
+  const labels = { going: 'Going', maybe: 'Maybe', no: 'Not going', pending: 'No reply' };
+  const waiting = person => waitlist.includes(person.n);
+  const going = rsvp.filter(person => person.here || (person.s === 'going' && !waitlist.includes(person.n)));
+
+  return (
+    <>
+      <section className="panel">
+        <h3>Guest list and RSVPs</h3>
+        {isHost && (
+          <form data-type="invite" data-id={event.id}>
+            <div className="field">
+              <input name="guest" aria-label="Guest name" placeholder="Guest name" required />
+            </div>
+            <div className="formactions"><button className="btn primary" type="submit">Invite guest</button></div>
+          </form>
+        )}
+        {rows.map(person => (
+          <div className="line" key={person.n}>
+            <span>
+              <div>
+                <strong>{person.n}{person.plus ? ' +' + person.plus : ''}</strong>
+                <small>{waiting(person) ? 'Waitlist #' + (waitlist.indexOf(person.n) + 1) : labels[person.s] || 'No reply'} {person.diet || profiles?.[person.n]?.diet || ''}</small>
+              </div>
+            </span>
+            {(isHost || person.n === me) && (
+              <div className="actions">
+                {['going', 'maybe', 'no'].map(status => (
+                  <button className="btn light small" type="button" key={status} data-type="rsvp" data-id={event.id} data-status={status} data-guest={person.n}>
+                    {(person.s === status ? '✓ ' : '') + labels[status]}
+                  </button>
+                ))}
+                {!person.ghost && (
+                  <button className="btn light small" type="button" data-type="guest_del" data-id={event.id} data-ref={person.n} data-sure="1">Remove</button>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+        {listed && (
+          <>
+            <form data-type="plus" data-id={event.id}>
+              <div className="field"><input name="plus" type="number" min="0" aria-label="Your plus-ones" placeholder="Your plus-ones" /></div>
+              <div className="formactions"><button className="btn primary" type="submit">Save plus-ones</button></div>
+            </form>
+            <form data-type="diet" data-id={event.id}>
+              <div className="field"><input name="label" aria-label="Allergies or food preferences" placeholder="Allergies or food preferences" /></div>
+              <div className="formactions"><button className="btn primary" type="submit">Save preferences</button></div>
+            </form>
+          </>
+        )}
+      </section>
+      <section className="panel">
+        <h3>Check-in ({event.attended || 0} checked in)</h3>
+        {going.length ? going.map(person => (
+          <div className="line" key={person.n}>
+            <span>{person.n}</span>
+            {isHost
+              ? <button className="btn light small" type="button" data-type="checkin" data-id={event.id} data-ref={person.n}>{person.here ? '✓ Checked in (undo)' : 'Check in'}</button>
+              : <span className="pill">{person.here ? 'Checked in' : 'Not yet'}</span>}
+          </div>
+        )) : (
+          <div className="empty empty-state">
+            <strong>Nobody is marked as going yet</strong>
+            <p>Guests need to RSVP before they appear in the check-in list.</p>
+            {isHost
+              ? <button className="btn light small" type="button" data-action="focus-guest">Invite a guest</button>
+              : <button className="btn light small" type="button" data-action="page" data-page="chat">Ask guests to RSVP</button>}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

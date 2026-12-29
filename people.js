@@ -1,7 +1,7 @@
 const del = (type, id, ref, text = 'Delete') => btn(type, id, text, `data-ref="${esc(ref)}" data-sure="1"`);
 const drop = (name, label, list) => `<div class="field"><select name="${name}" aria-label="${label}" required><option value="">${label}</option>${list.map(x => `<option>${esc(x)}</option>`).join('')}</select></div>`;
 
-function guestsTab(e) {
+function legacyGuestsTab(e) {
   const h = data.host, id = e.id, listed = e.rsvp.some(r => r.n === data.me);
   const rows = listed ? e.rsvp : [{ n: data.me, s: 'pending', ghost: true }, ...e.rsvp];
   const label = { going: 'Going', maybe: 'Maybe', no: 'Not going', pending: 'No reply' };
@@ -79,4 +79,9 @@ function myPlans() {
     const bring = e.items.flatMap(i => (i.claims || []).filter(c => c.n === data.me).map(c => `${i.label} (${c.qty || 'quantity not set'})`)).join(', ');
     return line(`<div><strong>${esc(e.title)}</strong><small>RSVP: ${{ going: 'Going', maybe: 'Maybe', no: 'Not going' }[rsvp] || 'No reply'}. Bringing: ${esc(bring || 'nothing yet')}</small></div>`, `<strong>${money(Math.max(0, e.mine.due - e.mine.paid))} owed</strong>`);
   }).join('') || emptyState('No upcoming events','This panel summarises what you owe and what you are bringing for active events.','<button type="button" class="btn light small" data-action="new-event">Plan an event</button>')}</section>`;
+}
+
+
+function guestsTab(e) {
+  return '<div id="rh-react-guests-root"><p class="sub" role="status">Loading guests…</p></div>';
 }
