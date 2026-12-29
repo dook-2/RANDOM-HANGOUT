@@ -96,13 +96,40 @@ export function GroupEmptyState({ onCreateEvent = () => {} }) {
   );
 }
 
-export function GroupPicker({ groups = [], onSelectGroup = () => {} }) {
+export function GroupPicker({
+  groups = [],
+  onSelectGroup = () => {},
+  onCreateGroup = async () => {},
+  createdGroupCount = 0,
+  groupCreationLimit = 10
+}) {
+  const [creating, setCreating] = useState(false);
+  const [groupName, setGroupName] = useState('');
+  const [username, setUsername] = useState('');
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+  const atLimit = createdGroupCount >= groupCreationLimit;
+
+  async function submit(event) {
+    event.preventDefault();
+    setError('');
+    setPending(true);
+    try {
+      const result = await onCreateGroup({ label: groupName.trim(), username: username.trim() });
+      if (result?.error) setError(result.error);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not create the group. Try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <main className="rh-react-onboarding rh-react-group-picker" aria-labelledby="rh-group-picker-title">
       <section className="rh-react-hero">
         <span className="rh-react-kicker">YOUR HANGOUTS</span>
         <h1 id="rh-group-picker-title">Choose a group</h1>
-        <p>Select one of the groups you already belong to and continue to its dashboard.</p>
+        <p>Select a group to open its dashboard, or create another group.</p>
       </section>
       <div className="rh-react-group-list">
         {groups.map(group => (
@@ -112,6 +139,30 @@ export function GroupPicker({ groups = [], onSelectGroup = () => {} }) {
           </button>
         ))}
       </div>
+      <section className="rh-react-create-group">
+        <p className="rh-react-note">Groups created: {createdGroupCount} of {groupCreationLimit}</p>
+        {atLimit ? (
+          <p className="rh-react-note" role="status">You have reached the limit of {groupCreationLimit} groups you can create.</p>
+        ) : (
+          <>
+            {!creating && <button className="rh-react-button rh-react-primary" type="button" onClick={() => setCreating(true)}>Create a new group</button>}
+            {creating && (
+              <form className="rh-react-form" onSubmit={submit}>
+                <h2>Create a new group</h2>
+                <label htmlFor="rh-picker-group-name">Group name</label>
+                <input id="rh-picker-group-name" name="label" autoComplete="organization" maxLength={40} required value={groupName} onChange={event => setGroupName(event.target.value)} placeholder="e.g. Weekend crew" />
+                <label htmlFor="rh-picker-group-username">Your group username</label>
+                <input id="rh-picker-group-username" name="username" autoComplete="nickname" maxLength={24} required value={username} onChange={event => setUsername(event.target.value)} placeholder="The name friends will see" />
+                <div className="rh-react-form-actions">
+                  <button className="rh-react-button rh-react-primary" type="submit" disabled={pending}>{pending ? 'Creating…' : 'Create group and continue'}</button>
+                  <button className="rh-react-button rh-react-secondary" type="button" disabled={pending} onClick={() => { setCreating(false); setError(''); }}>Cancel</button>
+                </div>
+                <p className="rh-react-error" role="status" aria-live="polite">{error}</p>
+              </form>
+            )}
+          </>
+        )}
+      </section>
       <p className="rh-react-note"><a href="/api/auth-v2?go=logout">Sign out</a></p>
     </main>
   );
