@@ -7,7 +7,7 @@ The production application remains the existing vanilla JavaScript application. 
 ## Foundation
 
 - React and React DOM are pinned in package.json.
-- Vite compiles the JSX entry into the ignored .react-build/ directory.
+- Vite compiles the JSX entry into the ignored react-build/ directory.
 - mountOnboarding(element, props) is an explicit mount function. It never mounts itself and is not loaded by the current production HTML.
 - The first component is the welcome/create/join screen. It receives callbacks from its host and does not call APIs or access session storage directly.
 - The component owns only its local form state. The existing application remains responsible for authentication, group creation/join requests, navigation and persistence.
