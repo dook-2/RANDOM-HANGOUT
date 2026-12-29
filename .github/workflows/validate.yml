@@ -29,6 +29,8 @@ jobs:
         run: node scripts/check-inline.mjs
       - name: Install dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Build isolated React foundation
+        run: npm run build:react
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Run core unit and regression tests
