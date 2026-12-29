@@ -288,3 +288,67 @@ export function MyEvents({ events = [], onOpenEvent = () => {}, onCreateEvent = 
     </section>
   );
 }
+
+
+function calendarDate(value) {
+  if (!value) return { day: '—', month: 'TBD', full: 'Date to be confirmed' };
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return { day: '—', month: 'TBD', full: String(value) };
+  return {
+    day: date.getDate(),
+    month: date.toLocaleString('en', { month: 'short' }),
+    full: date.toLocaleString('en', {
+      dateStyle: 'medium',
+      timeStyle: String(value).includes('T') ? 'short' : undefined
+    })
+  };
+}
+
+function calendarStatusClass(status) {
+  if (status === 'confirmed' || status === 'completed') return 'green';
+  if (status === 'cancelled') return 'redpill';
+  return 'yellow';
+}
+
+export function Calendar({ events = [], onCreateEvent = () => {} }) {
+  const items = (Array.isArray(events) ? [...events] : [])
+    .sort((a, b) => String(a.when || '').localeCompare(String(b.when || '')));
+  return (
+    <section className="rh-calendar" aria-labelledby="rh-calendar-title">
+      <div className="head">
+        <div>
+          <h2 id="rh-calendar-title">Group calendar</h2>
+          <p className="sub">A combined schedule of your group's events.</p>
+        </div>
+      </div>
+      {items.length ? items.map(event => {
+        const date = calendarDate(event.when);
+        const status = event.status || 'planning';
+        return (
+          <article className="calendaritem" key={event.id}>
+            <div className="datebox">
+              <b>{date.day}</b>
+              <small>{date.month}</small>
+            </div>
+            <div className="rh-calendar-event">
+              <strong>{event.title || 'Untitled event'}</strong>
+              <div className="meta">{date.full} · {event.venue || 'Venue pending'}</div>
+              {event.when && (
+                <button className="btn light small" type="button" data-action="remind" data-id={event.id}>
+                  ⏰ Add reminder
+                </button>
+              )}
+            </div>
+            <span className={`pill ${calendarStatusClass(status)}`}>{status}</span>
+          </article>
+        );
+      }) : (
+        <div className="empty empty-state">
+          <strong>No events scheduled</strong>
+          <p>Your group calendar brings together the dates for every event.</p>
+          <button className="btn light small" type="button" onClick={onCreateEvent}>Schedule an event</button>
+        </div>
+      )}
+    </section>
+  );
+}
