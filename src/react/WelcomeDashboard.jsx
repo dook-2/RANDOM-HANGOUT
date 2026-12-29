@@ -77,3 +77,21 @@ export default function WelcomeDashboard({
     </main>
   );
 }
+
+export function GroupEmptyState({ onCreateEvent = () => {} }) {
+  return (
+    <main className="rh-react-empty" aria-labelledby="rh-group-empty-title">
+      <section className="rh-react-empty-hero">
+        <span className="rh-react-kicker">YOUR NEXT GREAT PLAN STARTS HERE</span>
+        <h1 id="rh-group-empty-title">Your group is ready for its first hangout</h1>
+        <p>Create an event for this group. You can invite members and organise the details once the event is set up.</p>
+      </section>
+      <div className="rh-react-actions">
+        <button className="rh-react-button rh-react-primary" type="button" onClick={onCreateEvent}>
+          Create your first event
+        </button>
+      </div>
+      <p className="rh-react-note">Choose an event template first, then add the details and invite your guests.</p>
+    </main>
+  );
+}

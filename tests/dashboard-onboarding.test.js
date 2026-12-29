@@ -24,12 +24,16 @@ test('creating the first group opens the existing event creator', async () => {
   assert.ok(template >= 0 && details > template, 'template picker should precede event details');
 });
 
-test('a group with no events sees the welcome state instead of dashboard metrics', async () => {
+test('a signed-in group with no events sees event creation, not group joining', async () => {
   const html = await read('index-v2.html');
+  const v2 = await read('v2.js');
   assert.match(html, /if\(!es\.length\)return welcomeDashboard\(\)/);
-  assert.match(html, /Welcome! What would you like to do\?/);
-  assert.match(html, /data-action="new-event">＋ Start a hangout/);
-  assert.match(html, /href="\/signin">Join with a code/);
+  assert.match(html, /Your group is ready for its first hangout/);
+  assert.match(html, /data-action="new-event">Create your first event/);
+  assert.doesNotMatch(html.slice(html.indexOf('function welcomeDashboard'), html.indexOf('function onboardingChecklist')), /Join with a code|href="\/signin"/);
+  assert.match(html, /mountGroupEmptyState/);
+  assert.match(v2, /if \(!groups\.length && !pendingRSVP\?\.gid\)/);
+  assert.match(v2, /data-welcome-action="join">Join with a code/);
 });
 
 test('host checklist is group-scoped, dismissible and links to existing features', async () => {

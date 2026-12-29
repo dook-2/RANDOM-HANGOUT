@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
-    outDir: '.react-build',
+    outDir: 'react-build',
     emptyOutDir: true,
     sourcemap: false,
     lib: {

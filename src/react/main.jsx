@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import WelcomeDashboard from './WelcomeDashboard.jsx';
+import WelcomeDashboard, { GroupEmptyState } from './WelcomeDashboard.jsx';
 import './styles.css';
 
 // Explicit mount only. The legacy app continues to own every production
@@ -11,4 +11,22 @@ export function mountOnboarding(target, props = {}) {
   const root = createRoot(target);
   root.render(<WelcomeDashboard {...props} />);
   return () => root.unmount();
+}
+
+const mountedRoots = new WeakMap();
+
+export function mountGroupEmptyState(target, props = {}) {
+  if (!(target instanceof Element)) {
+    throw new TypeError('mountGroupEmptyState requires a DOM element.');
+  }
+  let root = mountedRoots.get(target);
+  if (!root) {
+    root = createRoot(target);
+    mountedRoots.set(target, root);
+  }
+  root.render(<GroupEmptyState {...props} />);
+  return () => {
+    root.unmount();
+    mountedRoots.delete(target);
+  };
 }

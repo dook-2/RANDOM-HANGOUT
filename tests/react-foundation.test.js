@@ -27,3 +27,13 @@ test('React onboarding keeps accessible labels and mobile-sized controls', async
   assert.match(css, /min-height: 44px/);
   assert.match(css, /@media \(max-width: 540px\)/);
 });
+
+test('React group-empty state offers event creation without invitation joining', async () => {
+  const component = await read('src/react/WelcomeDashboard.jsx');
+  const entry = await read('src/react/main.jsx');
+  assert.match(component, /export function GroupEmptyState/);
+  assert.match(component, /Your group is ready for its first hangout/);
+  assert.match(component, /Create your first event/);
+  assert.doesNotMatch(component.slice(component.indexOf('export function GroupEmptyState')), /Join with a code|invitation code/);
+  assert.match(entry, /export function mountGroupEmptyState/);
+});
