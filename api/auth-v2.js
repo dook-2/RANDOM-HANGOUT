@@ -11,7 +11,7 @@ export default async function handler(req, res) {
       try {
         const me = session(req);
         if (me?.sid) {
-          const sql = neon(process.env.DATABASE_URL);
+          const sql = neon(process.env.RANDOM_HANGOUT_DATABASE_URL || process.env.DATABASE_URL);
           await sql`update hg2_sessions set revoked_at = now() where sid = ${me.sid} and sub = ${me.sub} and revoked_at is null`;
         }
       } catch (error) { console.error('Session revocation failed:', error); }
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     const out = await exchange(String(code));
     const cookies = [cookie('ho', '', 0)];
     if (saved.gid) {
-      const me = session(req), sql = neon(process.env.DATABASE_URL);
+      const me = session(req), sql = neon(process.env.RANDOM_HANGOUT_DATABASE_URL || process.env.DATABASE_URL);
       const [active] = await sql`select 1 from hg2_sessions where sid = ${me?.sid || ''} and sub = ${me?.sub || ''} and revoked_at is null and expires_at > now()`;
       if (!active) throw new Error('Session expired. Sign in again.');
       const [m] = await sql`select 1 from hg2_members where gid = ${saved.gid} and sub = ${me.sub} and role = 'host'`;
@@ -73,7 +73,7 @@ export default async function handler(req, res) {
       const sessionLifetimeMs = 7 * 864e5;
       const sid = randomUUID();
       const expiresAt = new Date(issuedAt + sessionLifetimeMs);
-      const sql = neon(process.env.DATABASE_URL);
+      const sql = neon(process.env.RANDOM_HANGOUT_DATABASE_URL || process.env.DATABASE_URL);
       await sql`create table if not exists hg2_sessions (sid text primary key, sub text not null, created_at timestamptz not null default now(), expires_at timestamptz not null, revoked_at timestamptz)`;
       await sql`create index if not exists hg2_sessions_sub_active_idx on hg2_sessions (sub, expires_at) where revoked_at is null`;
       await sql`delete from hg2_sessions where expires_at < now() - interval '30 days'`;
