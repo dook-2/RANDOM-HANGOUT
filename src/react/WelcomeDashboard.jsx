@@ -1380,3 +1380,70 @@ export function ChatImageViewer() {
     </div>
   );
 }
+
+
+export function GalleryTab({ events = [], groups = [], hasEvents = false }) {
+  return (
+    <div className="rh-gallery-screen">
+      <div className="head">
+        <div>
+          <h2>Gallery</h2>
+          <p className="sub">Photos shared across your events.</p>
+        </div>
+      </div>
+      {groups.length ? groups.map(group => (
+        <section className="panel rh-gallery-event" key={group.id}>
+          <div className="panelhead">
+            <h3>{group.title}</h3>
+            {group.driveUrl && group.canOpenDrive ? (
+              <a href={group.driveUrl} target="_blank" rel="noopener noreferrer">Open in Drive ↗</a>
+            ) : null}
+          </div>
+          {group.photos.length ? (
+            <div className="rh-gallery-grid">
+              {group.photos.map(photo => (
+                <div className="rh-gallery-item" key={photo.id}>
+                  {photo.src ? (
+                    <a
+                      href={photo.src}
+                      data-event-photo={photo.id}
+                      data-event-id={group.id}
+                      data-event-gallery={group.galleryIds}
+                      download="event-photo.jpg"
+                      aria-label={`Open photo from ${group.title}`}
+                    >
+                      <img src={photo.src} alt={photo.alt} loading="lazy" />
+                    </a>
+                  ) : photo.error ? (
+                    <div className="rh-gallery-error">
+                      <span role="status">Could not load image.</span>
+                      <button type="button" className="btn light small" data-gallery-retry={photo.id}>Retry</button>
+                      <small className="muted">{photo.error}</small>
+                    </div>
+                  ) : (
+                    <div className="rh-gallery-loading" role="status">Loading photo…</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rh-gallery-empty">
+              <p>No photos in this event yet.</p>
+              <button type="button" className="btn light small" data-action="open" data-id={group.id} data-section="media">Open event media</button>
+            </div>
+          )}
+        </section>
+      )) : (
+        <section className="panel rh-gallery-empty-all">
+          <h3>No event galleries yet</h3>
+          <p className="sub">The gallery collects photos shared across your events.</p>
+          {hasEvents ? (
+            <button type="button" className="btn light" data-action="open" data-id={events[0]?.id || ''} data-section="media">Open event media</button>
+          ) : (
+            <button type="button" className="btn primary" data-action="new-event">Create an event</button>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
