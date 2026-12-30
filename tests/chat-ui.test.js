@@ -208,7 +208,7 @@ test('Drive attachments are group-scoped, capped at 10 MB and migrated only afte
 });
 
 test('group settings contain invitations and Drive while membership controls stay on settings', () => {
-  const memberPage = v2.slice(v2.indexOf('membersPage ='), v2.indexOf('const oldGroupSettings'));
+  const memberPage = v2.slice(v2.indexOf('const legacyMembersPage'), v2.indexOf('const oldGroupSettings'));
   const groupSettings = v2.slice(v2.indexOf('groupSettingsPage ='));
   assert.match(memberPage, /Host-only member management/);
   assert.doesNotMatch(memberPage, /invite-management|data-manage="drive"|data-manage="switch"/);
