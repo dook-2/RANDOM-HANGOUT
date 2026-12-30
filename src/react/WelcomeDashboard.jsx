@@ -861,7 +861,7 @@ export function FoodTab({ event, me = '', isHost = false }) {
 }
 
 
-export function GamesTab({ event, games = [], members = [], leaderboard = [], me = '', isHost = false }) {
+export function GamesTab({ event, games = [], members = [], leaderboard = [], me = '', isHost = false, displayMemberName = name => name }) {
   const scores = Array.isArray(event?.scores) ? event.scores : [];
   const gameOptions = Array.isArray(games) ? games : [];
   const memberOptions = Array.isArray(members) ? members : [];
@@ -888,7 +888,7 @@ export function GamesTab({ event, games = [], members = [], leaderboard = [], me
         </form>
         {scores.length ? scores.map(score => (
           <div className="line" key={score.id}>
-            <span>{score.game}: {score.winner}</span>
+            <span>{score.game}: {displayMemberName(score.winner)}</span>
             {isHost || score.by === me
               ? <button className="btn light small" type="button" data-type="win_del" data-id={event.id} data-ref={score.id} data-sure="1">Delete</button>
               : null}
