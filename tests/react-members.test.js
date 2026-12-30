@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const component=readFileSync(new URL('../src/react/WelcomeDashboard.jsx',import.meta.url),'utf8');
 const entry=readFileSync(new URL('../src/react/main.jsx',import.meta.url),'utf8');
 const index=readFileSync(new URL('../index-v2.html',import.meta.url),'utf8');
+const v2=readFileSync(new URL('../v2.js',import.meta.url),'utf8');
 
 test('Group Members is a React screen with a legacy fallback and route-scoped mount',()=>{
  assert.match(component,/export function MembersTab/);
