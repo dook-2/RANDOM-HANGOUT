@@ -544,7 +544,8 @@ function mountReactGames(event) {
           wins: count
         })),
         me: data.me || '',
-        isHost: !!data.host || !!event.canManage || !!event.isEventHost
+        isHost: !!data.host,
+        displayMemberName
       });
     } catch (error) {
       console.warn('React Games could not mount; using the legacy view.', error);
