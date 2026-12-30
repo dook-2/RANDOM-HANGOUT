@@ -27,7 +27,7 @@ function legacyFoodTab(e) {
   ${h ? `<details class="pen"><summary aria-label="Edit dish and orders" title="Edit dish and orders">✏️</summary>${form('dish_save', id, `<input type="hidden" name="ref" value="${m.id}"><input name="label" aria-label="Dish" value="${esc(m.label)}" required><input name="price" type="number" min="0" step="0.01" aria-label="Price" value="${m.price}">`, 'Save dish')}${m.orders.map(n => line(esc(n), btn('order_del', id, 'Remove order', `data-ref="${m.id}" data-who="${esc(n)}" data-sure="1"`))).join('')}${del('dish_del', id, m.id, 'Delete dish')}</details>` : ''}</div>`).join('') || emptyState('No dishes listed yet','The food menu shows dishes guests can order and their prices.',h?'<button type="button" class="btn light small" data-action="focus-dish-form">Add a dish</button>':'<button type="button" class="btn light small" data-action="page" data-page="chat">Ask the host about the menu</button>')}${h ? form('dish', id, input('label', 'Dish') + input('price', 'Price (GH₵)', 'number'), 'Add dish') : ''}</section>`;
 }
 
-function gamesTab(e) {
+function legacyGamesTab(e) {
   return `<section class="panel"><h3>Record a winner</h3>${form('win_add', e.id, drop('game', 'Choose the game', data.games) + drop('winner', 'Choose the winner', data.members), 'Save winner')}
   ${e.scores.map(s => line(`${esc(s.game)}: ${esc(displayMemberName(s.winner))}`, data.host || s.by === data.me ? del('win_del', e.id, s.id) : '')).join('') || emptyState('No winners recorded yet','Record a winner after a game to build the event results.','<button type="button" class="btn light small" data-action="focus-game">Record a winner</button>')}</section>
   <section class="panel"><h3>Add a new game</h3>${form('game_add', e.id, input('label', 'Game name'), 'Add game')}</section>
@@ -94,4 +94,9 @@ function tasksTab(e) {
 
 function foodTab(e) {
   return '<div id="rh-react-food-root"><p class="sub" role="status">Loading food &amp; items…</p></div>';
+}
+
+
+function gamesTab(e) {
+  return '<div id="rh-react-games-root"><p class="sub" role="status">Loading games…</p></div>';
 }
