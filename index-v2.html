@@ -256,9 +256,9 @@ window.rhIcon = name => {
  const paths={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m19 15 2 1-2 4-2-1-2 1v2h-5v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V6h5v2l2 1 2-1 2 4-2 1z"/>',shuffle:'<path d="m18 14 3 3-3 3M3 7h2.5a5 5 0 0 1 4 2l5 6a5 5 0 0 0 4 2H21M18 4l3 3-3 3M3 17h2.5a5 5 0 0 0 3-1"/>',images:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',message:'<path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 7H4v2a4 4 0 0 0 4 4M17 7h3v2a4 4 0 0 1-4 4"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',close:'<path d="m18 6-12 12M6 6l12 12"/>'};
  return '<svg class="nav-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.grid)+'</svg>';
 };
-function render(){if(!data){window.rhUnmountBudget?.();window.rhUnmountFood?.();login();return}window.rhUnmountMyEvents?.();window.rhUnmountCalendar?.();window.rhUnmountGuests?.();window.rhUnmountTasks?.();window.rhUnmountBudget?.();window.rhUnmountFood?.();document.querySelector('.brand h1').textContent=groupName();$('#userLabel').textContent=data.me||'Group workspace';const e=activeEvent?getEvent(activeEvent):null;
+function render(){if(!data){window.rhUnmountBudget?.();window.rhUnmountFood?.();window.rhUnmountGames?.();login();return}window.rhUnmountMyEvents?.();window.rhUnmountCalendar?.();window.rhUnmountGuests?.();window.rhUnmountTasks?.();window.rhUnmountBudget?.();window.rhUnmountFood?.();window.rhUnmountGames?.();document.querySelector('.brand h1').textContent=groupName();$('#userLabel').textContent=data.me||'Group workspace';const e=activeEvent?getEvent(activeEvent):null;
 const nav=[['dashboard','home','Dashboard'],['events','grid','My Events'],['calendar','calendar','Calendar']];
-const alerts=data.alerts||[];$('#app').innerHTML=`${alerts.length?`<section class="panel">${alerts.map(t=>`<p>🔔 ${esc(t)}</p>`).join('')}${btn('seen','','Dismiss')}</section>`:''}<div class="layout"><aside class="sidebar">${nav.map(([k,i,t])=>`<button class="nav ${!e&&groupPage===k?'active':''}" data-action="page" data-page="${k}"><span class="nav-icon">${window.rhIcon(i)}</span>${t}</button>`).join('')}<button class="nav ${!e&&groupPage==='profile'?'active':''}" data-action="page" data-page="profile"><span class="nav-icon">${window.rhIcon('user')}</span>My profile</button><button class="nav ${!e&&groupPage==='members'?'active':''}" data-action="page" data-page="members"><span class="nav-icon">${window.rhIcon('users')}</span>Group members</button><button class="nav ${!e&&groupPage==='settings'?'active':''}" data-action="page" data-page="settings"><span class="nav-icon">${window.rhIcon('settings')}</span>Group settings</button><button class="nav" data-action="page" data-page="randomizer"><span class="nav-icon">${window.rhIcon('shuffle')}</span>Randomizer</button><button class="nav" data-action="page" data-page="gallery"><span class="nav-icon">${window.rhIcon('images')}</span>Gallery</button><button class="nav" data-action="page" data-page="chat"><span class="nav-icon">${window.rhIcon('message')}</span>Group chat ${data.chatUnread ? `<b class="chat-unread-badge">${data.chatUnread > 99 ? "99+" : data.chatUnread}</b>` : ""}</button><button class="nav" data-action="page" data-page="board"><span class="nav-icon">${window.rhIcon('trophy')}</span>Leaderboard</button><button class="nav ${!e&&groupPage==='preferences'?'active':''}" data-action="page" data-page="preferences"><span class="nav-icon">${window.rhIcon('settings')}</span>Settings</button></aside><div class="content">${e?eventWorkspace(e):groupPage==='dashboard'?dashboard():groupPage==='events'?eventList():groupPage==='calendar'?calendarPage():groupPage==='create'?createEvent():groupPage==='board'?boardPage():groupPage==='profile'?profilePage():groupPage==='chat'?chatPage():groupPage==='chat-info'?chatInfoPage():groupPage==='preferences'?preferencesPage():groupPage==='gallery'?galleryPage():groupPage==='members'?membersPage():groupPage==='settings'?groupSettingsPage():groupPage==='randomizer'?`<div class="head"><div><h2>Randomizer</h2><p class="sub">Pick an activity for your group.</p></div></div><section class="panel"><h3>Random activity picker</h3><p class="sub">Add activity ideas and choose one at random for your group.</p>${form('randomize','',input('ideas','Activities separated by commas'),'Pick an activity')}</section>`:createEvent()}</div></div>`;mountReactGroupEmptyState();mountReactMyEvents();mountReactCalendar();mountReactGuests(e);mountReactTasks(e);mountReactBudget(e);mountReactFood(e)}
+const alerts=data.alerts||[];$('#app').innerHTML=`${alerts.length?`<section class="panel">${alerts.map(t=>`<p>🔔 ${esc(t)}</p>`).join('')}${btn('seen','','Dismiss')}</section>`:''}<div class="layout"><aside class="sidebar">${nav.map(([k,i,t])=>`<button class="nav ${!e&&groupPage===k?'active':''}" data-action="page" data-page="${k}"><span class="nav-icon">${window.rhIcon(i)}</span>${t}</button>`).join('')}<button class="nav ${!e&&groupPage==='profile'?'active':''}" data-action="page" data-page="profile"><span class="nav-icon">${window.rhIcon('user')}</span>My profile</button><button class="nav ${!e&&groupPage==='members'?'active':''}" data-action="page" data-page="members"><span class="nav-icon">${window.rhIcon('users')}</span>Group members</button><button class="nav ${!e&&groupPage==='settings'?'active':''}" data-action="page" data-page="settings"><span class="nav-icon">${window.rhIcon('settings')}</span>Group settings</button><button class="nav" data-action="page" data-page="randomizer"><span class="nav-icon">${window.rhIcon('shuffle')}</span>Randomizer</button><button class="nav" data-action="page" data-page="gallery"><span class="nav-icon">${window.rhIcon('images')}</span>Gallery</button><button class="nav" data-action="page" data-page="chat"><span class="nav-icon">${window.rhIcon('message')}</span>Group chat ${data.chatUnread ? `<b class="chat-unread-badge">${data.chatUnread > 99 ? "99+" : data.chatUnread}</b>` : ""}</button><button class="nav" data-action="page" data-page="board"><span class="nav-icon">${window.rhIcon('trophy')}</span>Leaderboard</button><button class="nav ${!e&&groupPage==='preferences'?'active':''}" data-action="page" data-page="preferences"><span class="nav-icon">${window.rhIcon('settings')}</span>Settings</button></aside><div class="content">${e?eventWorkspace(e):groupPage==='dashboard'?dashboard():groupPage==='events'?eventList():groupPage==='calendar'?calendarPage():groupPage==='create'?createEvent():groupPage==='board'?boardPage():groupPage==='profile'?profilePage():groupPage==='chat'?chatPage():groupPage==='chat-info'?chatInfoPage():groupPage==='preferences'?preferencesPage():groupPage==='gallery'?galleryPage():groupPage==='members'?membersPage():groupPage==='settings'?groupSettingsPage():groupPage==='randomizer'?`<div class="head"><div><h2>Randomizer</h2><p class="sub">Pick an activity for your group.</p></div></div><section class="panel"><h3>Random activity picker</h3><p class="sub">Add activity ideas and choose one at random for your group.</p>${form('randomize','',input('ideas','Activities separated by commas'),'Pick an activity')}</section>`:createEvent()}</div></div>`;mountReactGroupEmptyState();mountReactMyEvents();mountReactCalendar();mountReactGuests(e);mountReactTasks(e);mountReactBudget(e);mountReactFood(e);mountReactGames(e)}
 
 function mountReactGroupEmptyState(){
  const target=document.getElementById('rh-react-dashboard-empty');
@@ -508,6 +508,50 @@ function mountReactFood(event) {
     }
   }).catch(error => {
     console.warn('React Food & Items could not load; using the legacy view.', error);
+    fallback();
+  });
+}
+let unmountReactGames = null;
+window.rhUnmountGames = () => {
+  if (unmountReactGames) {
+    unmountReactGames();
+    unmountReactGames = null;
+  }
+};
+function mountReactGames(event) {
+  const target = document.getElementById('rh-react-games-root');
+  if (!target || !event) return;
+  const fallback = () => {
+    if (target.isConnected) target.innerHTML = legacyGamesTab(event);
+  };
+  if (!window.rhLoadReact) {
+    fallback();
+    return;
+  }
+  window.rhLoadReact().then(module => {
+    if (!target.isConnected) return;
+    if (!module?.mountGamesTab) {
+      fallback();
+      return;
+    }
+    try {
+      unmountReactGames = module.mountGamesTab(target, {
+        event,
+        games: Array.isArray(data.games) ? data.games : [],
+        members: Array.isArray(data.members) ? data.members : [],
+        leaderboard: Object.entries(wins()).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({
+          name: displayMemberName(name),
+          wins: count
+        })),
+        me: data.me || '',
+        isHost: !!data.host || !!event.canManage || !!event.isEventHost
+      });
+    } catch (error) {
+      console.warn('React Games could not mount; using the legacy view.', error);
+      fallback();
+    }
+  }).catch(error => {
+    console.warn('React Games could not load; using the legacy view.', error);
     fallback();
   });
 }
