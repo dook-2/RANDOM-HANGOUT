@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, Fragment } from 'react';
 
 export default function WelcomeDashboard({
   onCreateGroup = async () => {},
@@ -1228,7 +1228,7 @@ export function ChatMessageList({ messages = [] }) {
   return (
     <>
       {messages.map(message => (
-        <>
+        <Fragment key={message.id}>
           {message.dayLabel ? <div className="chat-day" key={message.id + '-day'}><span>{message.dayLabel}</span></div> : null}
           <div className={`chat-row ${message.mine ? 'outgoing' : 'incoming'} ${message.sameGroup ? 'grouped' : 'group-start'} ${message.continues ? 'group-continues' : 'group-end'}`} key={message.id}>
             {!message.mine ? (message.sameGroup ? <span className="chat-avatar-spacer" aria-hidden="true" /> : <span className="chat-avatar" aria-label={message.sender}>{message.avatar}</span>) : null}
@@ -1268,7 +1268,7 @@ export function ChatMessageList({ messages = [] }) {
             </article>
             {message.mine ? <span className="chat-avatar-spacer" aria-hidden="true" /> : null}
           </div>
-        </>
+        </Fragment>
       ))}
     </>
   );
