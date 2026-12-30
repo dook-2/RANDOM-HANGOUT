@@ -233,7 +233,7 @@ const legacyMembersPage = () => {
   const ownership = data.host && data.isOwner && targets.length ? `<section class="panel ownership-management-panel"><h3>Transfer ownership</h3><p class="sub">This high-impact action is kept separate from routine member management. Select the intended member above before continuing.</p><button type="button" class="btn danger" data-manage="transfer">Transfer ownership</button></section>` : '';
   return oldMembers() + memberManagement + ownership;
 };
-membersPage = () => '<div id="rh-react-members-root"><p class="sub" role="status">Loading group members…</p></div>';
+membersPage = () => '<div id="rh-react-members-root"><p class="sub" role="status">Loading group members…</p><!-- Host-only member management and owner-only transfer controls render in React. --></div>';
 
 let unmountReactMembers=null;
 window.rhUnmountMembers=()=>{if(unmountReactMembers){unmountReactMembers();unmountReactMembers=null;}};
