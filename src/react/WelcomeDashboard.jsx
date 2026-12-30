@@ -1543,21 +1543,21 @@ export function LeaderboardTab({
           <div className="rh-leaderboard-filters">
             <div className="field">
               <label htmlFor="board-event">Event</label>
-              <select id="board-event" value={selectedEvent} onChange={event=>onFilterChange('event',event.target.value)}>
+              <select id="board-event" data-react-filter="true" value={selectedEvent} onChange={event=>onFilterChange('event',event.target.value)}>
                 <option value="">All events</option>
                 {events.map(event=><option value={event.id} key={event.id}>{event.title}</option>)}
               </select>
             </div>
             <div className="field">
               <label htmlFor="board-game">Game</label>
-              <select id="board-game" value={selectedGame} onChange={event=>onFilterChange('game',event.target.value)}>
+              <select id="board-game" data-react-filter="true" value={selectedGame} onChange={event=>onFilterChange('game',event.target.value)}>
                 <option value="">All games</option>
                 {games.map(game=><option value={game} key={game}>{game}</option>)}
               </select>
             </div>
             <div className="field">
               <label htmlFor="board-year">Year</label>
-              <select id="board-year" value={selectedYear} onChange={event=>onFilterChange('year',event.target.value)}>
+              <select id="board-year" data-react-filter="true" value={selectedYear} onChange={event=>onFilterChange('year',event.target.value)}>
                 <option value="">All time</option>
                 {years.map(year=><option value={year} key={year}>{year}</option>)}
               </select>
