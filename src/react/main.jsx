@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin, MyEvents, Calendar, GuestTab, TaskTab, BudgetTab, FoodTab, GamesTab, ProfileTab, GroupSettingsTab, ChatInfoTab, ChatMessageList, ChatHeader } from './WelcomeDashboard.jsx';
+import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin, MyEvents, Calendar, GuestTab, TaskTab, BudgetTab, FoodTab, GamesTab, ProfileTab, GroupSettingsTab, ChatInfoTab, ChatMessageList, ChatHeader, ChatComposer } from './WelcomeDashboard.jsx';
 import './styles.css';
 
 // Explicit mount only. The legacy app continues to own every production
@@ -252,5 +252,14 @@ export function mountChatHeader(target, props = {}) {
   let root = mountedRoots.get(target);
   if (!root) { root = createRoot(target); mountedRoots.set(target, root); }
   root.render(<ChatHeader {...props} />);
+  return () => { root.unmount(); mountedRoots.delete(target); };
+}
+
+
+export function mountChatComposer(target, props = {}) {
+  if (!(target instanceof Element)) throw new TypeError('mountChatComposer requires a DOM element.');
+  let root = mountedRoots.get(target);
+  if (!root) { root = createRoot(target); mountedRoots.set(target, root); }
+  root.render(<ChatComposer {...props} />);
   return () => { root.unmount(); mountedRoots.delete(target); };
 }
