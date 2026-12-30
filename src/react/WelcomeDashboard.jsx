@@ -1364,3 +1364,19 @@ export function ChatComposer({
     </>
   );
 }
+
+
+export function ChatImageViewer() {
+  return (
+    <div id="chat-image-viewer" className="chat-image-viewer" role="dialog" aria-modal="true" aria-label="Shared image viewer" hidden>
+      <button type="button" className="chat-viewer-close" data-chat-viewer-close aria-label="Close image viewer">×</button>
+      <button type="button" className="chat-viewer-nav previous" data-chat-viewer-prev aria-label="Previous image">‹</button>
+      <figure>
+        <img data-chat-viewer-image alt="Shared image" />
+        <figcaption><span data-chat-viewer-count /><span data-chat-viewer-caption role="status" /></figcaption>
+        <a className="chat-viewer-download" data-chat-viewer-download download>Download</a>
+      </figure>
+      <button type="button" className="chat-viewer-nav next" data-chat-viewer-next aria-label="Next image">›</button>
+    </div>
+  );
+}
