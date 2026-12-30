@@ -518,3 +518,224 @@ export function TaskTab({ event, me = '', isHost = false }) {
     </section>
   );
 }
+
+
+function budgetCurrency(value) {
+  return 'GH₵ ' + Number(value || 0).toFixed(2);
+}
+
+function budgetDate(value) {
+  return value ? new Date(value).toLocaleString() : '';
+}
+
+export function BudgetTab({ event, me = '', isHost = false }) {
+  const lines = Array.isArray(event?.lines) ? event.lines : [];
+  const expenses = Array.isArray(event?.expenses) ? event.expenses : [];
+  const pays = Array.isArray(event?.pays) ? event.pays : [];
+  const payStatus = Array.isArray(event?.payStatus) ? event.payStatus : [];
+  const totals = event?.totals || {};
+  const categories = ['Venue', 'Food & drinks', 'Transport', 'Supplies', 'Entertainment', 'Accommodation', 'Other'];
+  const planned = Number(totals.budget) || 0;
+  const spent = Number(totals.spent) || 0;
+  const received = Number(totals.confirmed) || 0;
+  const percent = (part, whole) => whole > 0 ? Math.min(100, Math.max(0, part / whole * 100)) : 0;
+  const input = (name, label, type = 'text', value) => (
+    <div className="field">
+      <label>{label}</label>
+      <input name={name} type={type} min={type === 'number' ? '0' : undefined}
+        step={type === 'number' ? '0.01' : undefined} defaultValue={value ?? ''}
+        placeholder={label} />
+    </div>
+  );
+  const select = (name, label, options) => (
+    <div className="field">
+      <label>{label}</label>
+      <select name={name} aria-label={label} defaultValue={options[0]?.value ?? options[0]}>
+        {options.map(option => {
+          const value = typeof option === 'string' ? option : option.value;
+          const text = typeof option === 'string' ? option : option.label;
+          return <option value={value} key={value}>{text}</option>;
+        })}
+      </select>
+    </div>
+  );
+  const hiddenRef = <input type="hidden" name="ref" defaultValue="" />;
+
+  const owing = payStatus.map(status => {
+    const confirmed = pays.filter(payment => payment.n === status.n && payment.status === 'Confirmed')
+      .reduce((sum, payment) => sum + Number(payment.amt || 0), 0);
+    const pending = pays.some(payment => payment.n === status.n && payment.status === 'Pending Confirmation');
+    const label = pending ? 'Pending confirmation'
+      : status.settled && event.fee ? 'Paid'
+      : confirmed ? (event.fee ? 'Part paid' : 'Confirmed') : 'Not paid';
+    return { name: status.n, confirmed, label };
+  });
+
+  return (
+    <>
+      <section className="money-overview">
+        <div className="money-metrics">
+          <article className="money-metric"><small>Planned budget</small><strong>{budgetCurrency(planned)}</strong></article>
+          <article className="money-metric"><small>Confirmed contributions</small><strong>{budgetCurrency(received)}</strong></article>
+          <article className="money-metric"><small>Actual expenditure</small><strong>{budgetCurrency(spent)}</strong></article>
+          <article className="money-metric"><small>Remaining budget</small><strong className={planned - spent < 0 ? 'money-negative' : ''}>{budgetCurrency(planned - spent)}</strong></article>
+        </div>
+        <div className="money-progress-block">
+          <div className="row"><strong>Budget utilisation</strong><strong>{planned > 0 ? Math.round(percent(spent, planned)) : 0}%</strong></div>
+          <div className="bar"><i style={{ width: percent(spent, planned) + '%' }} /></div>
+          <div className="money-footnotes"><span>Funding gap <strong>{budgetCurrency(planned - received)}</strong></span></div>
+        </div>
+        {totals.contributionTarget ? (
+          <div className="money-progress-block">
+            <div className="row"><strong>Contribution target</strong><strong>{budgetCurrency(received)} / {budgetCurrency(totals.contributionTarget)}</strong></div>
+            <div className="bar"><i style={{ width: percent(received, totals.contributionTarget) + '%' }} /></div>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="panel">
+        <div className="panelhead"><h3>Budget plan</h3><span className="pill">{budgetCurrency(planned)} planned</span></div>
+        {lines.length ? (
+          <div className="money-table-wrap budget-plan-table-wrap">
+            <table className="money-table budget-plan-table">
+              <thead><tr><th>Item</th><th>Unit price</th><th>Qty</th><th>Planned total</th><th /></tr></thead>
+              <tbody>{lines.map(line => (
+                <tr key={line.id}>
+                  <td data-label="Item">{line.label}</td>
+                  <td data-label="Unit price">{budgetCurrency(line.price)}</td>
+                  <td data-label="Qty">{line.qty}</td>
+                  <td data-label="Planned total">{budgetCurrency(Number(line.price || 0) * Number(line.qty || 0))}</td>
+                  <td className="money-actions-cell">
+                    {isHost ? <><button className="btn light small" type="button" data-edit="budget" data-ref={line.id} aria-label={'Edit ' + line.label}>✏️</button>{' '}
+                      <button className="btn light small" type="button" data-type="budget_del" data-id={event.id} data-ref={line.id} data-sure="1">Delete</button></> : null}
+                  </td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <div className="empty empty-state"><strong>No budget items yet</strong><p>The budget plan lists expected purchases and bookings, including quantities and planned costs.</p></div>}
+        {isHost ? (
+          <form data-type="budget_save" data-id={event.id}>
+            {hiddenRef}
+            {input('label', 'Budget item')}
+            <div className="formgrid">{input('price', 'Unit price (GH₵)', 'number')}{input('qty', 'Quantity', 'number')}</div>
+            <div className="formactions"><button className="btn primary" type="submit">＋ Add budget item</button></div>
+          </form>
+        ) : null}
+        {isHost ? (
+          <form data-type="target_save" data-id={event.id}>
+            {input('target', 'Contribution target (GH₵)', 'number')}
+            <div className="formactions"><button className="btn light" type="submit">Save contribution target</button></div>
+          </form>
+        ) : null}
+      </section>
+
+      <section className="panel">
+        <div className="panelhead"><h3>Expenses</h3><span className="pill">{budgetCurrency(spent)} actual</span></div>
+        {expenses.some(expense => !expense.deleted) ? (
+          <div className="money-table-wrap">
+            <table className="money-table">
+              <thead><tr><th>Expense</th><th>Category</th><th>Budgeted</th><th>Actual</th><th>Date</th><th /></tr></thead>
+              <tbody>{expenses.filter(expense => !expense.deleted).map(expense => (
+                <tr key={expense.id}>
+                  <td data-label="Expense">
+                    <strong>{expense.label}</strong>
+                    {expense.notes ? <details className="money-row-details"><summary>Notes</summary><span>{expense.notes}</span></details> : null}
+                    {isHost && expense.audit?.length ? <details className="money-row-details"><summary>Audit ({expense.audit.length})</summary>{expense.audit.map((entry, index) => <span key={index}>{entry.action} · {entry.by} · {budgetDate(entry.at)}</span>)}</details> : null}
+                  </td>
+                  <td data-label="Category">{expense.category || 'Other'}</td>
+                  <td data-label="Budgeted">{budgetCurrency(expense.budgeted || 0)}</td>
+                  <td data-label="Actual">{budgetCurrency(expense.amt)}</td>
+                  <td data-label="Date">{expense.spentAt || budgetDate(expense.at)}</td>
+                  <td className="money-actions-cell">{isHost ? <><button className="btn light small" type="button" data-edit="spend" data-ref={expense.id} aria-label={'Edit ' + expense.label}>✏️</button>{' '}
+                    <button className="btn light small" type="button" data-type="spend_del" data-id={event.id} data-ref={expense.id} data-sure="1">Delete</button></> : null}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <div className="empty empty-state"><strong>No expenses recorded yet</strong><p>Record money spent to keep actual expenditure and budget totals current.</p></div>}
+        {isHost ? (
+          <form data-type="spend_save" data-id={event.id}>
+            {hiddenRef}
+            {select('lineId', 'Link to budget item', [{ value: '', label: 'Not linked' }, ...lines.map(line => ({ value: line.id, label: line.label }))])}
+            {input('label', 'Expense description')}
+            {select('category', 'Expense category', categories)}
+            <div className="formgrid">{input('budgeted', 'Budgeted amount (GH₵)', 'number')}{input('amt', 'Actual amount spent (GH₵)', 'number')}</div>
+            {input('spentAt', 'Date paid', 'date')}
+            <div className="field"><label>Notes</label><textarea name="notes" maxLength="300" placeholder="Supplier, context or details" /></div>
+            <div className="formactions"><button className="btn primary" type="submit">＋ Record expense</button></div>
+          </form>
+        ) : null}
+        {isHost && expenses.some(expense => expense.deleted) ? (
+          <details><summary>Deleted expenses (audit retained)</summary>
+            {expenses.filter(expense => expense.deleted).map(expense => <small key={expense.id}>{expense.label}: {budgetCurrency(expense.amt)}, deleted by {expense.deleted.by} {budgetDate(expense.deleted.at)}</small>)}
+          </details>
+        ) : null}
+      </section>
+
+      <section className="panel">
+        <div className="panelhead"><h3>Contributions & payments</h3><span className="pill">{pays.length} submissions</span></div>
+        {event.payToNumber || event.payToName ? (
+          <div className="payment-destination" role="group" aria-label="Where to pay">
+            <strong>Pay to · Mobile Money</strong>
+            <div>{event.payToName ? <span>Account name: <b>{event.payToName}</b></span> : null}{event.payToNumber ? <span>Number: <b>{event.payToNumber}</b></span> : null}</div>
+          </div>
+        ) : <p className="muted">The event host has not added a Mobile Money destination yet.</p>}
+        {pays.length ? pays.map(payment => (
+          <div className="line" key={payment.id}>
+            <div className="money-payment-copy">
+              <div className="money-payment-heading"><strong>{payment.n}</strong><strong>{budgetCurrency(payment.amt)}</strong></div>
+              <span className={'pill ' + (payment.status === 'Confirmed' ? 'green' : payment.status === 'Rejected' ? 'redpill' : 'yellow')}>{payment.status}</span>
+              <details className="money-row-details"><summary>Payment details</summary>
+                <span>{payment.method}{payment.txn ? ' · Ref: ' + payment.txn : ''} · {budgetDate(payment.at)}</span>
+                {payment.reason ? <span>Reason: {payment.reason}</span> : null}
+                {payment.reviewedBy ? <span>Reviewed by {payment.reviewedBy} · {budgetDate(payment.reviewedAt)}</span> : null}
+              </details>
+              {payment.audit?.length ? <details className="money-row-details"><summary>Audit ({payment.audit.length})</summary>{payment.audit.map((entry, index) => <span key={index}>{entry.action} · {entry.by} · {budgetDate(entry.at)}{entry.reason ? ' · ' + entry.reason : ''}</span>)}</details> : null}
+              {isHost && payment.history?.length > 1 ? <details className="money-row-details"><summary>History</summary>{payment.history.map((entry, index) => <span key={index}>{entry.by}: {entry.to} {budgetDate(entry.at)} {entry.reason || ''}</span>)}</details> : null}
+            </div>
+            <div className="money-payment-actions">
+              {payment.receipt ? <button className="btn light small" type="button" data-action="receipt" data-ref={payment.receipt}>View receipt</button> : null}
+              {isHost && payment.status === 'Pending Confirmation' ? <>
+                <button className="btn light small" type="button" data-type="pay_review" data-id={event.id} data-ref={payment.id} data-status="Confirmed">Confirm</button>
+                <button className="btn light small" type="button" data-type="pay_review" data-id={event.id} data-ref={payment.id} data-status="Rejected" data-reason="1">Reject</button>
+              </> : null}
+              {isHost ? <details>{/* Keep the existing correction form contract. */}
+                <summary>Correct payment details</summary>
+                <form data-type="pay_edit" data-id={event.id}>
+                  <input type="hidden" name="ref" value={payment.id} />
+                  {input('amt', 'Amount received (GH₵)', 'number', payment.amt)}
+                  {select('method', 'Method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'].map(method => ({ value: method, label: method })))}
+                  {input('txn', 'Transaction reference', 'text', payment.txn || '')}
+                  <p className="muted">Original receipt evidence is retained.</p>
+                  <button className="btn primary small" type="submit">Save correction</button>
+                </form>
+              </details> : null}
+              {isHost && payment.status === 'Rejected' ? <button className="btn light small" type="button" data-type="pay_del" data-id={event.id} data-ref={payment.id} data-sure="1">Delete</button> : null}
+            </div>
+          </div>
+        )) : <div className="empty empty-state"><strong>No payments submitted yet</strong><p>Members can submit a payment with a transaction reference or receipt for the host to confirm.</p></div>}
+        <div id="receipt" />
+        <form id="payform" data-id={event.id}>
+          {input('amt', 'Amount paid (GH₵)', 'number')}
+          {select('method', 'Payment method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'])}
+          {input('txn', 'Transaction reference')}
+          <div className="field"><label htmlFor="proof">Receipt image</label><input type="file" id="proof" accept="image/*" /></div>
+          <button className="btn primary small" type="submit">Submit payment</button>
+        </form>
+      </section>
+
+      <section className="panel">
+        <div className="panelhead"><h3>Contribution status by member</h3><button className="btn light small" type="button" data-export="finance">Export financial records</button></div>
+        {owing.length ? (
+          <div className="money-table-wrap money-contribution-table-wrap">
+            <table className="money-table money-contribution-table">
+              <thead><tr><th>Member</th><th>Confirmed</th><th>Status</th></tr></thead>
+              <tbody>{owing.map(row => <tr key={row.name}><td data-label="Member">{row.name}</td><td data-label="Confirmed">{budgetCurrency(row.confirmed)}</td><td data-label="Status">{row.label}</td></tr>)}</tbody>
+            </table>
+          </div>
+        ) : <div className="empty empty-state"><strong>No invited members yet</strong><p>Contribution status appears here after guests are invited to the event.</p></div>}
+      </section>
+    </>
+  );
+}
