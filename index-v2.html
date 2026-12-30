@@ -230,13 +230,14 @@ window.rhUnmountMembers=()=>{if(unmountReactMembers){unmountReactMembers();unmou
 function mountReactMembers(){
  const target=document.getElementById('rh-react-members-root');
  if(!target||activeEvent||groupPage!=='members')return;
- const fallback=()=>{if(target.isConnected)target.innerHTML=legacyMembersPage();};
+ const fallback=()=>{if(target.isConnected)target.innerHTML=window.legacyMembersPageWithManagement?.()||legacyMembersPage();};
  if(!window.rhLoadReact){fallback();return;}
  const members=membersModel();
+ const targets=(data.members||[]).filter(name=>name!==data.me).map(name=>({name:String(name),isCohost:data.roles?.[name]==='host'}));
  window.rhLoadReact().then(module=>{
   if(!target.isConnected)return;
   if(!module?.mountMembersTab){fallback();return;}
-  try{unmountReactMembers=module.mountMembersTab(target,{members});}
+  try{unmountReactMembers=module.mountMembersTab(target,{members,targets,isHost:!!data.host,isOwner:!!data.isOwner});}
   catch(error){console.warn('React Group Members could not mount; using the legacy view.',error);fallback();}
  }).catch(error=>{console.warn('React Group Members could not load; using the legacy view.',error);fallback();});
 }
