@@ -859,3 +859,67 @@ export function FoodTab({ event, me = '', isHost = false }) {
     </>
   );
 }
+
+
+export function GamesTab({ event, games = [], members = [], leaderboard = [], me = '', isHost = false }) {
+  const scores = Array.isArray(event?.scores) ? event.scores : [];
+  const gameOptions = Array.isArray(games) ? games : [];
+  const memberOptions = Array.isArray(members) ? members : [];
+  return (
+    <>
+      <section className="panel">
+        <h3>Record a winner</h3>
+        <form data-type="win_add" data-id={event.id}>
+          <div className="field">
+            <label htmlFor="rh-game-select">Game</label>
+            <select id="rh-game-select" name="game" aria-label="Choose the game" required defaultValue="">
+              <option value="" disabled>Choose the game</option>
+              {gameOptions.map(game => <option value={game} key={game}>{game}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="rh-winner-select">Winner</label>
+            <select id="rh-winner-select" name="winner" aria-label="Choose the winner" required defaultValue="">
+              <option value="" disabled>Choose the winner</option>
+              {memberOptions.map(member => <option value={member} key={member}>{member}</option>)}
+            </select>
+          </div>
+          <div className="formactions"><button className="btn primary" type="submit">Save winner</button></div>
+        </form>
+        {scores.length ? scores.map(score => (
+          <div className="line" key={score.id}>
+            <span>{score.game}: {score.winner}</span>
+            {isHost || score.by === me
+              ? <button className="btn light small" type="button" data-type="win_del" data-id={event.id} data-ref={score.id} data-sure="1">Delete</button>
+              : null}
+          </div>
+        )) : (
+          <div className="empty empty-state">
+            <strong>No winners recorded yet</strong>
+            <p>Record a winner after a game to build the event results.</p>
+            <button className="btn light small" type="button" data-action="focus-game">Record a winner</button>
+          </div>
+        )}
+      </section>
+      <section className="panel">
+        <h3>Add a new game</h3>
+        <form data-type="game_add" data-id={event.id}>
+          <div className="field"><label htmlFor="rh-new-game">Game name</label><input id="rh-new-game" name="label" aria-label="Game name" required /></div>
+          <div className="formactions"><button className="btn primary" type="submit">Add game</button></div>
+        </form>
+      </section>
+      <section className="panel">
+        <h3>All-time leaderboard</h3>
+        {leaderboard.length ? leaderboard.map(entry => (
+          <div className="line" key={entry.name}><span>{entry.name}</span><strong>{entry.wins} wins</strong></div>
+        )) : (
+          <div className="empty empty-state">
+            <strong>No wins yet</strong>
+            <p>The leaderboard updates when game results are recorded.</p>
+            <button className="btn light small" type="button" data-action="focus-game">Record a winner</button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
