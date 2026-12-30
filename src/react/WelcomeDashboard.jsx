@@ -1518,3 +1518,43 @@ export function MembersTab({ members = [], targets = [], isHost = false, isOwner
     </div>
   );
 }
+
+
+export function RandomizerTab() {
+  return (
+    <div className="rh-randomizer-screen">
+      <div className="head">
+        <div>
+          <h2>Randomizer</h2>
+          <p className="sub">Choose an activity when the group cannot decide.</p>
+        </div>
+      </div>
+      <section className="panel rh-randomizer-panel">
+        <div className="rh-randomizer-intro">
+          <span aria-hidden="true">🎲</span>
+          <div>
+            <h3>Random activity picker</h3>
+            <p className="sub">Enter activities separated by commas. Random Hangout will pick one from your list.</p>
+          </div>
+        </div>
+        <form data-type="randomize" data-id="" className="rh-randomizer-form">
+          <div className="field">
+            <label htmlFor="randomizer-ideas">Activity ideas</label>
+            <input
+              id="randomizer-ideas"
+              name="ideas"
+              type="text"
+              maxLength={1000}
+              placeholder="Bowling, movie night, board games…"
+              autoComplete="off"
+              required
+            />
+            <small className="muted">Separate each activity with a comma.</small>
+          </div>
+          <button className="btn primary" type="submit">Pick an activity</button>
+        </form>
+        <p id="msg" className="rh-randomizer-result" role="status" aria-live="polite" />
+      </section>
+    </div>
+  );
+}
