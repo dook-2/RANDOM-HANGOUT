@@ -1309,3 +1309,58 @@ export function ChatHeader({ groupName = 'Random Hangout', memberCount = 0, pinn
     </>
   );
 }
+
+
+export function ChatComposer({
+  replyTo = '',
+  replyingName = '',
+  replyingPreview = '',
+  hasDrive = false,
+  uploadInProgress = false,
+  uploadStatus = {},
+  emojiCategories = {},
+  draft = ''
+}) {
+  return (
+    <>
+      {replyingName ? (
+        <div className="replying-to">
+          <div><strong>Replying to {replyingName}</strong><span>{replyingPreview}</span></div>
+          <button type="button" className="chat-cancel-reply" data-chat-cancel aria-label="Cancel reply">×</button>
+        </div>
+      ) : null}
+      <form data-type="chat_send" data-id="" className="chat-send-form">
+        <input type="hidden" name="replyTo" value={replyTo} />
+        {hasDrive ? (
+          <>
+            <button type="button" className="chat-attach-btn" data-chat-attach aria-label="Attach images" title="Attach images" disabled={uploadInProgress} aria-disabled={uploadInProgress}>＋</button>
+            <input id="chat-attachment" type="file" accept="image/*,.heic,.heif" multiple hidden />
+          </>
+        ) : (
+          <button type="button" className="chat-attach-btn" data-chat-drive-needed aria-disabled="true" aria-label="Attachments unavailable" title="The group host must connect Google Drive before attachments can be uploaded">＋</button>
+        )}
+        <div className="chat-emoji-wrap">
+          <button type="button" className="chat-emoji-toggle" data-chat-emoji-toggle aria-label="Open emoji picker" aria-expanded="false" title="Emoji">😊</button>
+          <div className="chat-emoji-picker" data-chat-emoji-picker hidden aria-label="Emoji picker">
+            <div className="chat-emoji-categories" role="tablist" aria-label="Emoji categories">
+              {Object.keys(emojiCategories).map((name, index) => (
+                <button type="button" className={`chat-emoji-category ${index === 0 ? 'active' : ''}`} data-chat-emoji-category={name} aria-pressed={index === 0} key={name}>{name}</button>
+              ))}
+            </div>
+            <div className="chat-emoji-grid" data-chat-emoji-grid role="group" aria-label="Popular emojis">
+              {(emojiCategories.Popular || []).map(emoji => <button type="button" className="chat-emoji-option" data-chat-insert-emoji={emoji} aria-label={`Insert ${emoji}`} key={emoji}>{emoji}</button>)}
+            </div>
+          </div>
+        </div>
+        <textarea id="chat-compose-input" name="text" rows={1} maxLength={300} enterKeyHint="enter" placeholder="Message the group…" aria-label="Message the group" defaultValue={draft} />
+        <button className="chat-send-btn" type="submit" aria-label="Send message" title="Send message" disabled={uploadInProgress} aria-busy={uploadInProgress}>➤</button>
+      </form>
+      <div id="chat-selected-attachment" className="chat-selected-attachment" aria-live="polite" />
+      <div id="chat-upload-status" className={`chat-upload-status${uploadStatus.error ? ' error' : ''}`} role="status" aria-live="polite" hidden={!uploadStatus.message}>
+        <span data-chat-upload-message>{uploadStatus.message || ''}</span>
+        <progress data-chat-upload-progress max={100} value={uploadStatus.percent ?? 0} hidden={uploadStatus.percent === null || uploadStatus.percent === undefined} />
+      </div>
+      <div className="chat-compose-hint"><span className="chat-hint-desktop">Enter for a new line · Ctrl/⌘ + Enter to send</span><span className="chat-hint-mobile">Return for a new line · Tap send to send</span></div>
+    </>
+  );
+}
