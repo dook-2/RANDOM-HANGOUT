@@ -923,3 +923,82 @@ export function GamesTab({ event, games = [], members = [], leaderboard = [], me
     </>
   );
 }
+
+
+export function ProfileTab({
+  username = '',
+  profile = {},
+  stats = {},
+  avatar = '🙂',
+  avatarOptions = ['🎲', '🎉', '🍕', '🦊', '🐼', '🦁', '🎧', '⚽', '🌴', '🃏']
+}) {
+  const [editing, setEditing] = useState(false);
+  const legacyNote = profile.diet || '';
+
+  return (
+    <div className="rh-profile-screen">
+      <div className="head">
+        <div>
+          <h2>My profile</h2>
+          <p className="sub">Your personal details shared with this group.</p>
+        </div>
+        {!editing ? (
+          <button type="button" className="btn primary small" onClick={() => setEditing(true)}>✎ Edit profile</button>
+        ) : null}
+      </div>
+      <section className="panel rh-profile-panel">
+        <div className="rh-profile-identity">
+          <span className="rh-profile-avatar" aria-hidden="true">{avatar}</span>
+          <strong>{username}</strong>
+        </div>
+        <div className="line"><span>Username</span><strong>{username}</strong></div>
+        <div className="line"><span>Allergies</span><strong>{profile.allergies || 'Not provided'}</strong></div>
+        <div className="line"><span>Food preferences</span><strong>{profile.foodPreferences || 'Not provided'}</strong></div>
+        {legacyNote ? (
+          <div className="legacy-food-note rh-profile-legacy-note">
+            <strong>Unsorted previous food note</strong>
+            <p>{legacyNote}</p>
+            <small>This older combined note has not been classified. Review it and move each detail into the correct field; nothing has been assumed to be an allergy.</small>
+          </div>
+        ) : null}
+        <div className="line"><span>Events attended</span><strong>{stats.attended ?? 0}</strong></div>
+        <div className="line"><span>Game wins</span><strong>{stats.wins ?? 0}</strong></div>
+
+        {editing ? (
+          <form data-type="profile_update" data-id="" id="profile-edit-form" className="rh-profile-edit-form">
+            <div className="field">
+              <label htmlFor="profile-username">Username</label>
+              <input id="profile-username" name="label" defaultValue={username} minLength={2} maxLength={24} required />
+            </div>
+            <div className="field">
+              <label htmlFor="profile-allergies">Allergies</label>
+              <textarea id="profile-allergies" name="allergies" maxLength={200} defaultValue={profile.allergies || ''} placeholder="List food allergies, or leave blank" />
+            </div>
+            <div className="field">
+              <label htmlFor="profile-food-preferences">Food preferences</label>
+              <textarea id="profile-food-preferences" name="foodPreferences" maxLength={200} defaultValue={profile.foodPreferences || ''} placeholder="Dietary preferences, foods you avoid, or preferences" />
+            </div>
+            {legacyNote ? (
+              <div className="field legacy-food-note">
+                <label className="rh-profile-review-label">
+                  <input type="checkbox" name="legacyFoodNoteReviewed" value="yes" />
+                  I have reviewed and sorted the old combined note above. Clear the unsorted note after saving.
+                </label>
+              </div>
+            ) : null}
+            <div className="field">
+              <label htmlFor="profile-avatar">Avatar</label>
+              <select id="profile-avatar" name="avatar" defaultValue={profile.avatar || '🙂'}>
+                {avatarOptions.map(option => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </div>
+            <div className="formactions">
+              <button className="btn primary" type="submit">Save profile</button>
+              <button className="btn light" type="button" onClick={() => setEditing(false)}>Cancel</button>
+            </div>
+          </form>
+        ) : null}
+      </section>
+    </div>
+  );
+}

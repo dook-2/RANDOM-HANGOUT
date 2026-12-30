@@ -30,7 +30,7 @@ const foodNotesFor = n => {
   ].map(esc).join(' · ');
 };
 
-function profilePage() {
+function legacyProfilePage() {
   const mine = data.profiles?.[data.me] || {}, s = statsFor(data.me, '');
   const legacy = mine.diet ? '<div class="legacy-food-note"><strong>Unsorted previous food note</strong><p>' + esc(mine.diet) + '</p><small>This older combined note has not been classified. Review it and move each detail into the correct field; nothing has been assumed to be an allergy.</small></div>' : '';
   return '<div class="head"><div><h2>My profile</h2><p class="sub">Your personal details shared with this group.</p></div><button type="button" class="btn primary small" data-profile-edit>✎ Edit profile</button></div>'
@@ -44,6 +44,10 @@ function profilePage() {
     + (mine.diet ? '<div class="field legacy-food-note"><label><input type="checkbox" name="legacyFoodNoteReviewed" value="yes"> I have reviewed and sorted the old combined note above. Clear the unsorted note after saving.</label></div>' : '')
     + '<div class="field"><label for="profile-avatar">Avatar</label><select id="profile-avatar" name="avatar">' + options(AVATARS, mine.avatar) + '</select></div>'
     + '<div class="formactions"><button class="btn primary" type="submit">Save profile</button><button class="btn light" type="button" data-profile-cancel>Cancel</button></div></form></section>';
+}
+
+function profilePage() {
+  return '<div id="rh-react-profile-root"><p class="sub" role="status">Loading your profile…</p></div>';
 }
 
 let chatReplyTo = '';
