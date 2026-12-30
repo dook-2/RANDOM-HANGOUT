@@ -739,3 +739,123 @@ export function BudgetTab({ event, me = '', isHost = false }) {
     </>
   );
 }
+
+
+export function FoodTab({ event, me = '', isHost = false }) {
+  const items = Array.isArray(event?.items) ? event.items : [];
+  const menu = Array.isArray(event?.menu) ? event.menu : [];
+  const field = (name, label, type = 'text', value = '') => (
+    <div className="field">
+      <label>{label}</label>
+      <input name={name} aria-label={label} type={type} defaultValue={value}
+        min={type === 'number' ? '0' : undefined}
+        step={type === 'number' ? '0.01' : undefined} placeholder={label} />
+    </div>
+  );
+
+  return (
+    <>
+      <section className="panel">
+        <div className="panelhead"><h3>Who brings what</h3><span className="pill">{items.length} items</span></div>
+        {items.length ? items.map(item => {
+          const claims = Array.isArray(item.claims) ? item.claims : (item.by ? [{ n: item.by, qty: '' }] : []);
+          const mine = claims.find(claim => claim.n === me);
+          const canEdit = isHost || item.owner === me;
+          return (
+            <article className="food-item" key={item.id}>
+              <div className="food-item-heading">
+                <div><strong>{item.label}</strong>{item.qty ? <span className="chip">Needed: {item.qty}</span> : null}</div>
+                {canEdit ? (
+                  <details className="pen">
+                    <summary aria-label={'Edit ' + item.label} title="Edit item">✏️</summary>
+                    <form data-type="item_save" data-id={event.id}>
+                      <input type="hidden" name="ref" value={item.id} />
+                      {field('label', 'Item', 'text', item.label)}
+                      {field('qty', 'Quantity', 'text', item.qty || '')}
+                      <button className="btn primary small" type="submit">Save item</button>
+                    </form>
+                    <button className="btn light small" type="button" data-type="item_del" data-id={event.id} data-ref={item.id} data-sure="1">Delete item</button>
+                  </details>
+                ) : null}
+              </div>
+              {claims.map((claim, index) => (
+                <div className="line" key={claim.id || claim.n + '-' + index}>
+                  <span>{claim.n}: {claim.qty || 'quantity not set'}</span>
+                  {claim.id && (isHost || claim.n === me) ? (
+                    <button className="btn light small" type="button" data-type="claim_del" data-id={event.id} data-ref={claim.id} data-sure="1">Remove</button>
+                  ) : null}
+                </div>
+              ))}
+              <form className="food-claim-form" data-type="claim_save" data-id={event.id}>
+                <input type="hidden" name="ref" value={item.id} />
+                {field('qty', mine ? 'Your quantity (currently ' + (mine.qty || 'not set') + ')' : 'Quantity you will bring')}
+                <button className="btn light small" type="submit">{mine ? 'Update mine' : 'I’ll bring some'}</button>
+              </form>
+            </article>
+          );
+        }) : (
+          <div className="empty empty-state">
+            <strong>No items yet</strong>
+            <p>This list tracks what guests plan to bring to the event.</p>
+            <button className="btn light small" type="button" data-action="focus-item-form">Add an item</button>
+          </div>
+        )}
+        <h3 className="food-form-heading">Add an item</h3>
+        <form data-type="item_save" data-id={event.id}>
+          {field('label', 'Item')}
+          {field('qty', 'Quantity, e.g. 2 packs')}
+          <button className="btn primary small" type="submit">Add item</button>
+        </form>
+      </section>
+
+      <section className="panel">
+        <div className="panelhead"><h3>Food menu</h3><span className="pill">{menu.length} dishes</span></div>
+        {menu.length ? menu.map(dish => {
+          const orders = Array.isArray(dish.orders) ? dish.orders : [];
+          const ordered = orders.includes(me);
+          return (
+            <article className="food-menu-item" key={dish.id}>
+              <div className="line">
+                <div><strong>{dish.label}</strong><small>{'GH₵ ' + Number(dish.price || 0).toFixed(2)} · {dish.count ?? orders.length} ordered</small></div>
+                <button className="btn light small" type="button" data-type="order" data-id={event.id} data-ref={dish.id}>{ordered ? 'Cancel order' : 'Order'}</button>
+              </div>
+              {isHost ? (
+                <details className="pen">
+                  <summary aria-label={'Edit ' + dish.label + ' and orders'} title="Edit dish and orders">✏️</summary>
+                  <form data-type="dish_save" data-id={event.id}>
+                    <input type="hidden" name="ref" value={dish.id} />
+                    {field('label', 'Dish', 'text', dish.label)}
+                    {field('price', 'Price (GH₵)', 'number', dish.price)}
+                    <button className="btn primary small" type="submit">Save dish</button>
+                  </form>
+                  {orders.map(name => (
+                    <div className="line" key={name}>
+                      <span>{name}</span>
+                      <button className="btn light small" type="button" data-type="order_del" data-id={event.id} data-ref={dish.id} data-who={name} data-sure="1">Remove order</button>
+                    </div>
+                  ))}
+                  <button className="btn light small" type="button" data-type="dish_del" data-id={event.id} data-ref={dish.id} data-sure="1">Delete dish</button>
+                </details>
+              ) : null}
+            </article>
+          );
+        }) : (
+          <div className="empty empty-state">
+            <strong>No dishes listed yet</strong>
+            <p>The food menu shows dishes guests can order and their prices.</p>
+            {isHost
+              ? <button className="btn light small" type="button" data-action="focus-dish-form">Add a dish</button>
+              : <button className="btn light small" type="button" data-action="page" data-page="chat">Ask the host about the menu</button>}
+          </div>
+        )}
+        {isHost ? (
+          <form data-type="dish" data-id={event.id}>
+            {field('label', 'Dish')}
+            {field('price', 'Price (GH₵)', 'number')}
+            <button className="btn primary small" type="submit">Add dish</button>
+          </form>
+        ) : null}
+      </section>
+    </>
+  );
+}

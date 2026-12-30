@@ -14,7 +14,7 @@ function legacyGuestsTab(e) {
     h ? btn('checkin', id, r.here ? '✓ Checked in (undo)' : 'Check in', `data-ref="${esc(r.n)}"`) : r.here ? 'Checked in' : 'Not yet')).join('') || emptyState('Nobody is marked as going yet','Guests need to RSVP before they appear in the check-in list.',h?'<button type="button" class="btn light small" data-action="focus-guest">Invite a guest</button>':'<button type="button" class="btn light small" data-action="page" data-page="chat">Ask guests to RSVP</button>')}</section>`;
 }
 
-function foodTab(e) {
+function legacyFoodTab(e) {
   const h = !!data.host || !!e.canManage || !!e.isEventHost, id = e.id;
   return `<section class="panel"><h3>Who brings what</h3>${e.items.map(i => {
     const claims = i.claims || (i.by ? [{ n: i.by, qty: '' }] : []), mine = claims.find(c => c.n === data.me), edit = h || i.owner === data.me;
@@ -89,4 +89,9 @@ function guestsTab(e) {
 
 function tasksTab(e) {
   return '<div id="rh-react-tasks-root"><p class="sub" role="status">Loading tasks…</p></div>';
+}
+
+
+function foodTab(e) {
+  return '<div id="rh-react-food-root"><p class="sub" role="status">Loading food &amp; items…</p></div>';
 }
