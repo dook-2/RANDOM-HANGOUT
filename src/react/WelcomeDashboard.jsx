@@ -1002,3 +1002,60 @@ export function ProfileTab({
     </div>
   );
 }
+
+
+export function GroupSettingsTab({ groupName = 'The Random Hangout', isHost = false }) {
+  const [editingName, setEditingName] = useState(false);
+
+  return (
+    <div className="group-settings-page">
+      <div className="head group-settings-heading">
+        <div>
+          <p className="eyebrow">Workspace</p>
+          <h2>Group settings</h2>
+          <p className="sub">Manage your group identity, invitations, connected services and membership.</p>
+        </div>
+      </div>
+      <section className="panel group-settings-card group-name-panel">
+        <div className="group-settings-card-heading">
+          <span className="group-settings-icon" aria-hidden="true">✦</span>
+          <div><h3>Group name</h3><p className="sub">The name members see across this workspace.</p></div>
+        </div>
+        <div className="line"><span>Current group name</span><strong>{groupName}</strong></div>
+        {isHost ? (
+          <>
+            {!editingName ? (
+              <div className="group-settings-actions">
+                <button type="button" className="btn light" data-group-name-edit onClick={() => setEditingName(true)}>✎ Edit group name</button>
+              </div>
+            ) : null}
+            {editingName ? (
+              <form id="group-name-form" className="group-name-form" data-type="rename" data-id="">
+                <div className="field">
+                  <label htmlFor="group-name-input">Group name</label>
+                  <input id="group-name-input" name="group" defaultValue={groupName} maxLength={40} required />
+                </div>
+                <div className="group-settings-actions">
+                  <button className="btn primary" type="submit">Save group name</button>
+                  <button className="btn light" type="button" data-group-name-cancel onClick={() => setEditingName(false)}>Cancel</button>
+                </div>
+              </form>
+            ) : null}
+          </>
+        ) : <p className="muted">Only a host can edit the group name.</p>}
+      </section>
+      <section className="panel group-settings-card group-membership-panel">
+        <div className="group-settings-card-heading">
+          <span className="group-settings-icon" aria-hidden="true">↗</span>
+          <div><h3>Group membership</h3><p className="sub">Switch to another group or leave this one.</p></div>
+        </div>
+        <div className="actions group-membership-actions">
+          <button type="button" className="btn light" data-switch-groups>Switch group</button>
+          <button type="button" className="btn danger" data-leave-group>Leave group</button>
+        </div>
+        <div id="group-switch-list" className="group-switch-list" hidden />
+        <p className="muted group-settings-help">Switching changes your active group. Leaving removes your membership from this group.</p>
+      </section>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin, MyEvents, Calendar, GuestTab, TaskTab, BudgetTab, FoodTab, GamesTab, ProfileTab } from './WelcomeDashboard.jsx';
+import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin, MyEvents, Calendar, GuestTab, TaskTab, BudgetTab, FoodTab, GamesTab, ProfileTab, GroupSettingsTab } from './WelcomeDashboard.jsx';
 import './styles.css';
 
 // Explicit mount only. The legacy app continues to own every production
@@ -197,6 +197,23 @@ export function mountProfileTab(target, props = {}) {
     mountedRoots.set(target, root);
   }
   root.render(<ProfileTab {...props} />);
+  return () => {
+    root.unmount();
+    mountedRoots.delete(target);
+  };
+}
+
+
+export function mountGroupSettingsTab(target, props = {}) {
+  if (!(target instanceof Element)) {
+    throw new TypeError('mountGroupSettingsTab requires a DOM element.');
+  }
+  let root = mountedRoots.get(target);
+  if (!root) {
+    root = createRoot(target);
+    mountedRoots.set(target, root);
+  }
+  root.render(<GroupSettingsTab {...props} />);
   return () => {
     root.unmount();
     mountedRoots.delete(target);
