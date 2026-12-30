@@ -191,6 +191,12 @@ window.uploadEventMedia=async(file,eventId,kind,fileName,mime)=>{
 function announcements(){return `<section class="panel"><h3>Announcements</h3>${(data.announcements||[]).map(x=>line(`<div><strong>${esc(x.text)}</strong><small>${esc(x.n)}, ${x.at}</small></div>`,data.host?btn('unannounce','','Remove',`data-ref="${x.id}"`):'')).join('')||emptyState('No announcements yet','Hosts use announcements to share important updates with everyone in the group.',data.host?'<button type="button" class="btn light small" data-action="focus-announcement">Write an announcement</button>':'<button type="button" class="btn light small" data-action="page" data-page="chat">Open group chat</button>')}${data.host?form('announce','',input('label','New announcement'),'Post'):''}</section>`}
 
 const pics={},picErrors={};let loadingPics=false;
+function legacyGalleryPage(){
+ const events=data.events.filter(event=>photosOf(event).length||driveLinks[event.id]);
+ return `<div class="head"><div><h2>Gallery</h2><p class="sub">Photos from all your events.</p></div></div>${events.map(event=>`<section class="panel"><div class="panelhead"><h3>${esc(event.title)}</h3>${(data.host||event.isEventHost)&&driveLinks[event.id]?`<a href="${esc(driveLinks[event.id])}" target="_blank" rel="noopener">Open in Drive ↗</a>`:''}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${photosOf(event).map(photo=>`<div id="pic${photo.id}">${pics[photo.id]?picTag(photo,event.id,photosOf(event).map(item=>item.id)):picErrors[photo.id]?`<span>Could not load image.</span><button type="button" class="btn light small" data-gallery-retry="${esc(photo.id)}">Retry</button><small class="muted" role="status">${esc(picErrors[photo.id])}</small>`:'Loading…'}</div>`).join('')||emptyState('No photos in this event yet','Photos added to an event appear in its shared gallery.','<button type="button" class="btn light small" data-action="open" data-id="'+esc(event.id)+'" data-section="media">Open event media</button>')}</div></section>`).join('')||emptyState('No event galleries yet','The gallery collects photos shared across your events.',data.events.length?'<button type="button" class="btn light small" data-action="open" data-id="'+esc(data.events[0].id)+'" data-section="media">Open event media</button>':'<button type="button" class="btn light small" data-action="new-event">Create an event</button>')}`
+}
+function galleryPage(){return '<div id="rh-react-gallery-root"><p class="sub" role="status">Loading event gallery…</p></div>';}
+
 const photosOf=e=>(e.photos||[]).filter(p=>p&&p.id&&(!p.kind||p.kind==='Photo'));
 const picTag=(p,eventId,ids)=>`<a href="${esc(pics[p.id]||'#')}" data-event-photo="${esc(p.id)}" data-event-id="${esc(eventId)}" data-event-gallery="${esc(JSON.stringify(ids))}" download="event-photo.jpg" aria-label="Open event photo"><img src="${esc(pics[p.id])}" alt="Photo by ${esc(p.n)}" style="width:100%;border-radius:12px"></a>`;
 function galleryGroupsModel(){
@@ -209,15 +215,16 @@ function galleryGroupsModel(){
 function galleryProps(){
  return {events:data.events||[],groups:galleryGroupsModel(),hasEvents:(data.events||[]).length>0};
 }
-let unmountReactGallery=null;
+let unmountReactGallery=null,galleryRenderVersion=0;
 window.rhUnmountGallery=()=>{if(unmountReactGallery){unmountReactGallery();unmountReactGallery=null;}};
 function mountReactGallery(){
  const target=document.getElementById('rh-react-gallery-root');
  if(!target||activeEvent||groupPage!=='gallery')return;
- const fallback=()=>{if(target.isConnected)target.innerHTML=legacyGalleryPage();};
+ const version=++galleryRenderVersion;
+ const fallback=()=>{if(target.isConnected&&version===galleryRenderVersion)target.innerHTML=legacyGalleryPage();};
  if(!window.rhLoadReact){fallback();return;}
  window.rhLoadReact().then(module=>{
-  if(!target.isConnected)return;
+  if(!target.isConnected||version!==galleryRenderVersion)return;
   if(!module?.mountGalleryTab){fallback();return;}
   try{unmountReactGallery=module.mountGalleryTab(target,galleryProps());}
   catch(error){console.warn('React Gallery could not mount; using the legacy view.',error);fallback();}
@@ -260,7 +267,7 @@ document.addEventListener('click',async ev=>{
   const result=await api({type:'drivelinks'});
   driveLinks=result.links||{};
   if(groupPage==='gallery'&&!activeEvent){render();loadPics();}
- }catch(error){$('#msg').textContent=error.message||'Could not load Drive gallery links.';}
+ }catch(error){$('#msg').textContent=error.message||'Could not load Drive gallery links.';if(groupPage==='gallery'&&!activeEvent)loadPics();}
 });
 
 function getEventTemplate(id){if(!id)return null;if(id.startsWith('my:'))return(data.templates||[]).find(t=>String(t.id)===id.slice(3))||null;return(window.RH_EVENT_TEMPLATES||[]).find(t=>t.id===id)||null}
