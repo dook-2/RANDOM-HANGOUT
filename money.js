@@ -8,7 +8,7 @@ const categorySelect = (value = 'Other') => select('category', 'Expense category
 const paymentEdit = (p, id) => `<details><summary>Correct payment details</summary><form data-type="pay_edit" data-id="${id}"><input type="hidden" name="ref" value="${p.id}"><div class="field"><label>Amount received (GH₵)</label><input name="amt" type="number" min="0" step="0.01" value="${p.amt}" required></div>${select('method', 'Method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'].map(m => `<option ${m === p.method ? 'selected' : ''}>${m}</option>`).join(''))}<div class="field"><label>Transaction reference</label><input name="txn" value="${esc(p.txn || '')}"></div><details class="money-evidence-note"><summary>Receipt evidence</summary><p>Original receipt evidence is retained.</p></details><button class="btn primary small" type="submit">Save correction</button></form></details>`;
 
 
-function moneyTab(e) {
+function legacyMoneyTab(e) {
   const h = !!data.host || !!e.canManage || !!e.isEventHost, t = e.totals, id = e.id;
   const edits = (kind, x) => h ? `<button class="btn light small" data-edit="${kind}" data-ref="${x.id}" aria-label="Edit">✏️</button> ${btn(kind + '_del', id, 'Delete', `data-ref="${x.id}" data-sure="1"`)}` : '';
   const owing = e.payStatus.map(s => {
@@ -104,3 +104,8 @@ document.addEventListener('click', async ev => {
     $('#receipt').innerHTML = d.img ? `<img src="${esc(d.img)}" alt="Receipt" style="max-width:100%">` : esc(d.error || 'Receipt not found.');
   }
 }, true);
+
+
+function moneyTab(e) {
+  return '<div id="rh-react-budget-root"><p class="sub" role="status">Loading budget &amp; payments…</p></div>';
+}
