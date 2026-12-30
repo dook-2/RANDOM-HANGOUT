@@ -226,13 +226,38 @@ document.addEventListener('click', async ev => {
 }, true);
 
 const oldMembers = membersPage;
-membersPage = () => {
+const legacyMembersPage = () => {
   const act = (kind, label) => kind === 'remove' ? `<button class="btn danger small icon-action" type="button" data-manage="${kind}" aria-label="Remove selected member" title="Remove selected member"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg></button>` : `<button class="btn light small" data-manage="${kind}">${label}</button>`;
   const targets = (data.members || []).filter(n => n !== data.me);
   const memberManagement = data.host ? `<section class="panel member-management-panel"><h3>Host-only member management</h3><p class="sub">Choose a member before changing their role or group access.</p>${targets.length ? `<div class="field"><label for="member-management-target">Group member</label><select id="member-management-target">${targets.map(n => `<option value="${esc(n)}">${esc(n)}${data.roles?.[n] === 'host' ? ' · Co-host' : ''}</option>`).join('')}</select></div><div class="formactions member-management-actions">${act('cohost_add', 'Make co-host')} ${act('cohost_remove', 'Remove co-host')} ${act('remove', 'Remove member')}</div>` : emptyState('No other members to manage yet','Invite someone to the group before changing member roles or access.','<button type="button" class="btn light small" data-action="page" data-page="settings">Open invitations</button>')}</section>` : '';
   const ownership = data.host && data.isOwner && targets.length ? `<section class="panel ownership-management-panel"><h3>Transfer ownership</h3><p class="sub">This high-impact action is kept separate from routine member management. Select the intended member above before continuing.</p><button type="button" class="btn danger" data-manage="transfer">Transfer ownership</button></section>` : '';
   return oldMembers() + memberManagement + ownership;
 };
+membersPage = () => '<div id="rh-react-members-root"><p class="sub" role="status">Loading group members…</p></div>';
+
+let unmountReactMembers=null;
+window.rhUnmountMembers=()=>{if(unmountReactMembers){unmountReactMembers();unmountReactMembers=null;}};
+function mountReactMembers(){
+ const target=document.getElementById('rh-react-members-root');
+ if(!target||activeEvent||groupPage!=='members')return;
+ const fallback=()=>{if(target.isConnected)target.innerHTML=legacyMembersPage();};
+ if(!window.rhLoadReact){fallback();return;}
+ const winCounts=wins();
+ const names=(data.members||[]).slice().sort((a,b)=>(winCounts[b.toLowerCase()]||0)-(winCounts[a.toLowerCase()]||0)||a.localeCompare(b));
+ const members=names.map(name=>{
+  const profile=data.profiles?.[name]||{};
+  const notes=['Allergies: '+(profile.allergies||'Not provided'),'Food preferences: '+(profile.foodPreferences||'Not provided'),...(profile.diet?['Unsorted previous food note: '+profile.diet]:[])].join(' · ');
+  return{name:String(name),displayName:displayMemberName(name),avatar:avatar(name),wins:winCounts[name.toLowerCase()]||0,foodNotes:notes};
+ });
+ const targets=(data.members||[]).filter(name=>name!==data.me).map(name=>({name:String(name),isCohost:data.roles?.[name]==='host'}));
+ window.rhLoadReact().then(module=>{
+  if(!target.isConnected)return;
+  if(!module?.mountMembersTab){fallback();return;}
+  try{unmountReactMembers=module.mountMembersTab(target,{members,targets,isHost:!!data.host,isOwner:!!data.isOwner});}
+  catch(error){console.warn('React Members could not mount; using the legacy view.',error);fallback();}
+ }).catch(error=>{console.warn('React Members could not load; using the legacy view.',error);fallback();});
+}
+window.mountReactMembers=mountReactMembers;
 
 const oldGroupSettings = groupSettingsPage;
 groupSettingsPage = () => {
