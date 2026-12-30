@@ -39,5 +39,5 @@ test('React chat messages preserve reaction, pin, edit, delete and reply actions
  assert.match(pages,/canPin:!!data\.host/);
 });
 test('React chat message root unmounts before the legacy application replaces its DOM',()=>{
- assert.ok(index.includes('function render(){window.rhUnmountChatMessages?.();'));
+ assert.ok(index.includes('function render(){window.rhUnmountProfile?.();window.rhUnmountGroupSettings?.();window.rhUnmountChatInfo?.();window.rhUnmountChatMessages?.();'));
 });
