@@ -273,3 +273,12 @@ export function mountChatImageViewer(target) {
   flushSync(() => root.render(<ChatImageViewer />));
   return () => { root.unmount(); mountedRoots.delete(target); };
 }
+
+
+export function mountGalleryTab(target, props = {}) {
+  if (!(target instanceof Element)) throw new TypeError('mountGalleryTab requires a DOM element.');
+  let root = mountedRoots.get(target);
+  if (!root) { root = createRoot(target); mountedRoots.set(target, root); }
+  root.render(<GalleryTab {...props} />);
+  return () => { root.unmount(); mountedRoots.delete(target); };
+}
