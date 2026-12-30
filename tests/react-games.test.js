@@ -20,8 +20,8 @@ test('winner recording retains game and member selection contracts', () => {
   assert.match(component, /data-type="win_add"/);
   assert.match(component, /name="game"/);
   assert.match(component, /name="winner"/);
-  assert.match(index, /games: data\.games/);
-  assert.match(index, /members: data\.members/);
+  assert.match(index, /games: Array\.isArray\(data\.games\) \? data\.games : \[\]/);
+  assert.match(index, /members: Array\.isArray\(data\.members\) \? data\.members : \[\]/);
 });
 
 test('score deletion remains restricted to hosts or the score author', () => {
