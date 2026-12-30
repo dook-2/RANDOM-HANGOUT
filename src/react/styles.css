@@ -89,3 +89,38 @@
 .rh-react-group-option > span:last-child { font-size: 22px; color: var(--purple2, #51409a); }
 
 .rh-react-join-action { margin-top: 14px; }
+
+
+.rh-profile-screen { width: 100%; min-width: 0; }
+.rh-profile-panel { min-width: 0; }
+.rh-profile-identity {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+  font-size: 17px;
+}
+.rh-profile-avatar {
+  display: inline-grid; width: 42px; height: 42px; place-items: center;
+  border-radius: 50%; background: var(--surface-2, #f2eff8); font-size: 23px;
+}
+.rh-profile-legacy-note { margin: 12px 0; }
+.rh-profile-edit-form {
+  display: grid; gap: 12px; margin-top: 18px; padding-top: 16px;
+  border-top: 1px solid var(--line, #e9e5f2);
+}
+.rh-profile-edit-form textarea,
+.rh-profile-edit-form select,
+.rh-profile-edit-form input:not([type="checkbox"]) {
+  width: 100%; min-height: 44px; padding: 10px 12px;
+  color: var(--ink, #241b49); background: var(--surface, #fff);
+  border: 1px solid var(--line, #d9d3e7); border-radius: 10px; font: inherit;
+}
+.rh-profile-edit-form textarea { min-height: 88px; resize: vertical; }
+.rh-profile-review-label {
+  display: flex; align-items: flex-start; gap: 9px; line-height: 1.45;
+}
+.rh-profile-review-label input { flex: 0 0 auto; margin-top: 3px; }
+@media (max-width: 600px) {
+  .rh-profile-screen .head { align-items: flex-start; gap: 12px; }
+  .rh-profile-screen .head > button { flex: 0 0 auto; }
+  .rh-profile-edit-form .formactions { display: grid; grid-template-columns: 1fr; }
+  .rh-profile-edit-form .formactions .btn { min-height: 44px; }
+}
