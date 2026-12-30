@@ -264,16 +264,40 @@ function legacyChatHeaderMarkup() {
   const start=html.indexOf(open),end=html.indexOf(close,start+open.length);
   return start<0||end<0?'':html.slice(start,end);
 }
+function legacyChatComposerMarkup() {
+  const html=legacyChatPage(),open='<div class="chat-compose">';
+  const close='</div>'+String.fromCharCode(10)+'  </section>';
+  const start=html.indexOf(open),end=html.indexOf(close,start+open.length);
+  return start<0||end<0?'':html.slice(start+open.length,end);
+}
+function chatComposerModel() {
+  const replying=(data.chat||[]).find(message=>message.id===chatReplyTo);
+  const preview=replying?(replying.text||(replying.attachment?.name?'📷 '+replying.attachment.name:replying.attachment?.id?'📷 Image':'Message')):'';
+  return {
+    replyTo:chatReplyTo||'',
+    replyingName:replying?String(replying.n||'Group member'):'',
+    replyingPreview:preview.slice(0,110)+(preview.length>110?'…':''),
+    hasDrive:!!data.hasDrive,
+    uploadInProgress:!!chatUploadInProgress,
+    uploadStatus:{...chatUploadStatus},
+    emojiCategories:CHAT_EMOJI_CATEGORIES,
+    draft:window.rhChatDraftRestore?.value||''
+  };
+}
 function chatPage() {
   let html=legacyChatPage();
   const headerOpen='<header class="chat-header">';
   const scrollOpen='<div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">';
   const headerStart=html.indexOf(headerOpen),scrollStart=html.indexOf(scrollOpen,headerStart+headerOpen.length);
   if(headerStart>=0&&scrollStart>=0) html=html.slice(0,headerStart)+'<div id="rh-react-chat-header-root"><p class="sub" role="status">Loading chat header…</p></div>'+html.slice(scrollStart);
-  const close='</div>'+String.fromCharCode(10)+'    <div id="chat-attachment-preview"';
-  const start=html.indexOf(scrollOpen),end=html.indexOf(close,start+scrollOpen.length);
-  if(start<0||end<0)return html;
-  return html.slice(0,start+scrollOpen.length)+'<div id="rh-react-chat-messages-root"><p class="sub" role="status">Loading messages…</p></div>'+html.slice(end);
+  const scrollEndMarker='</div>'+String.fromCharCode(10)+'    <div id="chat-attachment-preview"';
+  const start=html.indexOf(scrollOpen),end=html.indexOf(scrollEndMarker,start+scrollOpen.length);
+  if(start>=0&&end>=0) html=html.slice(0,start+scrollOpen.length)+'<div id="rh-react-chat-messages-root"><p class="sub" role="status">Loading messages…</p></div>'+html.slice(end);
+  const composerOpen='<div class="chat-compose">';
+  const composerClose='</div>'+String.fromCharCode(10)+'  </section>';
+  const composerStart=html.indexOf(composerOpen),composerEnd=html.indexOf(composerClose,composerStart+composerOpen.length);
+  if(composerStart>=0&&composerEnd>=0) html=html.slice(0,composerStart)+'<div id="rh-react-chat-composer-root" class="chat-compose"><p class="sub" role="status">Loading composer…</p></div>'+html.slice(composerEnd+ '</div>'.length);
+  return html;
 }
 let mediaSyncPromise=null;
 window.syncDriveMedia=async()=>{
@@ -753,6 +777,7 @@ setInterval(async () => {
     const field = $('#chat-compose-input');
     const draft = field?.value || '';
     const focused = document.activeElement === field;
+    window.rhChatDraftRestore = { value: draft, focused };
     if (messagesChanged) data.chat = next.chat || [];
     data.chatRevision = next.chatRevision || 0;
     data.chatUnread = next.chatUnread || 0;
