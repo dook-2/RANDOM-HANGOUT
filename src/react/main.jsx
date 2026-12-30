@@ -282,3 +282,12 @@ export function mountGalleryTab(target, props = {}) {
   root.render(<GalleryTab {...props} />);
   return () => { root.unmount(); mountedRoots.delete(target); };
 }
+
+
+export function mountMembersTab(target, props = {}) {
+  if (!(target instanceof Element)) throw new TypeError('mountMembersTab requires a DOM element.');
+  let root = mountedRoots.get(target);
+  if (!root) { root = createRoot(target); mountedRoots.set(target, root); }
+  root.render(<MembersTab {...props} />);
+  return () => { root.unmount(); mountedRoots.delete(target); };
+}

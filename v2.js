@@ -225,14 +225,15 @@ document.addEventListener('click', async ev => {
   }
 }, true);
 
-const oldMembers = membersPage;
-membersPage = () => {
+const legacyMembersPageWithManagement = () => {
   const act = (kind, label) => kind === 'remove' ? `<button class="btn danger small icon-action" type="button" data-manage="${kind}" aria-label="Remove selected member" title="Remove selected member"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg></button>` : `<button class="btn light small" data-manage="${kind}">${label}</button>`;
   const targets = (data.members || []).filter(n => n !== data.me);
   const memberManagement = data.host ? `<section class="panel member-management-panel"><h3>Host-only member management</h3><p class="sub">Choose a member before changing their role or group access.</p>${targets.length ? `<div class="field"><label for="member-management-target">Group member</label><select id="member-management-target">${targets.map(n => `<option value="${esc(n)}">${esc(n)}${data.roles?.[n] === 'host' ? ' · Co-host' : ''}</option>`).join('')}</select></div><div class="formactions member-management-actions">${act('cohost_add', 'Make co-host')} ${act('cohost_remove', 'Remove co-host')} ${act('remove', 'Remove member')}</div>` : emptyState('No other members to manage yet','Invite someone to the group before changing member roles or access.','<button type="button" class="btn light small" data-action="page" data-page="settings">Open invitations</button>')}</section>` : '';
   const ownership = data.host && data.isOwner && targets.length ? `<section class="panel ownership-management-panel"><h3>Transfer ownership</h3><p class="sub">This high-impact action is kept separate from routine member management. Select the intended member above before continuing.</p><button type="button" class="btn danger" data-manage="transfer">Transfer ownership</button></section>` : '';
-  return oldMembers() + memberManagement + ownership;
+  return legacyMembersPage() + memberManagement + ownership;
 };
+window.legacyMembersPageWithManagement=legacyMembersPageWithManagement;
+membersPage = () => '<div id="rh-react-members-root"><p class="sub" role="status">Loading group members…</p></div>';
 
 const oldGroupSettings = groupSettingsPage;
 groupSettingsPage = () => {

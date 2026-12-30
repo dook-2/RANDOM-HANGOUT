@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const component=readFileSync(new URL('../src/react/WelcomeDashboard.jsx',import.meta.url),'utf8');
+const entry=readFileSync(new URL('../src/react/main.jsx',import.meta.url),'utf8');
+const index=readFileSync(new URL('../index-v2.html',import.meta.url),'utf8');
+const v2=readFileSync(new URL('../v2.js',import.meta.url),'utf8');
+
+test('Group Members is a React screen with a legacy fallback and route-scoped mount',()=>{
+ assert.match(component,/export function MembersTab/);
+ assert.match(entry,/mountMembersTab/);
+ assert.match(index,/function membersPage\(\)[\s\S]*?rh-react-members-root/);
+ assert.match(index,/function legacyMembersPage\(\)/);
+ assert.match(index,/mountReactMembers\(\)/);
+ assert.match(index,/window\.rhUnmountMembers/);
+});
+
+test('Member ordering and win counts preserve the existing game-win ranking',()=>{
+ assert.match(index,/const scores=wins\(\)/);
+ assert.match(index,/sort\(\(a,b\)=>\(scores\[b\.toLowerCase\(\)\]/);
+ assert.match(component,/member\.rank/);
+ assert.match(component,/member\.wins/);
+});
+
+test('Member dietary information preserves separate fields and legacy combined notes',()=>{
+ assert.match(index,/allergies:String\(profile\.allergies\|\|''\)/);
+ assert.match(index,/foodPreferences:String\(profile\.foodPreferences\|\|''\)/);
+ assert.match(index,/legacyFoodNote:String\(profile\.diet\|\|''\)/);
+ assert.match(component,/Allergies:/);
+ assert.match(component,/Food preferences:/);
+ assert.match(component,/Unsorted previous food note:/);
+});
+
+test('Empty member list retains the invite navigation to Group Settings',()=>{
+ assert.match(component,/No members to show/);
+ assert.match(component,/data-page="settings"/);
+});
+
+
+test('Host-only management remains visible in React and keeps delegated role/removal actions',()=>{
+ assert.match(component,/isHost \?/);
+ for(const action of ['cohost_add','cohost_remove','remove'])assert.ok(component.includes('data-manage="'+action+'"'));
+ assert.match(component,/id="member-management-target"/);
+ assert.match(index,/isHost:!!data\.host/);
+ assert.match(index,/isCohost:data\.roles\?\.\[name\]==='host'/);
+ assert.match(v2,/data-manage="\$\{kind\}"/);
+});
+test('Ownership transfer remains separate, owner-only and protected by the existing confirmation',()=>{
+ assert.match(component,/isHost && isOwner && targets\.length/);
+ assert.match(component,/ownership-management-panel/);
+ assert.match(component,/data-manage="transfer"/);
+ assert.match(v2,/Transfer group ownership to/);
+ assert.match(v2,/confirm: 'TRANSFER'/);
+});
+test('Legacy fallback retains host management when the React bundle is unavailable',()=>{
+ assert.match(v2,/legacyMembersPageWithManagement/);
+ assert.match(index,/legacyMembersPageWithManagement/);
+});
