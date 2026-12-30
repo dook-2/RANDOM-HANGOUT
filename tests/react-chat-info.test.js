@@ -41,5 +41,5 @@ test('Group Info navigation preserves the chat back action and opens the separat
 });
 
 test('React Group Info unmounts before the legacy renderer replaces the app root', () => {
-  assert.match(index, /function render\(\)\{window\.rhUnmountChatInfo\?\.\(\)/);
+  assert.match(index, /function render\\(\\)\\{window\\.rhUnmountProfile\\?\\.\\(\\);window\\.rhUnmountGroupSettings\\?\\.\\(\\);window\\.rhUnmountChatInfo\\?\\.\\(\\)/);
 });
