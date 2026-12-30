@@ -39,5 +39,5 @@ test('Randomizer provides a labelled input, mobile-sized action and accessible r
 });
 
 test('Randomizer unmounts before navigation replaces its React-owned screen', () => {
-  assert.match(index, /function render\(\)\{window\.rhUnmountRandomizer\?\.\(\)/);
+  assert.match(index, /window\.rhUnmountMembers\?\.\(\);window\.rhUnmountRandomizer\?\.\(\)/);
 });
