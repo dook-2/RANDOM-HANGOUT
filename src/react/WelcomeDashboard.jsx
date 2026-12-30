@@ -999,6 +999,43 @@ export function ProfileTab({
           </form>
         ) : null}
       </section>
+      {isHost ? (
+        <section className="panel member-management-panel">
+          <h3>Host-only member management</h3>
+          <p className="sub">Choose a member before changing their role or group access.</p>
+          {targets.length ? (
+            <>
+              <div className="field">
+                <label htmlFor="member-management-target">Group member</label>
+                <select id="member-management-target">
+                  {targets.map(member => <option value={member.name} key={member.name}>{member.name}{member.isCohost ? ' · Co-host' : ''}</option>)}
+                </select>
+              </div>
+              <div className="formactions member-management-actions">
+                <button type="button" className="btn light small" data-manage="cohost_add">Make co-host</button>
+                <button type="button" className="btn light small" data-manage="cohost_remove">Remove co-host</button>
+                <button type="button" className="btn danger small icon-action" data-manage="remove" aria-label="Remove selected member" title="Remove selected member">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" /></svg>
+                  <span className="icon-action-label">Remove member</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="rh-members-empty">
+              <h3>No other members to manage yet</h3>
+              <p className="sub">Invite someone to the group before changing member roles or access.</p>
+              <button type="button" className="btn light small" data-action="page" data-page="settings">Open invitations</button>
+            </div>
+          )}
+        </section>
+      ) : null}
+      {isHost && isOwner && targets.length ? (
+        <section className="panel ownership-management-panel">
+          <h3>Transfer ownership</h3>
+          <p className="sub">This high-impact action is kept separate from routine member management. Select the intended member above before continuing.</p>
+          <button type="button" className="btn danger" data-manage="transfer">Transfer ownership</button>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -1449,7 +1486,7 @@ export function GalleryTab({ events = [], groups = [], hasEvents = false }) {
 }
 
 
-export function MembersTab({ members = [] }) {
+export function MembersTab({ members = [], targets = [], isHost = false, isOwner = false }) {
   return (
     <div className="rh-members-screen">
       <div className="head">
