@@ -291,18 +291,34 @@ button.onboarding-step{cursor:pointer}
   });
 
   let filterEvent = '', open = false;
-  const displayMemberName = value => String(value).toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
-  window.boardPage = () => {
-    const events = data.events.filter(e => (!filterEvent || e.id === filterEvent) && (!boardYear || (e.when || '').startsWith(boardYear)));
-    const count = n => events.flatMap(e => e.scores).filter(s => s.winner === n && (!boardGame || s.game === boardGame)).length;
-    const went = n => events.filter(e => e.rsvp.some(r => r.n === n && r.here)).length;
-    const select = (id, list, now, all) => `<div class="field"><select id="${id}" aria-label="${all}"><option value="">${all}</option>${list.map(([v, l]) => `<option value="${esc(v)}" ${v === now ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
-    const years = [...new Set(data.events.map(e => (e.when || '').slice(0, 4)).filter(Boolean))];
-    return heading('Leaderboard', 'Game wins and events attended.') + `<section class="panel"><details class="add" ${open ? 'open' : ''}><summary aria-label="Filter" title="Filter"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg></summary>
-      ${select('board-event', data.events.map(e => [e.id, e.title]), filterEvent, 'All events')}${select('board-game', (data.games || []).map(g => [g, g]), boardGame, 'All games')}${select('board-year', years.map(y => [y, y]), boardYear, 'All time')}</details>
-      ${(data.members || []).map(n => [n, count(n), went(n)]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).map(([n, w, a], i) => line(`<strong>${i + 1}. ${avatar(n)} ${esc(displayMemberName(n))}</strong>`, `<span><span class="pill">${w} wins</span> <span class="pill">${a} attended</span></span>`)).join('')}</section>`;
+  const displayMemberName = value => String(value).toLowerCase().replace(/(^|[\\s'-])([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
+  const legacyLeaderboardPage = window.boardPage;
+  window.legacyLeaderboardPage = legacyLeaderboardPage;
+  window.boardPage = () => '<div id="rh-react-leaderboard-root"><p class="sub" role="status">Loading leaderboard…</p></div>';
+  window.rhGetLeaderboardModel = () => {
+    const events = data.events.filter(event => (!filterEvent || event.id === filterEvent) && (!boardYear || (event.when || '').startsWith(boardYear)));
+    const count = name => events.flatMap(event => event.scores).filter(score => score.winner === name && (!boardGame || score.game === boardGame)).length;
+    const went = name => events.filter(event => event.rsvp.some(rsvp => rsvp.n === name && rsvp.here)).length;
+    const years = [...new Set(data.events.map(event => (event.when || '').slice(0, 4)).filter(Boolean))];
+    const rows = (data.members || []).map(name => ({name:String(name),avatar:avatar(name),displayName:displayMemberName(name),wins:count(name),attended:went(name)}))
+      .sort((a,b)=>b.wins-a.wins||b.attended-a.attended);
+    return {
+      events:(data.events||[]).map(event=>({id:String(event.id),title:String(event.title||'Event')})),
+      games:(data.games||[]).map(String),years,rows,
+      selectedEvent:filterEvent,selectedGame:boardGame,selectedYear:boardYear,filtersOpen:open
+    };
   };
-  document.addEventListener('change', ev => { if (ev.target.id === 'board-event') { filterEvent = ev.target.value; render(); } }, true);
+  window.rhSetLeaderboardFilter = (key, value) => {
+    if (key === 'event') filterEvent = value;
+    else if (key === 'game') boardGame = value;
+    else if (key === 'year') boardYear = value;
+    render();
+  };
+  document.addEventListener('change', ev => {
+    const match = {'board-event':'event','board-game':'game','board-year':'year'}[ev.target.id];
+    if (!match || ev.target.closest('#rh-react-leaderboard-root')) return;
+    window.rhSetLeaderboardFilter(match, ev.target.value);
+  }, true);
 
   const oldProfile = profilePage;
   window.profilePage = () => oldProfile() + `<section class="panel"><h3>Account</h3><p class="muted">Account deletion is managed separately from group membership.</p><button class="btn danger" data-manage="delete_account">Delete my account</button></section>`;
