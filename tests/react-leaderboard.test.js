@@ -11,7 +11,7 @@ test('Leaderboard is mounted as a React screen with a legacy fallback',()=>{
  assert.match(component,/export function LeaderboardTab/);
  assert.match(entry,/mountLeaderboardTab/);
  assert.match(ui,/window\.legacyLeaderboardPage = legacyLeaderboardPage/);
- assert.match(ui,/window\.boardPage = \(\) => '<div id="rh-react-leaderboard-root"/);
+ assert.match(ui,/window\.boardPage = \(\) => '<div id="rh-react-leaderboard-root">/);
  assert.match(index,/mountReactLeaderboard\(\)/);
  assert.match(index,/window\.rhUnmountLeaderboard/);
 });
@@ -26,7 +26,7 @@ test('Leaderboard retains event, game and year filters with controlled React inp
 });
 
 test('Leaderboard keeps the existing win/attendance ordering and event-scoped calculations',()=>{
- assert.match(ui,/events\.flatMap\(event=>event\.scores\)/);
+ assert.match(ui,/events\.flatMap\(event\s*=>\s*event\.scores\)/);
  assert.match(ui,/score\.winner === name && \(!boardGame \|\| score\.game === boardGame\)/);
  assert.match(ui,/event\.rsvp\.some\(rsvp => rsvp\.n === name && rsvp\.here\)/);
  assert.match(ui,/sort\(\(a,b\)=>b\.wins-a\.wins\|\|b\.attended-a\.attended\)/);
