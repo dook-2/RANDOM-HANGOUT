@@ -108,7 +108,7 @@ const chatDay = p => {
   if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
   return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 };
-function chatPage() {
+function legacyChatPage() {
   const messages = data.chat || [];
   const members = data.members || [];
   const pinnedMessages = messages.filter(p => (data.chatPinned || []).includes(p.id));
@@ -207,6 +207,63 @@ function chatPage() {
       <div class="chat-compose-hint"><span class="chat-hint-desktop">Enter for a new line · Ctrl/⌘ + Enter to send</span><span class="chat-hint-mobile">Return for a new line · Tap send to send</span></div>
     </div>
   </section>`;
+}
+
+function chatMessageModels() {
+  const messages = data.chat || [], pinnedIds = data.chatPinned || [], imageGroups = new Map();
+  for (let i = 0; i < messages.length;) {
+    const first = messages[i];
+    if (!first.attachment?.id || first.attachment?.unavailable || first.deleted) { i++; continue; }
+    const group = [first]; let j = i + 1;
+    while (j < messages.length) {
+      const previous = group[group.length - 1], next = messages[j], gap = chatTime(next) - chatTime(previous);
+      if (!next.attachment?.id || next.deleted || next.n !== first.n || chatDay(next) !== chatDay(first) || gap < 0 || gap > 120000) break;
+      group.push(next); j++;
+    }
+    group.forEach(item => imageGroups.set(item.id, group)); i = j;
+  }
+  let previousDay = '', previousSender = '', previousTime = 0;
+  return messages.map((message, index) => {
+    const group = imageGroups.get(message.id) || [message], time = chatTime(message), day = chatDay(message);
+    const sameGroup = message.n === previousSender && day === previousDay && time && previousTime && time - previousTime < 300000;
+    const next = messages[index + 1], nextTime = next ? chatTime(next) : 0;
+    const continues = !!next && next.n === message.n && chatDay(next) === day && time && nextTime && nextTime - time < 300000;
+    const original = messages.find(item => item.id === message.replyTo);
+    const preview = original ? (original.text || (original.attachment?.name ? '📷 ' + original.attachment.name : original.attachment?.id ? '📷 Image' : 'Message')) : '';
+    const attachments = message.attachment?.id && group[0].id === message.id ? group.slice(0,4).map(item => ({id:String(item.attachment.id)})) : [];
+    const editUntil = time + 900000;
+    const model = {
+      id:String(message.id), sender:String(message.n || 'Group member'), avatar:avatar(message.n),
+      mine:message.n === data.me, sameGroup:!!sameGroup, continues:!!continues,
+      showSender:message.n !== data.me && !sameGroup, dayLabel:day !== previousDay ? day : '',
+      timeLabel:time ? new Date(time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '',
+      text:String(message.text || ''), edited:!!message.edited, deleted:!!message.deleted,
+      pinned:pinnedIds.includes(message.id), attachmentId:message.attachment?.id ? String(message.attachment.id) : '',
+      attachmentName:String(message.attachment?.name || ''), attachmentUnavailable:!!message.attachment?.unavailable,
+      attachmentCount:group.length, attachments, galleryIds:JSON.stringify(group.map(item=>String(item.attachment.id))),
+      reactions:!message.deleted ? ['👍','❤️','😂','😮','🎉'].map(emoji=>{const users=message.reactions?.[emoji]||[];return{emoji,count:users.length,selected:users.includes(data.me)}}) : [],
+      replyPreview:original?{id:String(original.id),sender:String(original.n||'Group member'),text:String(preview.slice(0,110)+(preview.length>110?'…':''))}:null,
+      editUntil, canEdit:message.n===data.me&&!message.deleted&&Date.now()<editUntil,
+      canDelete:!message.deleted&&(message.n===data.me||!!data.host), canPin:!!data.host&&!message.deleted
+    };
+    previousDay=day;previousSender=message.n;previousTime=time;
+    return model;
+  });
+}
+function legacyChatMessagesMarkup() {
+  const html=legacyChatPage();
+  const open='<div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">';
+  const close='</div>\\n    <div id="chat-attachment-preview"';
+  const start=html.indexOf(open),end=html.indexOf(close,start+open.length);
+  return start<0||end<0?'':html.slice(start+open.length,end);
+}
+function chatPage() {
+  const html=legacyChatPage();
+  const open='<div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">';
+  const close='</div>\\n    <div id="chat-attachment-preview"';
+  const start=html.indexOf(open),end=html.indexOf(close,start+open.length);
+  if(start<0||end<0)return html;
+  return html.slice(0,start+open.length)+'<div id="rh-react-chat-messages-root"><p class="sub" role="status">Loading messages…</p></div>'+html.slice(end);
 }
 let mediaSyncPromise=null;
 window.syncDriveMedia=async()=>{
