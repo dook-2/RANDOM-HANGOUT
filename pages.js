@@ -253,14 +253,14 @@ function chatMessageModels() {
 function legacyChatMessagesMarkup() {
   const html=legacyChatPage();
   const open='<div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">';
-  const close='</div>\\n    <div id="chat-attachment-preview"';
+  const close='</div>'+String.fromCharCode(10)+'    <div id="chat-attachment-preview"';
   const start=html.indexOf(open),end=html.indexOf(close,start+open.length);
   return start<0||end<0?'':html.slice(start+open.length,end);
 }
 function chatPage() {
   const html=legacyChatPage();
   const open='<div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">';
-  const close='</div>\\n    <div id="chat-attachment-preview"';
+  const close='</div>'+String.fromCharCode(10)+'    <div id="chat-attachment-preview"';
   const start=html.indexOf(open),end=html.indexOf(close,start+open.length);
   if(start<0||end<0)return html;
   return html.slice(0,start+open.length)+'<div id="rh-react-chat-messages-root"><p class="sub" role="status">Loading messages…</p></div>'+html.slice(end);
