@@ -188,3 +188,22 @@
   .rh-member-row .pill { align-self: flex-start; }
   .rh-members-empty .btn { width: 100%; min-height: 44px; }
 }
+
+
+.rh-randomizer-screen { width: 100%; min-width: 0; }
+.rh-randomizer-panel { max-width: 720px; }
+.rh-randomizer-intro { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+.rh-randomizer-intro > span { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 13px; background: var(--surface-2, #f2eff8); font-size: 23px; }
+.rh-randomizer-intro h3 { margin: 0 0 4px; }
+.rh-randomizer-intro .sub { margin: 0; }
+.rh-randomizer-form { display: grid; gap: 14px; }
+.rh-randomizer-form input {
+  width: 100%; min-height: 46px; padding: 10px 12px;
+  color: var(--ink, #241b49); background: var(--surface, #fff);
+  border: 1px solid var(--line, #d9d3e7); border-radius: 10px; font: inherit;
+}
+.rh-randomizer-form .btn { min-height: 44px; justify-self: start; }
+.rh-randomizer-result { min-height: 24px; margin: 14px 0 0; font-weight: 650; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .rh-randomizer-form .btn { width: 100%; }
+}
