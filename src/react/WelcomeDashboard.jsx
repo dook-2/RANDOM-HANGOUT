@@ -1447,3 +1447,37 @@ export function GalleryTab({ events = [], groups = [], hasEvents = false }) {
     </div>
   );
 }
+
+
+export function MembersTab({ members = [] }) {
+  return (
+    <div className="rh-members-screen">
+      <div className="head">
+        <div>
+          <h2>Group members</h2>
+          <p className="sub">{members.length} {members.length === 1 ? 'member' : 'members'}, ranked by game wins.</p>
+        </div>
+      </div>
+      <section className="panel rh-members-list">
+        {members.length ? members.map(member => (
+          <div className="line rh-member-row" key={member.name}>
+            <div className="rh-member-identity">
+              <strong>{member.rank ? `${member.rank}. ` : ''}{member.name}</strong>
+              <small>
+                Allergies: {member.allergies || 'Not provided'} · Food preferences: {member.foodPreferences || 'Not provided'}
+                {member.legacyFoodNote ? ` · Unsorted previous food note: ${member.legacyFoodNote}` : ''}
+              </small>
+            </div>
+            <span className="pill">{member.wins} wins</span>
+          </div>
+        )) : (
+          <div className="rh-members-empty">
+            <h3>No members to show</h3>
+            <p className="sub">Group members and their roles appear here with their activity.</p>
+            <button type="button" className="btn light small" data-action="page" data-page="settings">Invite a friend</button>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
