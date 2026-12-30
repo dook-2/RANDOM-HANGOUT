@@ -1273,3 +1273,39 @@ export function ChatMessageList({ messages = [] }) {
     </>
   );
 }
+
+
+export function ChatHeader({ groupName = 'Random Hangout', memberCount = 0, pinnedMessages = [] }) {
+  return (
+    <>
+      <header className="chat-header">
+        <button type="button" className="chat-header-open" data-action="page" data-page="chat-info" aria-label={`Open ${groupName} group information`}>
+          <span className="chat-group-avatar" aria-hidden="true">👥</span>
+          <span className="chat-header-copy">
+            <strong>{groupName}</strong>
+            <span>{memberCount} {memberCount === 1 ? 'member' : 'members'} · Tap for group info</span>
+          </span>
+        </button>
+        <div className="chat-header-tools">
+          <details className="chat-settings">
+            <summary aria-label="Search chat" title="Search chat">⌕</summary>
+            <div className="chat-settings-panel">
+              <label htmlFor="chat-search">Search messages</label>
+              <input type="search" id="chat-search" placeholder="Search messages…" aria-label="Search messages" />
+            </div>
+          </details>
+        </div>
+      </header>
+      {pinnedMessages.length ? (
+        <div className="chat-pinned-banner">
+          📌 <strong>Pinned:</strong>
+          {pinnedMessages.map(message => (
+            <button type="button" data-chat-jump={message.id} key={message.id}>
+              {message.sender}: {message.preview}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
