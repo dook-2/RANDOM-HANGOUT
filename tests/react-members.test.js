@@ -35,3 +35,24 @@ test('Empty member list retains the invite navigation to Group Settings',()=>{
  assert.match(component,/No members to show/);
  assert.match(component,/data-page="settings"/);
 });
+
+
+test('Host-only management remains visible in React and keeps delegated role/removal actions',()=>{
+ assert.match(component,/isHost \?/);
+ for(const action of ['cohost_add','cohost_remove','remove'])assert.ok(component.includes('data-manage="'+action+'"'));
+ assert.match(component,/id="member-management-target"/);
+ assert.match(index,/isHost:!!data\.host/);
+ assert.match(index,/isCohost:data\.roles\?\.\[name\]==='host'/);
+ assert.match(v2,/data-manage="\$\{kind\}"/);
+});
+test('Ownership transfer remains separate, owner-only and protected by the existing confirmation',()=>{
+ assert.match(component,/isHost && isOwner && targets\.length/);
+ assert.match(component,/ownership-management-panel/);
+ assert.match(component,/data-manage="transfer"/);
+ assert.match(v2,/Transfer group ownership to/);
+ assert.match(v2,/confirm: 'TRANSFER'/);
+});
+test('Legacy fallback retains host management when the React bundle is unavailable',()=>{
+ assert.match(v2,/legacyMembersPageWithManagement/);
+ assert.match(index,/legacyMembersPageWithManagement/);
+});
