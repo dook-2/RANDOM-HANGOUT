@@ -1558,3 +1558,69 @@ export function RandomizerTab() {
     </div>
   );
 }
+
+
+export function LeaderboardTab({
+  events = [], games = [], years = [], rows = [],
+  selectedEvent = '', selectedGame = '', selectedYear = '',
+  filtersOpen = false, onFilterChange = () => {}
+}) {
+  return (
+    <div className="rh-leaderboard-screen">
+      <div className="head">
+        <div>
+          <h2>Leaderboard</h2>
+          <p className="sub">Game wins and events attended in this group.</p>
+        </div>
+      </div>
+      <section className="panel">
+        <details className="add" open={filtersOpen}>
+          <summary aria-label="Filter" title="Filter">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 4h18l-7 8v7l-4 2v-9z" />
+            </svg>
+          </summary>
+          <div className="rh-leaderboard-filters">
+            <div className="field">
+              <label htmlFor="board-event">Event</label>
+              <select id="board-event" data-react-filter="true" value={selectedEvent} onChange={event=>onFilterChange('event',event.target.value)}>
+                <option value="">All events</option>
+                {events.map(event=><option value={event.id} key={event.id}>{event.title}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="board-game">Game</label>
+              <select id="board-game" data-react-filter="true" value={selectedGame} onChange={event=>onFilterChange('game',event.target.value)}>
+                <option value="">All games</option>
+                {games.map(game=><option value={game} key={game}>{game}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="board-year">Year</label>
+              <select id="board-year" data-react-filter="true" value={selectedYear} onChange={event=>onFilterChange('year',event.target.value)}>
+                <option value="">All time</option>
+                {years.map(year=><option value={year} key={year}>{year}</option>)}
+              </select>
+            </div>
+          </div>
+        </details>
+        <div className="rh-leaderboard-rows">
+          {rows.length ? rows.map((row,index)=>(
+            <div className="line rh-leaderboard-row" key={row.name}>
+              <strong>{index+1}. <span aria-hidden="true">{row.avatar}</span> {row.displayName}</strong>
+              <span className="rh-leaderboard-stats">
+                <span className="pill">{row.wins} wins</span>
+                <span className="pill">{row.attended} attended</span>
+              </span>
+            </div>
+          )) : (
+            <div className="rh-leaderboard-empty">
+              <strong>No leaderboard results</strong>
+              <p className="sub">Game wins and attendance will appear here when group events are recorded.</p>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
