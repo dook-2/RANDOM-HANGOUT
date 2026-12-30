@@ -316,7 +316,7 @@ button.onboarding-step{cursor:pointer}
   };
   document.addEventListener('change', ev => {
     const match = {'board-event':'event','board-game':'game','board-year':'year'}[ev.target.id];
-    if (!match || ev.target.closest('#rh-react-leaderboard-root')) return;
+    if (!match || ev.target.dataset.reactFilter === 'true') return;
     window.rhSetLeaderboardFilter(match, ev.target.value);
   }, true);
 
