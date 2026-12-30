@@ -257,13 +257,23 @@ function legacyChatMessagesMarkup() {
   const start=html.indexOf(open),end=html.indexOf(close,start+open.length);
   return start<0||end<0?'':html.slice(start+open.length,end);
 }
-function chatPage() {
+function legacyChatHeaderMarkup() {
   const html=legacyChatPage();
-  const open='<div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">';
-  const close='</div>'+String.fromCharCode(10)+'    <div id="chat-attachment-preview"';
+  const open='<header class="chat-header">';
+  const close='<div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">';
   const start=html.indexOf(open),end=html.indexOf(close,start+open.length);
+  return start<0||end<0?'':html.slice(start,end);
+}
+function chatPage() {
+  let html=legacyChatPage();
+  const headerOpen='<header class="chat-header">';
+  const scrollOpen='<div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">';
+  const headerStart=html.indexOf(headerOpen),scrollStart=html.indexOf(scrollOpen,headerStart+headerOpen.length);
+  if(headerStart>=0&&scrollStart>=0) html=html.slice(0,headerStart)+'<div id="rh-react-chat-header-root"><p class="sub" role="status">Loading chat header…</p></div>'+html.slice(scrollStart);
+  const close='</div>'+String.fromCharCode(10)+'    <div id="chat-attachment-preview"';
+  const start=html.indexOf(scrollOpen),end=html.indexOf(close,start+scrollOpen.length);
   if(start<0||end<0)return html;
-  return html.slice(0,start+open.length)+'<div id="rh-react-chat-messages-root"><p class="sub" role="status">Loading messages…</p></div>'+html.slice(end);
+  return html.slice(0,start+scrollOpen.length)+'<div id="rh-react-chat-messages-root"><p class="sub" role="status">Loading messages…</p></div>'+html.slice(end);
 }
 let mediaSyncPromise=null;
 window.syncDriveMedia=async()=>{
