@@ -219,7 +219,7 @@ window.syncDriveMedia=async()=>{
 })().catch(error=>{console.warn('Drive media availability check was not completed:',error);return{skipped:true,error:error.message}}).finally(()=>{mediaSyncPromise=null});return mediaSyncPromise
 };
 let chatInfoTab = 'overview';
-function chatInfoPage() {
+function legacyChatInfoPage() {
   const members = data.members || [], messages = data.chat || [];
   const media = messages.filter(message => !message.deleted && message.attachment?.id && !message.attachment?.unavailable);
   const mediaIds = media.map(item => item.attachment.id);
@@ -235,6 +235,10 @@ function chatInfoPage() {
   else if (chatInfoTab === 'settings') content = `<section class="chat-info-section chat-info-settings"><h3>Group settings</h3><p class="sub">Manage invitations, shared storage and group membership.</p>${groupSettingsPage()}</section>`;
   else content = `<section class="chat-info-overview"><div class="chat-info-hero"><div class="chat-info-group-avatar">👥</div><h2>${esc(groupName())}</h2><p>${members.length} ${members.length === 1 ? 'member' : 'members'} · Random Hangout group</p></div><div class="chat-info-shortcuts"><button type="button" data-chat-info-tab="members"><span>👥</span><strong>${members.length}</strong><small>Members</small></button><button type="button" data-chat-info-tab="media"><span>▦</span><strong>${media.length}</strong><small>Media</small></button><button type="button" data-chat-info-tab="settings"><span>⚙</span><strong>›</strong><small>Settings</small></button></div><section class="chat-info-section"><div class="chat-info-section-heading"><h3>Members</h3><button type="button" data-chat-info-tab="members">See all</button></div>${members.slice(0, 6).map(name => `<div class="chat-info-member"><span class="chat-info-member-avatar">${esc(avatar(name))}</span><span class="chat-info-member-name"><strong>${esc(name)}</strong></span><span class="chat-info-role">${name === data.me && data.host ? 'Group admin' : data.roles?.[name] === 'cohost' ? 'Admin' : 'Member'}</span></div>`).join('')}</section><section class="chat-info-section"><div class="chat-info-section-heading"><h3>Media</h3><button type="button" data-chat-info-tab="media">See all</button></div>${media.length ? `<div class="chat-info-media-preview">${media.slice(-4).reverse().map((item,i) => `<button type="button" data-chat-attachment="${esc(item.attachment.id)}" data-chat-gallery="${esc(JSON.stringify(mediaIds))}" aria-label="Open shared image ${i + 1}"><img data-chat-thumb="${esc(item.attachment.id)}" alt="Shared image" loading="lazy"></button>`).join('')}</div>` : emptyState('No shared media yet','Media shared in group chat will be collected here.','<button type="button" class="btn light small" data-action="page" data-page="chat">Open group chat</button>')}</section></section>`;
   return `<section class="chat-info-shell"><header class="chat-info-header"><button type="button" class="chat-info-back" data-action="page" data-page="chat" aria-label="Back to group chat">‹</button><div><h2>Group info</h2><p class="sub">${esc(groupName())}</p></div></header><nav class="chat-info-tabs" aria-label="Group information sections">${tab('overview','Overview')}${tab('members','Members',members.length)}${tab('media','Media',media.length)}${tab('settings','Settings')}</nav>${content}</section>`;
+}
+
+function chatInfoPage() {
+  return '<div id="rh-react-chat-info-root"><p class="sub" role="status">Loading group information…</p></div>';
 }
 
 
