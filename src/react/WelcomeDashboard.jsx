@@ -1211,3 +1211,65 @@ export function ChatInfoTab({
     </section>
   );
 }
+
+
+export function ChatMessageList({ messages = [] }) {
+  if (!messages.length) {
+    return (
+      <div className="empty-state">
+        <strong>Start the conversation</strong>
+        <p>Messages sent here are visible to everyone in this group. Write the first message to get things moving.</p>
+        <div className="empty-actions">
+          <button type="button" className="btn primary small" data-action="focus-chat-compose">Write a message</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      {messages.map(message => (
+        <>
+          {message.dayLabel ? <div className="chat-day" key={message.id + '-day'}><span>{message.dayLabel}</span></div> : null}
+          <div className={`chat-row ${message.mine ? 'outgoing' : 'incoming'} ${message.sameGroup ? 'grouped' : 'group-start'} ${message.continues ? 'group-continues' : 'group-end'}`} key={message.id}>
+            {!message.mine ? (message.sameGroup ? <span className="chat-avatar-spacer" aria-hidden="true" /> : <span className="chat-avatar" aria-label={message.sender}>{message.avatar}</span>) : null}
+            <article className={`msg${message.mine ? ' mine' : ''}${message.sameGroup ? ' grouped' : ''}`} id={`chat-${message.id}`} data-chat-message tabIndex={0} aria-label={`Message from ${message.sender}`}>
+              {message.showSender ? <div className="msg-sender">{message.sender}</div> : null}
+              {message.replyPreview ? <button type="button" className="reply-preview" data-chat-jump={message.replyPreview.id}><strong>{message.replyPreview.sender}</strong><span>{message.replyPreview.text}</span></button> : null}
+              <div className="msg-text">
+                {message.deleted ? <em className="deleted-message">This message was deleted</em> : <>
+                  {message.text}{message.edited ? <> <small className="edited-label">edited</small></> : null}
+                  {!message.attachmentId && message.timeLabel ? <> <small className="msg-timestamp" aria-label={`Sent at ${message.timeLabel}`}>{message.timeLabel}</small></> : null}
+                </>}
+              </div>
+              {message.attachmentUnavailable ? <div className="chat-attachment-unavailable" role="status">Image no longer available in Google Drive</div> : message.attachments.length ? (
+                message.attachments.length > 1 ? (
+                  <div className={`chat-media-grid count-${Math.min(4, message.attachments.length)}`} aria-label={`${message.attachments.length} shared images`}>
+                    {message.attachments.map((item, index) => <button type="button" className="chat-attachment-link" data-chat-attachment={item.id} data-chat-gallery={message.galleryIds} aria-label={`Open image ${index + 1} of ${message.attachments.length}`} key={item.id}>
+                      <img data-chat-thumb={item.id} alt={`Shared image ${index + 1}`} loading="lazy" />
+                      <span className="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span>
+                      {index === 3 && message.attachmentCount > 4 ? <span className="chat-media-more">+{message.attachmentCount - 4}</span> : null}
+                    </button>)}
+                  </div>
+                ) : <button type="button" className="chat-attachment-link single" data-chat-attachment={message.attachments[0].id} data-chat-gallery={message.galleryIds} aria-label={`Open image ${message.attachmentName || 'attachment'}`}>
+                  <img data-chat-thumb={message.attachments[0].id} alt={message.attachmentName || 'Chat image'} loading="lazy" />
+                  <span className="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span>
+                </button>
+              ) : null}
+              {message.attachmentId && message.timeLabel ? <div className="msg-attachment-meta"><small className="msg-timestamp" aria-label={`Sent at ${message.timeLabel}`}>{message.timeLabel}</small></div> : null}
+              {message.reactions.length ? <div className="chat-reaction-bar" aria-label="Add a reaction">{message.reactions.map(reaction => <button type="button" className={`chat-reaction ${reaction.selected ? 'selected' : ''}`} data-chat-react={message.id} data-emoji={reaction.emoji} aria-label={`React ${reaction.emoji}`} key={reaction.emoji}>{reaction.emoji}{reaction.count ? ` ${reaction.count}` : ''}</button>)}</div> : null}
+              <div className="msg-actions"><span className="swipe-reply-label" aria-hidden="true">↪ Reply</span></div>
+              {message.canEdit ? <details className="pen" data-until={message.editUntil}><summary>Edit message</summary><form data-type="chat_save" data-id=""><input type="hidden" name="ref" value={message.id} /><input name="text" aria-label="Edit message" defaultValue={message.text} required /><button type="submit" className="btn primary small">Save</button></form></details> : null}
+              <div className="chat-context-menu" role="group" aria-label="Message actions">
+                {message.canEdit ? <button type="button" data-chat-edit={message.id}>Edit</button> : null}
+                {!message.deleted ? <button type="button" data-chat-reply={message.id}>Reply</button> : null}
+                {message.canDelete ? <button type="button" className="danger" data-chat-delete={message.id}>Delete</button> : null}
+                {message.canPin ? <button type="button" className="chat-pin-action" data-chat-pin={message.id}>{message.pinned ? '📌 Unpin' : '📌 Pin'}</button> : null}
+              </div>
+            </article>
+            {message.mine ? <span className="chat-avatar-spacer" aria-hidden="true" /> : null}
+          </div>
+        </>
+      ))}
+    </>
+  );
+}
