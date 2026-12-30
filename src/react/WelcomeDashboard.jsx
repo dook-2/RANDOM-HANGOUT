@@ -1059,3 +1059,155 @@ export function GroupSettingsTab({ groupName = 'The Random Hangout', isHost = fa
     </div>
   );
 }
+
+
+export function ChatInfoTab({
+  groupName = 'Random Hangout',
+  members = [],
+  media = [],
+  activeTab = 'overview'
+}) {
+  const [expandedMembers, setExpandedMembers] = useState(false);
+  const shownMembers = expandedMembers ? members : members.slice(0, 6);
+  const mediaIds = JSON.stringify(media.map(item => item.id));
+  const tab = (key, label, count = null) => (
+    <button
+      type="button"
+      className={`chat-info-tab ${activeTab === key ? 'active' : ''}`}
+      data-chat-info-tab={key}
+      aria-pressed={activeTab === key}
+    >
+      {label}{count !== null ? <span>{count}</span> : null}
+    </button>
+  );
+  const memberRow = member => (
+    <div className="chat-info-member" key={member.name}>
+      <span className="chat-info-member-avatar" aria-hidden="true">{member.avatar}</span>
+      <span className="chat-info-member-name">
+        <strong>{member.name}</strong>
+        {member.isCurrent ? <small>You</small> : null}
+      </span>
+      <span className="chat-info-role">{member.role}</span>
+    </div>
+  );
+  const mediaItem = (item, index, compact = false) => (
+    <button
+      type="button"
+      className={compact ? '' : 'chat-info-media-item'}
+      data-chat-attachment={item.id}
+      data-chat-gallery={mediaIds}
+      aria-label={`Open shared image ${index + 1}`}
+      key={item.id}
+    >
+      <img data-chat-thumb={item.id} alt={item.alt} loading="lazy" />
+      {!compact ? (
+        <>
+          <span className="chat-thumb-fallback" hidden>Image unavailable. Tap to retry</span>
+          <span>{item.name} · {item.day}</span>
+        </>
+      ) : null}
+    </button>
+  );
+
+  let content;
+  if (activeTab === 'members') {
+    content = (
+      <section className="chat-info-section">
+        <div className="chat-info-section-heading">
+          <h3>Members</h3><span>{members.length}</span>
+        </div>
+        {members.length ? shownMembers.map(memberRow) : (
+          <div className="chat-info-empty">
+            <p>No members found.</p>
+            <button type="button" className="btn light small" data-action="page" data-page="settings">Open group settings</button>
+          </div>
+        )}
+        {members.length > 6 ? (
+          <button type="button" className="btn light small" onClick={() => setExpandedMembers(value => !value)}>
+            {expandedMembers ? 'Show fewer' : `Show all ${members.length} members`}
+          </button>
+        ) : null}
+      </section>
+    );
+  } else if (activeTab === 'media') {
+    content = (
+      <section className="chat-info-section">
+        <div className="chat-info-section-heading">
+          <h3>Media</h3><span>{media.length} {media.length === 1 ? 'photo' : 'photos'}</span>
+        </div>
+        {media.length ? (
+          <div className="chat-info-media-grid">{media.map((item, index) => mediaItem(item, index))}</div>
+        ) : (
+          <div className="chat-info-empty">
+            <p>No shared photos or videos yet.</p>
+            <button type="button" className="btn light small" data-action="page" data-page="chat">Open group chat</button>
+          </div>
+        )}
+      </section>
+    );
+  } else if (activeTab === 'settings') {
+    content = (
+      <section className="chat-info-section chat-info-settings">
+        <h3>Group settings</h3>
+        <p className="sub">Manage invitations, shared storage and group membership.</p>
+        <button type="button" className="btn primary" data-action="page" data-page="settings">Open group settings</button>
+      </section>
+    );
+  } else {
+    content = (
+      <section className="chat-info-overview">
+        <div className="chat-info-hero">
+          <div className="chat-info-group-avatar" aria-hidden="true">👥</div>
+          <h2>{groupName}</h2>
+          <p>{members.length} {members.length === 1 ? 'member' : 'members'} · Random Hangout group</p>
+        </div>
+        <div className="chat-info-shortcuts">
+          <button type="button" data-chat-info-tab="members">
+            <span aria-hidden="true">👥</span><strong>{members.length}</strong><small>Members</small>
+          </button>
+          <button type="button" data-chat-info-tab="media">
+            <span aria-hidden="true">▦</span><strong>{media.length}</strong><small>Media</small>
+          </button>
+          <button type="button" data-chat-info-tab="settings">
+            <span aria-hidden="true">⚙</span><strong>›</strong><small>Settings</small>
+          </button>
+        </div>
+        <section className="chat-info-section">
+          <div className="chat-info-section-heading">
+            <h3>Members</h3><button type="button" data-chat-info-tab="members">See all</button>
+          </div>
+          {members.slice(0, 6).map(memberRow)}
+        </section>
+        <section className="chat-info-section">
+          <div className="chat-info-section-heading">
+            <h3>Media</h3><button type="button" data-chat-info-tab="media">See all</button>
+          </div>
+          {media.length ? (
+            <div className="chat-info-media-preview">{media.slice(-4).reverse().map((item, index) => mediaItem(item, index, true))}</div>
+          ) : (
+            <div className="chat-info-empty">
+              <p>No shared media yet.</p>
+              <button type="button" className="btn light small" data-action="page" data-page="chat">Open group chat</button>
+            </div>
+          )}
+        </section>
+      </section>
+    );
+  }
+
+  return (
+    <section className="chat-info-shell">
+      <header className="chat-info-header">
+        <button type="button" className="chat-info-back" data-action="page" data-page="chat" aria-label="Back to group chat">‹</button>
+        <div><h2>Group info</h2><p className="sub">{groupName}</p></div>
+      </header>
+      <nav className="chat-info-tabs" aria-label="Group information sections">
+        {tab('overview', 'Overview')}
+        {tab('members', 'Members', members.length)}
+        {tab('media', 'Media', media.length)}
+        {tab('settings', 'Settings')}
+      </nav>
+      {content}
+    </section>
+  );
+}
