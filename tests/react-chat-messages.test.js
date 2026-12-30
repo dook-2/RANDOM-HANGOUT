@@ -34,7 +34,7 @@ test('React chat messages preserve image grids and existing image viewer data co
 test('React chat messages preserve reaction, pin, edit, delete and reply actions',()=>{
  for(const action of ['data-chat-react','data-chat-pin','data-chat-edit','data-chat-delete','data-chat-reply','data-chat-jump'])assert.ok(component.includes(action),action);
  assert.match(component,/data-type="chat_save"/);
- assert.match(pages,/canEdit:message\.n === data\.me/);
+ assert.match(pages,/canEdit:message\.n===data\.me/);
  assert.match(pages,/canDelete:!message\.deleted/);
  assert.match(pages,/canPin:!!data\.host/);
 });
