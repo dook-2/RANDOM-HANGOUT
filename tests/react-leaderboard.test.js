@@ -22,7 +22,9 @@ test('Leaderboard retains event, game and year filters with controlled React inp
  assert.match(component,/onFilterChange\('game'/);
  assert.match(component,/onFilterChange\('year'/);
  assert.match(ui,/window\.rhSetLeaderboardFilter/);
- assert.match(ui,/board-event':'event','board-game':'game','board-year':'year/);\n assert.match(ui,/ev\.target\.dataset\.reactFilter === 'true'/);\n for(const id of ['board-event','board-game','board-year'])assert.ok(component.includes('id=\"'+id+'\" data-react-filter=\"true\"'));
+ assert.match(ui,/board-event':'event','board-game':'game','board-year':'year/);
+ assert.match(ui,/ev\.target\.dataset\.reactFilter === 'true'/);
+ for(const id of ['board-event','board-game','board-year'])assert.ok(component.includes('id="'+id+'" data-react-filter="true"'));
 });
 
 test('Leaderboard keeps the existing win/attendance ordering and event-scoped calculations',()=>{
