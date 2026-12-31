@@ -442,7 +442,7 @@ export function TaskTab({ event, me = '', isHost = false }) {
     return (
       <div className="field rh-assignee-field">
         <label>Assign to</label>
-        <input type="hidden" name="assignee" value={selected} />
+        <input type="hidden" name="assignee" defaultValue={selected} />
         <details className="rh-choice-picker">
           <summary className="rh-choice-trigger">{selected || 'Unassigned'} <span aria-hidden="true">▾</span></summary>
           <div className="rh-choice-options" role="listbox" aria-label="Assign task to">
@@ -457,10 +457,10 @@ export function TaskTab({ event, me = '', isHost = false }) {
     <div className="field date-time-field">
       <label>Due date</label>
       <div className="date-time-picker" data-date-picker-wrap data-mode="date">
-        <input type="hidden" name="due" value={value || ''} />
+        <input type="hidden" name="due" defaultValue={value || ''} />
         <button type="button" className="date-time-trigger" data-picker-trigger aria-haspopup="dialog" aria-expanded="false">
           <span className="date-time-trigger-icon" aria-hidden="true">▦</span>
-          <span data-picker-value>{value || 'Select date'}</span>
+          <span data-picker-value>{value ? new Date(value + 'T12:00:00').toLocaleDateString('en-GH', { dateStyle: 'medium' }) : 'Select date'}</span>
           <span className="date-time-chevron" aria-hidden="true">▾</span>
         </button>
         <div className="date-time-popover" data-picker-panel role="dialog" aria-label="Choose due date" hidden />
