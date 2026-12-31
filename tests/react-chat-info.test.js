@@ -13,7 +13,7 @@ test('Production Group Info renders synchronously through the stable legacy scre
 });
 
 test('Group Info preserves Overview, Members, Media and Settings tabs and counts', () => {
-  assert.match(pages, /tab\('overview', 'Overview'\)/);
+  assert.match(pages, /tab\('overview','Overview'\)/);
   for (const key of ['members', 'media', 'settings']) {
     assert.ok(pages.includes('data-chat-info-tab="'+key+'"'), key);
   }
