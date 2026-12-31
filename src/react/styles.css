@@ -322,3 +322,28 @@
   .rh-create-event-screen .formactions .btn { width: 100%; min-height: 46px; }
   .rh-create-event-screen .template-preview-row { grid-template-columns: minmax(0, 1fr) 105px; }
 }
+
+
+.rh-dashboard-screen { min-width: 0; }
+.rh-dashboard-screen > .head { align-items: flex-start; gap: 12px; }
+.rh-dashboard-screen > .head .btn { flex: 0 0 auto; min-height: 44px; }
+.rh-dashboard-screen .dashboard-next .eyebrow { color: #ffe38b; }
+.rh-dashboard-screen .dashboard-next .actions { position: relative; z-index: 1; margin-top: 14px; }
+.rh-dashboard-screen .rh-dashboard-progress { margin: 14px 0; }
+.rh-dashboard-screen .rh-dashboard-progress .row { align-items: center; }
+.rh-dashboard-screen .rh-dashboard-progress .row strong { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.rh-dashboard-screen .event-card { min-width: 0; }
+.rh-dashboard-screen .event-card .event-title { overflow-wrap: anywhere; }
+.rh-dashboard-screen .onboarding-step { width: 100%; text-align: left; }
+.rh-dashboard-screen .line > div { min-width: 0; }
+.rh-dashboard-screen .line > strong { white-space: nowrap; }
+@media (max-width: 760px) {
+  .rh-dashboard-screen > .head { flex-direction: column; }
+  .rh-dashboard-screen > .head .btn { width: 100%; min-height: 46px; }
+  .rh-dashboard-screen .columns { grid-template-columns: 1fr; }
+  .rh-dashboard-screen .event-card .event-bottom { align-items: flex-start; flex-direction: column; }
+  .rh-dashboard-screen .event-card .event-bottom > .btn { width: 100%; min-height: 44px; }
+  .rh-dashboard-screen .line { align-items: flex-start; gap: 10px; }
+  .rh-dashboard-screen .line > strong { white-space: normal; text-align: right; }
+  .rh-dashboard-screen .dashboard-next .actions { flex-wrap: wrap; }
+}
