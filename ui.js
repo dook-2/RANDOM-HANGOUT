@@ -341,11 +341,16 @@ button.onboarding-step{cursor:pointer}
 
   let lastAutoScrolledTab = null;
   const revealActiveEventTab = tabs => {
-    if (!tabs || !matchMedia('(max-width:760px)').matches) return;
+    if (!tabs || !matchMedia('(max-width:760px)').matches) {
+      lastAutoScrolledTab = null;
+      return;
+    }
     const activeTab = tabs.querySelector('.tab.active');
     if (!activeTab) { lastAutoScrolledTab = null; return; }
-    const tabKey = activeTab.dataset.section || activeTab.dataset.tab || activeTab.textContent.trim();
-    // Do not animate on unrelated renders (chat updates, form edits, etc.).
+    const contextKey = [auth?.gid || '', activeEvent || '', section || ''].join(':');
+    const tabKey = contextKey + ':' + (activeTab.dataset.section || activeTab.dataset.tab || activeTab.textContent.trim());
+    // Do not animate on unrelated renders, but do re-evaluate when the group,
+    // event or active section changes (including switching between events).
     if (tabKey === lastAutoScrolledTab) return;
     lastAutoScrolledTab = tabKey;
     const strip = tabs.getBoundingClientRect(), item = activeTab.getBoundingClientRect();

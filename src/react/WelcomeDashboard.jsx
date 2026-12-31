@@ -603,7 +603,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
                 <tr key={line.id}>
                   <td data-label="Item">{line.label}</td>
                   <td data-label="Unit price">{budgetCurrency(line.price)}</td>
-                  <td data-label="Qty">{line.qty}</td>
+                  <td data-label="Quantity"><strong className="budget-quantity-value">{line.qty}</strong></td>
                   <td data-label="Planned total">{budgetCurrency(Number(line.price || 0) * Number(line.qty || 0))}</td>
                   <td className="money-actions-cell">
                     {isHost ? <><button className="btn light small" type="button" data-edit="budget" data-ref={line.id} aria-label={'Edit ' + line.label}>✏️</button>{' '}
@@ -682,7 +682,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           </div>
         ) : <p className="muted">The event host has not added a Mobile Money destination yet.</p>}
         {pays.length ? pays.map(payment => (
-          <div className="line" key={payment.id}>
+          <div className="line money-payment-row" key={payment.id}>
             <div className="money-payment-copy">
               <div className="money-payment-heading"><strong>{payment.n}</strong><strong>{budgetCurrency(payment.amt)}</strong></div>
               <span className={'pill ' + (payment.status === 'Confirmed' ? 'green' : payment.status === 'Rejected' ? 'redpill' : 'yellow')}>{payment.status}</span>
