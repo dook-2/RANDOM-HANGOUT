@@ -56,7 +56,7 @@ test('Date poll creator must explicitly opt in before finalisation changes the e
   assert.match(component, /name="setEventDate"/);
   assert.match(extra, /setEventDate === 'true'/);
   assert.match(component, /poll-option-builder/);
-  assert.match(component, /data-poll-date-option/);
+  assert.match(index, /data-poll-date-option/);
   assert.match(component, /data-poll-text-option/);
   assert.match(index, /data-poll-add-option/);
 });
