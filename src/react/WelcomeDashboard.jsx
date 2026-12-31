@@ -445,7 +445,7 @@ export function TaskTab({ event, me = '', isHost = false }) {
     return (
       <div className="field">
         <label>Assign to</label>
-        <select name="assignee" aria-label="Assign to" defaultValue={selected}>
+        <select className="rh-modern-select" name="assignee" aria-label="Assign to" defaultValue={selected}>
           <option value="">Unassigned</option>
           {names.map(name => <option value={name} key={name}>{name}</option>)}
         </select>
@@ -483,7 +483,7 @@ export function TaskTab({ event, me = '', isHost = false }) {
                           {assigneeSelect(task.assignee || '')}
                           <div className="field">
                             <label>Due date</label>
-                            <input type="date" name="due" aria-label="Due date" defaultValue={task.due || ''} />
+                            <input className="rh-modern-date" type="date" name="due" aria-label="Due date" defaultValue={task.due || ''} />
                           </div>
                         </div>
                         <div className="formactions"><button className="btn primary" type="submit">Save task</button></div>
@@ -511,7 +511,7 @@ export function TaskTab({ event, me = '', isHost = false }) {
         <form data-type="task" data-id={event.id}>
           <div className="field"><input name="label" aria-label="Task description" placeholder="Task description" required /></div>
           {assigneeSelect('')}
-          <div className="field"><label>Due date</label><input name="due" type="date" aria-label="Due date" /></div>
+          <div className="field"><label>Due date</label><input className="rh-modern-date" name="due" type="date" aria-label="Due date" /></div>
           <div className="formactions"><button className="btn primary" type="submit">Add task</button></div>
         </form>
       ) : <p className="muted">The event host manages and assigns tasks.</p>}
@@ -797,7 +797,7 @@ export function FoodTab({ event, me = '', isHost = false }) {
           <div className="empty empty-state">
             <strong>No items yet</strong>
             <p>This list tracks what guests plan to bring to the event.</p>
-            <button className="btn light small" type="button" data-action="focus-item-form">Add an item</button>
+            <p className="muted">Use Add an item below to start the list.</p>
           </div>
         )}
         <h3 className="food-form-heading">Add an item</h3>
@@ -1742,7 +1742,7 @@ function PollVoteCard({ poll, eventId, isHost }) {
             <input type="hidden" name="ref" value={poll.id} />
             <div className="field">
               <label htmlFor={'poll-final-' + poll.id}>Final decision</label>
-              <select id={'poll-final-' + poll.id} name="opt" required defaultValue={poll.finalizedOption == null ? '' : String(poll.finalizedOption)}>
+              <select className="rh-modern-select" id={'poll-final-' + poll.id} name="opt" required defaultValue={poll.finalizedOption == null ? '' : String(poll.finalizedOption)}>
                 <option value="">Choose an option</option>
                 {(poll.opts || []).map((option, index) => <option value={index} key={index}>{option.label}</option>)}
               </select>
@@ -1771,8 +1771,8 @@ export function PollsTab({ event, isHost = false }) {
       {isHost && (
         <form data-type="poll" data-id={event.id} className="rh-poll-create-form">
           <div className="field"><label htmlFor="poll-question">Question</label><input id="poll-question" name="question" maxLength="200" required placeholder="What should the group decide?" /></div>
-          <div className="field"><label htmlFor="poll-type">Poll type</label><select id="poll-type" name="pollType" defaultValue="single"><option value="single">Single choice</option><option value="multiple">Multiple choice</option><option value="yesno">Yes / No</option><option value="date">Date / time selection</option></select></div>
-          <div className="field"><label htmlFor="poll-options">Options</label><textarea id="poll-options" name="options" maxLength="600" placeholder="Separate options with commas. For date polls, use date/time values such as 2027-01-02T18:00." /><small className="muted">Yes / No polls generate their own options. Date poll options must be valid dates or date-times to set the event date when finalised.</small></div>
+          <div className="field"><label htmlFor="poll-type">Poll type</label><select className="rh-modern-select" id="poll-type" name="pollType" defaultValue="single"><option value="single">Single choice</option><option value="multiple">Multiple choice</option><option value="yesno">Yes / No</option><option value="date">Date / time selection</option></select></div>
+          <div className="field poll-options-field"><label htmlFor="poll-options">Options</label><textarea id="poll-options" name="options" maxLength="600" placeholder="Option 1, Option 2, Option 3" /><small className="muted">Enter options separated by commas. Yes / No polls create their own Yes and No options.</small><div className="poll-date-option-builder" hidden><div className="poll-date-options-list"><div className="poll-date-option-row"><label>Option 1<input type="date" data-poll-date-option /><input type="time" data-poll-time-option aria-label="Option 1 time (optional)" /></label></div><div className="poll-date-option-row"><label>Option 2<input type="date" data-poll-date-option /><input type="time" data-poll-time-option aria-label="Option 2 time (optional)" /></label></div></div><button type="button" className="btn light small" data-poll-add-date-option>＋ Add date option</button></div></div>
           <div className="field date-time-field">
             <label htmlFor="poll-deadline">Voting deadline (optional)</label>
             <div className="date-time-picker" data-date-picker-wrap data-mode="datetime">
@@ -1787,7 +1787,7 @@ export function PollsTab({ event, isHost = false }) {
             <input type="hidden" name="anonymous" value="false" />
             <label><input type="checkbox" name="anonymous" value="true" /> Anonymous voting</label>
           </div>
-          <div className="field"><label htmlFor="poll-results">Results visibility</label><select id="poll-results" name="resultsVisibility" defaultValue="immediate"><option value="immediate">Show results after each vote</option><option value="after_close">Hide results until poll closes</option></select></div>
+          <div className="field"><label htmlFor="poll-results">Results visibility</label><select className="rh-modern-select" id="poll-results" name="resultsVisibility" defaultValue="immediate"><option value="immediate">Show results after each vote</option><option value="after_close">Hide results until poll closes</option></select></div>
           <div className="formactions"><button className="btn primary" type="submit">＋ Create poll</button></div>
         </form>
       )}
