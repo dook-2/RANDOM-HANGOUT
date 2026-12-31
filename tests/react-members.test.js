@@ -41,7 +41,7 @@ test('Empty member list retains the invite navigation to Group Settings',()=>{
 test('Host member management is in Group Members edit mode with delegated role/removal actions',()=>{
  assert.match(component,/Edit members/);
  assert.match(component,/Save changes/);
- for(const action of ['cohost_add','cohost_remove','remove'])assert.ok(component.includes('data-manage="'+action+'"'));
+ assert.match(component,/data-manage=\{target\.isCohost/);
  assert.match(component,/data-manage="remove" data-ref={member.name}/);
  assert.match(index,/isHost:!!data\.host/);
  assert.match(v2,/data-manage=/);
