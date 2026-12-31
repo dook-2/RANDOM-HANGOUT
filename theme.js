@@ -1400,3 +1400,37 @@ html[data-theme=dark] .chat-info-group-avatar{background:#263e38}
   `;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
 })();
+
+/* Chat reliability and responsive layout guardrails. */
+.chat-shell{width:100%;max-width:100%;min-width:0}
+.chat-header-open{display:flex;align-items:center;flex:1 1 auto;gap:10px;min-width:0;min-height:44px;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.chat-header-open:focus-visible{outline:3px solid var(--purple2);outline-offset:3px;border-radius:10px}
+.chat-header-copy{min-width:0;flex:1 1 auto}
+.chat-header-copy strong,.chat-header-copy span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-header-tools{flex:0 0 auto;min-width:0}
+.chat-scroll{overflow-anchor:auto}
+.chat-compose{position:relative;bottom:auto;flex:0 0 auto;min-width:0}
+.chat-send-form{min-width:0}
+.chat-send-form textarea{font-size:16px;resize:none;overflow-y:auto}
+.chat-attach-btn,.chat-emoji-toggle{display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;flex:0 0 44px}
+.chat-send-btn{width:44px;min-width:44px;height:44px;min-height:44px;flex:0 0 44px}
+.chat-send-btn:disabled,.chat-attach-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.chat-info-shell{width:100%;max-width:760px;min-width:0;margin-inline:auto}
+.chat-info-tabs{overscroll-behavior-x:contain;scrollbar-width:thin}
+.chat-info-overview,.chat-info-section,.chat-info-media-grid{min-width:0}
+@media(max-width:760px){
+  .chat-shell{height:min(760px,calc(100dvh - 210px));min-height:320px;max-height:760px}
+  .chat-header{gap:8px;padding:10px 12px}
+  .chat-info-overview{padding:12px}
+  .chat-info-section{padding:14px 13px}
+  .chat-info-tab{min-height:44px}
+  .chat-send-form{gap:6px}
+  .chat-attach-btn,.chat-emoji-toggle{width:42px;min-width:42px;height:42px;min-height:42px;flex-basis:42px}
+  .chat-send-btn{width:44px;min-width:44px;height:44px;flex-basis:44px}
+}
+@media(max-height:620px) and (max-width:760px){
+  .chat-shell{height:calc(100dvh - 155px);min-height:250px}
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-header-open,.chat-send-btn{transition:none}
+}
