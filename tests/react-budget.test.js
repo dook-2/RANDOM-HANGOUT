@@ -62,3 +62,14 @@ test('legacy budget renderer remains as a fallback and React roots are unmounted
   assert.match(index, /legacyMoneyTab\(event\)/);
   assert.match(index, /rhUnmountBudget/);
 });
+
+
+test('mobile budget plan keeps quantity explicit and payment submissions use themed responsive rows', () => {
+  assert.match(component, /data-label="Quantity"><strong className="budget-quantity-value">\{line\.qty\}/);
+  assert.match(component, /className="line money-payment-row"/);
+  const styles = readFileSync(new URL('../src/react/styles.css', import.meta.url), 'utf8');
+  assert.match(styles, /\.budget-quantity-value/);
+  assert.match(styles, /\.money-payment-row\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/);
+  assert.match(styles, /\.money-payment-row \.money-payment-actions/);
+  assert.match(styles, /@media \(max-width: 560px\)[\s\S]*?\.money-payment-row \{ grid-template-columns: minmax\(0, 1fr\)/);
+});
