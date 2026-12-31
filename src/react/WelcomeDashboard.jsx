@@ -520,7 +520,7 @@ export function TaskTab({ event, me = '', isHost = false }) {
         </div>
       )}
       {isHost ? (
-        <form data-type="task" data-id={event.id}>
+        <details className="rh-entry-form"><summary className="btn light">＋ Add a task</summary><form data-type="task" data-id={event.id}>
           <div className="field"><input name="label" aria-label="Task description" placeholder="Task description" required /></div>
           {assigneeSelect('')}
           {dueDatePicker('')}
