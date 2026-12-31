@@ -2044,3 +2044,261 @@ export function CreateEventTab({ builtins = [], mine = [] }) {
     </div>
   );
 }
+
+
+function dashboardEventStats(event) {
+  const rsvp = Array.isArray(event?.rsvp) ? event.rsvp : [];
+  const waitlist = Array.isArray(event?.waitlist) ? event.waitlist : [];
+  const expenses = (Array.isArray(event?.expenses) ? event.expenses : []).filter(item => !item.deleted);
+  return {
+    invited: rsvp.length,
+    going: rsvp.filter(person => person.s === 'going' && !waitlist.includes(person.n)).length,
+    spent: expenses.reduce((sum, item) => sum + Number(item.amt || 0), 0)
+  };
+}
+
+function dashboardEventStatus(event) {
+  return event?.status || 'planning';
+}
+
+function dashboardDate(value) {
+  if (!value) return 'Date to be confirmed';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString('en', { dateStyle: 'medium', timeStyle: String(value).includes('T') ? 'short' : undefined });
+}
+
+function dashboardMoney(value) {
+  return 'GH₵ ' + Number(value || 0).toFixed(2);
+}
+
+function DashboardEmpty({ title, description, children }) {
+  return (
+    <div className="empty empty-state">
+      <strong>{title}</strong>
+      <p>{description}</p>
+      {children ? <div className="empty-actions">{children}</div> : null}
+    </div>
+  );
+}
+
+function DashboardEventCard({ event }) {
+  const stats = dashboardEventStats(event);
+  const status = dashboardEventStatus(event);
+  const statusClass = status === 'confirmed' || status === 'completed' ? 'green' : status === 'cancelled' ? 'redpill' : 'yellow';
+  return (
+    <article className="event-card">
+      <div className="event-top">
+        <div>
+          <div className="event-title">{event.title}</div>
+          <div className="meta">
+            <span>▦ {dashboardDate(event.when)}</span>
+            <span>⌖ {event.venue || 'Venue pending'}</span>
+          </div>
+        </div>
+        <span className={'pill ' + statusClass}>{status}</span>
+      </div>
+      <div className="event-bottom">
+        <div className="actions">
+          {event.isEventHost ? <span className="chip">Your event</span> : null}
+          <span className="chip">👥 {stats.invited} invited</span>
+          <span className="chip">✓ {stats.going} going</span>
+        </div>
+        <button type="button" className="btn dark small" data-action="open" data-id={event.id}>Open event →</button>
+      </div>
+    </article>
+  );
+}
+
+function DashboardOnboarding({ events, members, me, chat, groupId, isHost }) {
+  const [dismissed] = useState(() => {
+    try { return localStorage.getItem('rh-onboarding-dismissed:' + String(groupId || 'default')) === '1'; }
+    catch { return false; }
+  });
+  if (!isHost || !events.length || dismissed) return null;
+  const first = events.find(event => !['completed', 'archived', 'cancelled'].includes(dashboardEventStatus(event))) || events[0];
+  const invited = members.some(name => name !== me);
+  const hasItem = events.some(event => (event.items || []).length > 0);
+  const hasMessage = chat.length > 0;
+  const step = (done, label, description, action, page, eventId, section, icon) => done ? (
+    <div className="onboarding-step is-done" key={label}>
+      <span className="onboarding-icon">{icon}</span>
+      <span className="onboarding-step-copy"><strong>{label}</strong><small>{description}</small></span>
+      <span className="onboarding-state">✓ Done</span>
+    </div>
+  ) : (
+    <button type="button" className="onboarding-step" key={label} data-action={action} data-page={page || undefined} data-id={eventId || undefined} data-section={section || undefined}>
+      <span className="onboarding-icon">{icon}</span>
+      <span className="onboarding-step-copy"><strong>{label}</strong><small>{description}</small></span>
+      <span className="onboarding-arrow" aria-hidden="true">→</span>
+    </button>
+  );
+  return (
+    <section className="panel onboarding-checklist" aria-labelledby="onboarding-title">
+      <div className="onboarding-heading">
+        <div>
+          <p className="eyebrow">GETTING STARTED</p>
+          <h3 id="onboarding-title">Make this hangout yours</h3>
+          <p className="sub">A few quick steps help everyone get involved.</p>
+        </div>
+        <button type="button" className="onboarding-dismiss" data-action="dismiss-onboarding" aria-label="Dismiss getting started checklist" title="Dismiss checklist">×</button>
+      </div>
+      <div className="onboarding-checklist-steps">
+        {step(invited, 'Invite a friend', 'Bring someone into the group.', 'page', 'settings', null, null, '✉')}
+        {step(hasItem, 'Add an item', 'Track what someone will bring.', 'open', null, first.id, 'food', '＋')}
+        {step(hasMessage, 'Send a message', 'Start the group conversation.', 'page', 'chat', null, null, '☏')}
+      </div>
+    </section>
+  );
+}
+
+function DashboardAnnouncements({ announcements, isHost }) {
+  return (
+    <section className="panel">
+      <h3>Announcements</h3>
+      {announcements.length ? announcements.map(item => (
+        <div className="line" key={item.id}>
+          <div><strong>{item.text}</strong><small>{item.n}, {item.at}</small></div>
+          {isHost ? <button type="button" className="btn light small" data-type="unannounce" data-id="" data-ref={item.id}>Remove</button> : null}
+        </div>
+      )) : (
+        <DashboardEmpty title="No announcements yet" description="Hosts use announcements to share important updates with everyone in the group.">
+          {isHost
+            ? <button type="button" className="btn light small" data-action="focus-announcement">Write an announcement</button>
+            : <button type="button" className="btn light small" data-action="page" data-page="chat">Open group chat</button>}
+        </DashboardEmpty>
+      )}
+      {isHost ? (
+        <form data-type="announce" data-id="">
+          <div className="field"><label htmlFor="dashboard-announcement">New announcement</label><input id="dashboard-announcement" name="label" placeholder="New announcement" required /></div>
+          <div className="formactions"><button className="btn primary" type="submit">Post</button></div>
+        </form>
+      ) : null}
+    </section>
+  );
+}
+
+function DashboardMyPlans({ events, me }) {
+  const open = events.filter(event => !['completed', 'cancelled', 'archived'].includes(dashboardEventStatus(event)));
+  return (
+    <section className="panel">
+      <h3>What I owe and what I’m bringing</h3>
+      {open.length ? open.map(event => {
+        const rsvp = (event.rsvp || []).find(person => person.n === me)?.s;
+        const bring = (event.items || []).flatMap(item => (item.claims || [])
+          .filter(claim => claim.n === me)
+          .map(claim => item.label + ' (' + (claim.qty || 'quantity not set') + ')')).join(', ');
+        const mine = event.mine || {};
+        return (
+          <div className="line" key={event.id}>
+            <div>
+              <strong>{event.title}</strong>
+              <small>RSVP: {({ going: 'Going', maybe: 'Maybe', no: 'Not going' })[rsvp] || 'No reply'}. Bringing: {bring || 'nothing yet'}</small>
+            </div>
+            <strong>{dashboardMoney(Math.max(0, Number(mine.due || 0) - Number(mine.paid || 0)))} owed</strong>
+          </div>
+        );
+      }) : (
+        <DashboardEmpty title="No upcoming events" description="This panel summarises what you owe and what you are bringing for active events.">
+          <button type="button" className="btn light small" data-action="new-event">Plan an event</button>
+        </DashboardEmpty>
+      )}
+    </section>
+  );
+}
+
+export function DashboardTab({
+  events = [], me = '', isHost = false, members = [], announcements = [], chat = [], groupId = ''
+}) {
+  const list = Array.isArray(events) ? events : [];
+  const active = list.filter(event => !['completed', 'archived', 'cancelled'].includes(dashboardEventStatus(event)));
+  const invitations = list.reduce((sum, event) => sum + dashboardEventStats(event).invited, 0);
+  const next = active.filter(event => event.when && new Date(event.when).getTime() >= Date.now())
+    .sort((a, b) => new Date(a.when) - new Date(b.when))[0];
+  const queue = active.flatMap(event => (event.tasks || [])
+    .filter(task => !task.done)
+    .map(task => ({ ...task, eventId: event.id, eventTitle: event.title, eventWhen: event.when })))
+    .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 5);
+  const going = list.reduce((sum, event) => sum + dashboardEventStats(event).going, 0);
+  const checked = list.reduce((sum, event) => sum + (event.rsvp || []).filter(person => person.here).length, 0);
+  const ordered = active.slice().sort((a, b) => String(a.when).localeCompare(String(b.when)));
+  const planning = active.slice(0, 4);
+
+  return (
+    <div className="rh-dashboard-screen">
+      <div className="head">
+        <div><h2>Dashboard</h2><p className="sub">Your next gathering, open actions and group activity.</p></div>
+        <button type="button" className="btn primary" data-action="new-event">＋ Create event</button>
+      </div>
+      <DashboardOnboarding events={list} members={members} me={me} chat={chat} groupId={groupId} isHost={isHost} />
+      {next ? (
+        <section className="eventhero dashboard-next">
+          <div className="eyebrow">UP NEXT</div>
+          <h2>{next.title}</h2>
+          <p className="sub">{dashboardDate(next.when)} · {next.venue || 'Venue pending'}</p>
+          <div className="actions">
+            <span className="pill">{dashboardEventStats(next).going} going</span>
+            <span className="pill">{(next.tasks || []).filter(task => !task.done).length} open tasks</span>
+            <button type="button" className="btn primary small" data-action="open" data-id={next.id}>Open event →</button>
+          </div>
+        </section>
+      ) : (
+        <DashboardEmpty title="No upcoming event" description="There are no future-dated events. Create one or update an event date to plan what is next.">
+          <button type="button" className="btn light small" data-action="new-event">Plan an event</button>
+        </DashboardEmpty>
+      )}
+      <DashboardAnnouncements announcements={announcements} isHost={isHost} />
+      <DashboardMyPlans events={list} me={me} />
+      <div className="stats">
+        <div className="stat"><div className="ico">▦</div><strong>{list.length}</strong><small>Total events</small></div>
+        <div className="stat"><div className="ico">✦</div><strong>{active.length}</strong><small>Active / upcoming</small></div>
+        <div className="stat"><div className="ico">♙</div><strong>{invitations}</strong><small>Event invitations</small></div>
+      </div>
+      <div className="columns">
+        <section className="panel">
+          <div className="panelhead"><h3>Events</h3><button type="button" className="btn light small" data-action="page" data-page="events">View all</button></div>
+          <div className="event-list">
+            {ordered.slice(0, 4).map(event => <DashboardEventCard event={event} key={event.id} />)}
+            {!ordered.length ? <DashboardEmpty title="No active events" description="This section shows events that are still being planned or are coming up."><button type="button" className="btn light small" data-action="new-event">Create an event</button></DashboardEmpty> : null}
+          </div>
+        </section>
+        <section className="panel">
+          <div className="panelhead"><h3>Action centre</h3><span className="chip">{queue.length} open</span></div>
+          <p className="sub">Outstanding tasks across active events, ordered by due date.</p>
+          {queue.length ? queue.map(task => (
+            <div className="line" key={task.id}>
+              <div><strong>{task.label}</strong><small>{task.eventTitle} · {task.due || 'No due date'} {task.assignee ? '· ' + task.assignee : ''}</small></div>
+              <button type="button" className="btn light small" data-action="open" data-id={task.eventId}>View</button>
+            </div>
+          )) : list[0] ? (
+            <DashboardEmpty title="Nothing needs attention" description="The action centre lists unfinished tasks across active events.">
+              <button type="button" className="btn light small" data-action="open" data-id={list[0].id} data-section="tasks">Review event tasks</button>
+            </DashboardEmpty>
+          ) : (
+            <DashboardEmpty title="No open tasks yet" description="Tasks will appear here when you add them to an event." />
+          )}
+        </section>
+      </div>
+      <section className="panel">
+        <div className="panelhead"><h3>Planning pulse</h3></div>
+        <div className="stats">
+          <div className="stat"><strong>{going}</strong><small>Going across events</small></div>
+          <div className="stat"><strong>{checked}</strong><small>Checked in</small></div>
+          <div className="stat"><strong>{queue.length}</strong><small>Open tasks shown</small></div>
+        </div>
+        {planning.map(event => {
+          const tasks = event.tasks || [];
+          const done = tasks.filter(task => task.done).length;
+          const percent = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+          return (
+            <div className="rh-dashboard-progress" key={event.id}>
+              <div className="row"><strong>{event.title}</strong><small className="muted">{percent}%</small></div>
+              <div className="bar"><i style={{ width: percent + '%' }} /></div>
+            </div>
+          );
+        })}
+        {!planning.length ? <DashboardEmpty title="No active planning yet" description="Task progress appears here as your group adds items and tasks to active events."><button type="button" className="btn light small" data-action="new-event">Plan an event</button></DashboardEmpty> : null}
+      </section>
+    </div>
+  );
+}
