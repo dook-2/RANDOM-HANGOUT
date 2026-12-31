@@ -6,6 +6,7 @@ const component = readFileSync(new URL('../src/react/WelcomeDashboard.jsx', impo
 const entry = readFileSync(new URL('../src/react/main.jsx', import.meta.url), 'utf8');
 const people = readFileSync(new URL('../people.js', import.meta.url), 'utf8');
 const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
+const polish = readFileSync(new URL('../polish.css', import.meta.url), 'utf8');
 
 test('React Food & Items screen is mounted only for the event food tab and has a legacy fallback', () => {
   assert.match(component, /export function FoodTab/);
@@ -56,4 +57,10 @@ test('Food entry forms are collapsed and edit actions remain separated', () => {
   assert.match(component, /rh-entry-form/);
   assert.match(component, /food-edit-actions/);
   assert.match(component, /food-needed-quantity/);
+});
+
+
+test('bring quantity action has no standalone divider and remains within each food item card', () => {
+  assert.match(component, /<article className="food-item"[\s\S]*?<details className="rh-entry-form food-claim-entry"/);
+  assert.match(polish, /\.food-item>\.food-claim-entry\{margin-top:8px;padding-top:0;border-top:0\}/);
 });
