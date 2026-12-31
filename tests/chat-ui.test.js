@@ -567,3 +567,27 @@ test('every image in a grouped run retains its own caption, message actions and 
   assert.ok(pages.includes('data-chat-jump="${esc(p.id)}"'));
   assert.equal(pages.includes('id="chat-${esc(item.id)}"'), false);
 });
+
+
+test('chat and Group Info render useful content immediately without waiting for React', () => {
+  assert.match(pages, /function chatPage\(\)\s*\{[\s\S]*?return legacyChatPage\(\)/);
+  assert.match(pages, /function chatInfoPage\(\)\s*\{[\s\S]*?return legacyChatInfoPage\(\)/);
+  assert.doesNotMatch(pages.slice(pages.indexOf('function chatPage()'), pages.indexOf('let mediaSyncPromise')), /Loading chat header|Loading messages|Loading composer/);
+  assert.doesNotMatch(pages.slice(pages.indexOf('function chatInfoPage()'), pages.indexOf('const beginChatReply')), /Loading group information/);
+});
+
+test('chat redraws preserve the reading position, draft, focus and caret', () => {
+  assert.match(pages, /const previousScrollTop = box\?\.scrollTop \|\| 0/);
+  assert.match(pages, /next\.scrollTop = \(!wasChat \|\| nearBottom\) \? next\.scrollHeight : previousScrollTop/);
+  assert.match(pages, /window\.rhChatDraftRestore = \{ value: draft, focused, selectionStart, selectionEnd \}/);
+  assert.match(pages, /restored\.setSelectionRange\(saved\.selectionStart, saved\.selectionEnd\)/);
+  assert.match(pages, /restored\.value = saved\.value/);
+});
+
+test('chat composer and Group Info retain mobile-safe tap targets and responsive bounds', () => {
+  assert.match(theme, /\.chat-header-open\{[^}]*min-height:44px/);
+  assert.match(theme, /\.chat-attach-btn,\.chat-emoji-toggle\{[^}]*min-height:44px/);
+  assert.match(theme, /\.chat-send-btn\{[^}]*min-height:44px/);
+  assert.match(theme, /\.chat-info-shell\{width:100%;max-width:760px;min-width:0/);
+  assert.match(theme, /@media\(max-height:620px\) and \(max-width:760px\)/);
+});
