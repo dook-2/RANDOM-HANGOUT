@@ -1481,7 +1481,7 @@ export function MembersTab({ members = [], targets = [], isHost = false, isOwner
                 {editingMembers && canManage ? (
                   <div className="rh-member-edit-actions" aria-label={'Manage ' + member.name}>
                     <button type="button" className="btn light small" data-manage={target.isCohost ? 'cohost_remove' : 'cohost_add'} data-ref={member.name}>{target.isCohost ? 'Remove co-host' : 'Make co-host'}</button>
-                    <button type="button" className="btn danger small rh-member-remove" data-manage="remove" data-ref={member.name} aria-label={'Remove ' + member.name} title={'Remove ' + member.name}><span aria-hidden="true">×</span></button>
+                    <button type="button" className="btn danger small rh-member-remove" data-manage="remove" data-ref={member.name} aria-label={'Remove ' + member.name} title={'Remove ' + member.name}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3" /></svg></button>
                   </div>
                 ) : null}
               </div>
