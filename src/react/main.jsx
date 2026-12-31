@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin, MyEvents, Calendar, GuestTab, TaskTab, BudgetTab, FoodTab, GamesTab, ProfileTab, GroupSettingsTab, ChatInfoTab, ChatMessageList, ChatHeader, ChatComposer, ChatImageViewer, GalleryTab, MembersTab, RandomizerTab, LeaderboardTab } from './WelcomeDashboard.jsx';
+import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin, MyEvents, Calendar, GuestTab, TaskTab, BudgetTab, FoodTab, GamesTab, ProfileTab, GroupSettingsTab, ChatInfoTab, ChatMessageList, ChatHeader, ChatComposer, ChatImageViewer, GalleryTab, MembersTab, RandomizerTab, LeaderboardTab, EventOverviewTab } from './WelcomeDashboard.jsx';
 import './styles.css';
 
 // Explicit mount only. The legacy app continues to own every production
@@ -307,5 +307,14 @@ export function mountLeaderboardTab(target, props = {}) {
   let root = mountedRoots.get(target);
   if (!root) { root = createRoot(target); mountedRoots.set(target, root); }
   root.render(<LeaderboardTab {...props} />);
+  return () => { root.unmount(); mountedRoots.delete(target); };
+}
+
+
+export function mountEventOverviewTab(target, props = {}) {
+  if (!(target instanceof Element)) throw new TypeError('mountEventOverviewTab requires a DOM element.');
+  let root = mountedRoots.get(target);
+  if (!root) { root = createRoot(target); mountedRoots.set(target, root); }
+  root.render(<EventOverviewTab {...props} />);
   return () => { root.unmount(); mountedRoots.delete(target); };
 }

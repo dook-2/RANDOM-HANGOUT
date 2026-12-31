@@ -1624,3 +1624,67 @@ export function LeaderboardTab({
     </div>
   );
 }
+
+
+export function EventOverviewTab({
+  stats = [], notes = '', rows = [], completed = false,
+  canShare = false, hasReminder = false, eventId = '',
+  pendingRSVP = false, progress = { done: 0, total: 0, percent: 0 }
+}) {
+  return (
+    <div className="rh-event-overview-screen">
+      <div className="stats">
+        {stats.map(item => (
+          <div className="stat" key={item.label}>
+            <div className="ico" aria-hidden="true">{item.icon}</div>
+            <strong>{item.value}</strong>
+            <small>{item.label}</small>
+          </div>
+        ))}
+      </div>
+      <section className="panel">
+        <div className="panelhead">
+          <h3>Event details</h3>
+          {!completed && (
+            <div className="rh-event-overview-actions">
+              <button type="button" className="btn light small" data-action="copy">Copy invite link</button>
+              {canShare && <button type="button" className="btn light small" data-action="share-event" data-id={eventId}>Share on WhatsApp</button>}
+              {hasReminder && <button type="button" className="btn light small" data-action="remind" data-id={eventId}>⏰ Add reminder</button>}
+            </div>
+          )}
+        </div>
+        {notes && <p>{notes}</p>}
+        {rows.map(row => (
+          <div className="line" key={row.label}>
+            <span>{row.label}</span><strong>{row.value}</strong>
+          </div>
+        ))}
+        {pendingRSVP && (
+          <div className="rsvp-invite-prompt" role="status">
+            <strong>You were invited to this event.</strong>
+            <p className="sub">Confirm whether you’re going.</p>
+            <div className="actions">
+              <button type="button" className="btn primary small" data-action="confirm-rsvp" data-id={eventId}>RSVP Going</button>
+              <button type="button" className="btn light small" data-action="dismiss-rsvp">Not now</button>
+            </div>
+          </div>
+        )}
+      </section>
+      <section className="panel">
+        <h3 className="rh-event-overview-progress-title">Planning progress</h3>
+        <div className="row">
+          <span className="muted">Tasks completed</span>
+          <strong>{progress.done}/{progress.total}</strong>
+        </div>
+        <div className="bar rh-event-overview-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(progress.percent)}>
+          <i style={{ width: progress.percent + '%' }} />
+        </div>
+        <div className="actions rh-event-overview-shortcuts">
+          <button type="button" className="btn light small" data-action="section" data-section="guests">Guests</button>
+          <button type="button" className="btn light small" data-action="section" data-section="budget">Budget</button>
+          <button type="button" className="btn light small" data-action="section" data-section="tasks">Tasks</button>
+        </div>
+      </section>
+    </div>
+  );
+}
