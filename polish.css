@@ -825,3 +825,14 @@ html body .poll-date-option-builder[hidden]{display:none!important}
  html body .poll-date-option-row{grid-template-columns:minmax(0,1fr)}
  html body .poll-set-event-date{align-items:flex-start}
 }
+
+/* Custom member picker avoids the legacy native Android select sheet. */
+html body .rh-assignee-field{min-width:0}
+html body .rh-choice-picker{position:relative;min-width:0}
+html body .rh-choice-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:650;cursor:pointer;list-style:none}
+html body .rh-choice-trigger::-webkit-details-marker{display:none}
+html body .rh-choice-options{position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;max-height:240px;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 12px 30px #1e174022}
+html body .rh-choice-options button{display:block;width:100%;min-height:42px;padding:9px 11px;border:0;border-radius:9px;background:transparent;color:var(--ink);text-align:left}
+html body .rh-choice-options button:hover,html body .rh-choice-options button[aria-selected="true"]{background:color-mix(in srgb,var(--purple2) 12%,var(--surface))}
+html body .rh-choice-options button:focus-visible{outline:2px solid var(--purple2);outline-offset:-2px}
+html body .rh-entry-form .date-time-picker{width:100%}
