@@ -367,9 +367,20 @@ button.onboarding-step{cursor:pointer}
   const oldRender = render;
   render = () => {
     open = !!$('#app [aria-label=Filter]')?.parentElement.open;
+    const previousTabs = $('#app .tabs');
+    const previousScrollLeft = previousTabs?.scrollLeft || 0;
+    const previousContext = [auth?.gid || '', activeEvent || '', section || ''].join(':');
+    const previousActive = previousTabs?.querySelector('.tab.active')?.dataset.section || '';
     oldRender();
     if (activeEvent && section === 'media') void loadMediaThumbs();
     const side = $('#app .sidebar'), tabs = $('#app .tabs');
+    const nextContext = [auth?.gid || '', activeEvent || '', section || ''].join(':');
+    const nextActive = tabs?.querySelector('.tab.active')?.dataset.section || '';
+    // Preserve a manually chosen horizontal position across unrelated redraws.
+    // A group/event/section change is a new navigation context and is revealed.
+    if (tabs && previousTabs && previousContext === nextContext && previousActive === nextActive) {
+      tabs.scrollLeft = previousScrollLeft;
+    }
     revealActiveEventTab(tabs);
     $('#app .mobile-bottom-nav')?.remove();
     if (!$('#app .login')) {
