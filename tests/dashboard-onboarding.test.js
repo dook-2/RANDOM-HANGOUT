@@ -34,6 +34,8 @@ test('switching groups always opens the picker, including for one group, with a 
   assert.match(picker, /Create a new group/);
   assert.match(picker, /onCreateGroup/);
   assert.match(picker, /groupCreationLimit/);
+  assert.match(picker, /if \(atLimit\)/);
+  assert.doesNotMatch(picker, /Groups created:|You have reached the limit/);
   assert.match(entry, /export function mountGroupPicker/);
 });
 
@@ -95,9 +97,11 @@ test('finance and event-planning empty states explain the section and offer next
   const money = await read('money.js');
   const people = await read('people.js');
   assert.match(money, /No budget items yet[\s\S]*focus-budget-form/);
-  assert.match(money, /No expenses recorded yet[\s\S]*focus-expense-form/);
-  assert.match(money, /No payments submitted yet[\s\S]*focus-payform/);
-  assert.match(people, /No items yet[\s\S]*focus-item-form/);
+  assert.match(money, /No expenses recorded yet[\s\S]*Record an expense below/);
+  assert.match(money, /No payments submitted yet[\s\S]*Submit a payment below/);
+  assert.match(people, /No items yet[\s\S]*Add an item below/);
+  assert.match(money, /details class=\"rh-entry-form\"/);
+  assert.match(people, /details class=\"rh-entry-form\"/);
   assert.match(people, /No tasks yet[\s\S]*focus-task-form/);
   assert.match(people, /No winners recorded yet[\s\S]*focus-game/);
 });

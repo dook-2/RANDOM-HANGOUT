@@ -6,6 +6,7 @@ const component=readFileSync(new URL('../src/react/WelcomeDashboard.jsx',import.
 const entry=readFileSync(new URL('../src/react/main.jsx',import.meta.url),'utf8');
 const index=readFileSync(new URL('../index-v2.html',import.meta.url),'utf8');
 const styles=readFileSync(new URL('../src/react/styles.css',import.meta.url),'utf8');
+const extra=readFileSync(new URL('../api/_extra.js',import.meta.url),'utf8');
 
 test('Polls screen mounts through React and retains a legacy fallback',()=>{
  assert.match(component,/export function PollsTab/);
@@ -49,4 +50,16 @@ test('Polls screen includes responsive host controls and accessible vote control
  assert.match(component,/type=\{multiple \? 'checkbox' : 'radio'\}/);
  assert.match(styles,/\.rh-polls-screen/);
  assert.match(styles,/@media \(max-width: 600px\)/);
+});
+
+test('Date poll creator must explicitly opt in before finalisation changes the event date', () => {
+  assert.match(component, /name="setEventDate"/);
+  assert.match(extra, /setEventDate === 'true'/);
+  assert.match(component, /poll-option-builder/);
+  assert.match(index, /data-poll-date-option/);
+  assert.match(component, /data-poll-text-option/);
+  assert.match(index, /data-poll-add-option/);
+});
+test('Poll creation forms are collapsed until the creator opens them', () => {
+  assert.match(component, /details className="rh-entry-form rh-poll-entry"/);
 });

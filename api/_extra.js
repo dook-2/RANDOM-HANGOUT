@@ -112,7 +112,7 @@ export function extra(d, e, b, me, eventHost, senderId = '') {
       if (p.type === 'date') {
         const selectedDate = p.opts[option]?.label;
         if (!selectedDate || !Number.isFinite(Date.parse(selectedDate))) fail('Date poll options must contain a valid date or date and time.');
-        e.when = selectedDate;
+        if (b.setEventDate === 'true') e.when = selectedDate;
       }
       p.closed = true; p.closedAt ||= new Date().toISOString(); p.closedBy ||= me; p.finalizedOption = option; p.finalizedBy = me; p.finalizedAt = new Date().toISOString();
       break;

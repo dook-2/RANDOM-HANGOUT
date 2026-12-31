@@ -51,3 +51,9 @@ test('Food & Items reuses existing delegated form and click handlers without cha
   assert.match(index, /form\[data-type\]/);
   assert.match(index, /if\(t\)\{const p=\{\.\.\.b\.dataset\}/);
 });
+
+test('Food entry forms are collapsed and edit actions remain separated', () => {
+  assert.match(component, /rh-entry-form/);
+  assert.match(component, /food-edit-actions/);
+  assert.match(component, /food-needed-quantity/);
+});

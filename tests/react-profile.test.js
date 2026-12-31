@@ -41,3 +41,11 @@ test('Profile updates retain the existing delegated mutation contract and avatar
 test('Profile is unmounted before navigation replaces its React-owned subtree', () => {
   assert.match(index, /function render\(\)\{window\.rhUnmountProfile\?\.\(\)/);
 });
+
+test('Profile React props include host and ownership context so profile and management controls do not crash', () => {
+  assert.match(component, /isHost = false/);
+  assert.match(component, /isOwner = false/);
+  assert.match(component, /targets = \[\]/);
+  assert.match(index, /targets: \(data\.members \|\| \[\]\)/);
+  assert.match(component, /Edit profile/);
+});

@@ -114,6 +114,10 @@ export function GroupPicker({
   async function submit(event) {
     event.preventDefault();
     setError('');
+    if (atLimit) {
+      setError(`You can create up to ${groupCreationLimit} groups. You have reached this limit.`);
+      return;
+    }
     setPending(true);
     try {
       const result = await onCreateGroup({ label: groupName.trim(), username: username.trim() });
@@ -144,13 +148,8 @@ export function GroupPicker({
         <button className="rh-react-button rh-react-secondary" type="button" onClick={onJoinWithCode}>Join with a code</button>
       </div>
       <section className="rh-react-create-group">
-        <p className="rh-react-note">Groups created: {createdGroupCount} of {groupCreationLimit}</p>
-        {atLimit ? (
-          <p className="rh-react-note" role="status">You have reached the limit of {groupCreationLimit} groups you can create.</p>
-        ) : (
-          <>
-            {!creating && <button className="rh-react-button rh-react-primary" type="button" onClick={() => setCreating(true)}>Create a new group</button>}
-            {creating && (
+        {!creating && <button className="rh-react-button rh-react-primary" type="button" onClick={() => { setError(''); setCreating(true); }}>Create a new group</button>}
+        {creating && (
               <form className="rh-react-form" onSubmit={submit}>
                 <h2>Create a new group</h2>
                 <label htmlFor="rh-picker-group-name">Group name</label>
@@ -164,8 +163,6 @@ export function GroupPicker({
                 <p className="rh-react-error" role="status" aria-live="polite">{error}</p>
               </form>
             )}
-          </>
-        )}
       </section>
       <p className="rh-react-note"><a href="/api/auth-v2?go=logout">Sign out</a></p>
     </main>
@@ -443,15 +440,33 @@ export function TaskTab({ event, me = '', isHost = false }) {
   const assigneeSelect = (current = '') => {
     const selected = names.includes(current) ? current : '';
     return (
-      <div className="field">
+      <div className="field rh-assignee-field">
         <label>Assign to</label>
-        <select name="assignee" aria-label="Assign to" defaultValue={selected}>
-          <option value="">Unassigned</option>
-          {names.map(name => <option value={name} key={name}>{name}</option>)}
-        </select>
+        <input type="hidden" name="assignee" defaultValue={selected} />
+        <details className="rh-choice-picker">
+          <summary className="rh-choice-trigger">{selected || 'Unassigned'} <span aria-hidden="true">▾</span></summary>
+          <div className="rh-choice-options" role="listbox" aria-label="Assign task to">
+            <button type="button" role="option" aria-selected={!selected} data-choice-value="">Unassigned</button>
+            {names.map(name => <button type="button" role="option" aria-selected={selected === name} data-choice-value={name} key={name}>{name}</button>)}
+          </div>
+        </details>
       </div>
     );
   };
+  const dueDatePicker = value => (
+    <div className="field date-time-field">
+      <label>Due date</label>
+      <div className="date-time-picker" data-date-picker-wrap data-mode="date">
+        <input type="hidden" name="due" defaultValue={value || ''} />
+        <button type="button" className="date-time-trigger" data-picker-trigger aria-haspopup="dialog" aria-expanded="false">
+          <span className="date-time-trigger-icon" aria-hidden="true">▦</span>
+          <span data-picker-value>{value ? new Date(value + 'T12:00:00').toLocaleDateString('en-GH', { dateStyle: 'medium' }) : 'Select date'}</span>
+          <span className="date-time-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div className="date-time-popover" data-picker-panel role="dialog" aria-label="Choose due date" hidden />
+      </div>
+    </div>
+  );
 
   return (
     <section className="panel">
@@ -481,10 +496,7 @@ export function TaskTab({ event, me = '', isHost = false }) {
                             <input name="label" aria-label="Task" defaultValue={task.label} required />
                           </div>
                           {assigneeSelect(task.assignee || '')}
-                          <div className="field">
-                            <label>Due date</label>
-                            <input type="date" name="due" aria-label="Due date" defaultValue={task.due || ''} />
-                          </div>
+                          {dueDatePicker(task.due || '')}
                         </div>
                         <div className="formactions"><button className="btn primary" type="submit">Save task</button></div>
                       </form>
@@ -508,12 +520,12 @@ export function TaskTab({ event, me = '', isHost = false }) {
         </div>
       )}
       {isHost ? (
-        <form data-type="task" data-id={event.id}>
+        <details className="rh-entry-form"><summary className="btn light">＋ Add a task</summary><form data-type="task" data-id={event.id}>
           <div className="field"><input name="label" aria-label="Task description" placeholder="Task description" required /></div>
           {assigneeSelect('')}
-          <div className="field"><label>Due date</label><input name="due" type="date" aria-label="Due date" /></div>
+          {dueDatePicker('')}
           <div className="formactions"><button className="btn primary" type="submit">Add task</button></div>
-        </form>
+        </form></details>
       ) : <p className="muted">The event host manages and assigns tasks.</p>}
     </section>
   );
@@ -615,18 +627,18 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           </div>
         ) : <div className="empty empty-state"><strong>No budget items yet</strong><p>The budget plan lists expected purchases and bookings, including quantities and planned costs.</p></div>}
         {isHost ? (
-          <form data-type="budget_save" data-id={event.id}>
+          <details className="rh-entry-form"><summary className="btn light">＋ Add budget item</summary><form data-type="budget_save" data-id={event.id}>
             {hiddenRef}
             {input('label', 'Budget item')}
             <div className="formgrid">{input('price', 'Unit price (GH₵)', 'number')}{input('qty', 'Quantity', 'number')}</div>
-            <div className="formactions"><button className="btn primary" type="submit">＋ Add budget item</button></div>
-          </form>
+            <div className="formactions"><button className="btn primary" type="submit">Add budget item</button></div>
+          </form></details>
         ) : null}
         {isHost ? (
-          <form data-type="target_save" data-id={event.id}>
+          <details className="rh-entry-form"><summary className="btn light">Set contribution target</summary><form data-type="target_save" data-id={event.id}>
             {input('target', 'Contribution target (GH₵)', 'number')}
             <div className="formactions"><button className="btn light" type="submit">Save contribution target</button></div>
-          </form>
+          </form></details>
         ) : null}
       </section>
 
@@ -655,7 +667,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           </div>
         ) : <div className="empty empty-state"><strong>No expenses recorded yet</strong><p>Record money spent to keep actual expenditure and budget totals current.</p></div>}
         {isHost ? (
-          <form data-type="spend_save" data-id={event.id}>
+          <details className="rh-entry-form"><summary className="btn light">＋ Record an expense</summary><form data-type="spend_save" data-id={event.id}>
             {hiddenRef}
             {select('lineId', 'Link to budget item', [{ value: '', label: 'Not linked' }, ...lines.map(line => ({ value: line.id, label: line.label }))])}
             {input('label', 'Expense description')}
@@ -663,8 +675,8 @@ export function BudgetTab({ event, me = '', isHost = false }) {
             <div className="formgrid">{input('budgeted', 'Budgeted amount (GH₵)', 'number')}{input('amt', 'Actual amount spent (GH₵)', 'number')}</div>
             {input('spentAt', 'Date paid', 'date')}
             <div className="field"><label>Notes</label><textarea name="notes" maxLength="300" placeholder="Supplier, context or details" /></div>
-            <div className="formactions"><button className="btn primary" type="submit">＋ Record expense</button></div>
-          </form>
+            <div className="formactions"><button className="btn primary" type="submit">Record expense</button></div>
+          </form></details>
         ) : null}
         {isHost && expenses.some(expense => expense.deleted) ? (
           <details><summary>Deleted expenses (audit retained)</summary>
@@ -716,13 +728,13 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           </div>
         )) : <div className="empty empty-state"><strong>No payments submitted yet</strong><p>Members can submit a payment with a transaction reference or receipt for the host to confirm.</p></div>}
         <div id="receipt" />
-        <form id="payform" data-id={event.id}>
+        <details className="rh-entry-form payment-entry"><summary className="btn light">＋ Submit a payment</summary><form id="payform" data-id={event.id}>
           {input('amt', 'Amount paid (GH₵)', 'number')}
           {select('method', 'Payment method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'])}
           {input('txn', 'Transaction reference')}
           <div className="field"><label htmlFor="proof">Receipt image</label><input type="file" id="proof" accept="image/*" /></div>
           <button className="btn primary small" type="submit">Submit payment</button>
-        </form>
+        </form></details>
       </section>
 
       <section className="panel">
@@ -764,7 +776,7 @@ export function FoodTab({ event, me = '', isHost = false }) {
           return (
             <article className="food-item" key={item.id}>
               <div className="food-item-heading">
-                <div><strong>{item.label}</strong>{item.qty ? <span className="chip">Needed: {item.qty}</span> : null}</div>
+                <div><strong>{item.label}</strong>{item.qty ? <span className="chip food-needed-quantity">Needed: {item.qty}</span> : null}</div>
                 {canEdit ? (
                   <details className="pen">
                     <summary aria-label={'Edit ' + item.label} title="Edit item">✏️</summary>
@@ -772,9 +784,8 @@ export function FoodTab({ event, me = '', isHost = false }) {
                       <input type="hidden" name="ref" value={item.id} />
                       {field('label', 'Item', 'text', item.label)}
                       {field('qty', 'Quantity', 'text', item.qty || '')}
-                      <button className="btn primary small" type="submit">Save item</button>
+                      <div className="food-edit-actions"><button className="btn primary small" type="submit">Save item</button><button className="btn light small" type="button" data-type="item_del" data-id={event.id} data-ref={item.id} data-sure="1">Delete item</button></div>
                     </form>
-                    <button className="btn light small" type="button" data-type="item_del" data-id={event.id} data-ref={item.id} data-sure="1">Delete item</button>
                   </details>
                 ) : null}
               </div>
@@ -786,26 +797,26 @@ export function FoodTab({ event, me = '', isHost = false }) {
                   ) : null}
                 </div>
               ))}
-              <form className="food-claim-form" data-type="claim_save" data-id={event.id}>
+              <details className="rh-entry-form food-claim-entry"><summary className="btn light small">{mine ? 'Update my quantity' : 'I’ll bring some'}</summary><form className="food-claim-form" data-type="claim_save" data-id={event.id}>
                 <input type="hidden" name="ref" value={item.id} />
                 {field('qty', mine ? 'Your quantity (currently ' + (mine.qty || 'not set') + ')' : 'Quantity you will bring')}
-                <button className="btn light small" type="submit">{mine ? 'Update mine' : 'I’ll bring some'}</button>
-              </form>
+                <button className="btn primary small" type="submit">{mine ? 'Save quantity' : 'Confirm what I’ll bring'}</button>
+              </form></details>
             </article>
           );
         }) : (
           <div className="empty empty-state">
             <strong>No items yet</strong>
             <p>This list tracks what guests plan to bring to the event.</p>
-            <button className="btn light small" type="button" data-action="focus-item-form">Add an item</button>
+            <p className="muted">Use Add an item below to start the list.</p>
           </div>
         )}
-        <h3 className="food-form-heading">Add an item</h3>
+        <details className="rh-entry-form"><summary className="btn light">＋ Add an item</summary>
         <form data-type="item_save" data-id={event.id}>
           {field('label', 'Item')}
           {field('qty', 'Quantity, e.g. 2 packs')}
           <button className="btn primary small" type="submit">Add item</button>
-        </form>
+        </form></details>
       </section>
 
       <section className="panel">
@@ -849,11 +860,11 @@ export function FoodTab({ event, me = '', isHost = false }) {
           </div>
         )}
         {isHost ? (
-          <form data-type="dish" data-id={event.id}>
+          <details className="rh-entry-form"><summary className="btn light">＋ Add a dish</summary><form data-type="dish" data-id={event.id}>
             {field('label', 'Dish')}
             {field('price', 'Price (GH₵)', 'number')}
             <button className="btn primary small" type="submit">Add dish</button>
-          </form>
+          </form></details>
         ) : null}
       </section>
     </>
@@ -930,7 +941,10 @@ export function ProfileTab({
   profile = {},
   stats = {},
   avatar = '🙂',
-  avatarOptions = ['🎲', '🎉', '🍕', '🦊', '🐼', '🦁', '🎧', '⚽', '🌴', '🃏']
+  avatarOptions = ['🎲', '🎉', '🍕', '🦊', '🐼', '🦁', '🎧', '⚽', '🌴', '🃏'],
+  isHost = false,
+  isOwner = false,
+  targets = []
 }) {
   const [editing, setEditing] = useState(false);
   const legacyNote = profile.diet || '';
@@ -1742,11 +1756,12 @@ function PollVoteCard({ poll, eventId, isHost }) {
             <input type="hidden" name="ref" value={poll.id} />
             <div className="field">
               <label htmlFor={'poll-final-' + poll.id}>Final decision</label>
-              <select id={'poll-final-' + poll.id} name="opt" required defaultValue={poll.finalizedOption == null ? '' : String(poll.finalizedOption)}>
+              <select className="rh-modern-select" id={'poll-final-' + poll.id} name="opt" required defaultValue={poll.finalizedOption == null ? '' : String(poll.finalizedOption)}>
                 <option value="">Choose an option</option>
                 {(poll.opts || []).map((option, index) => <option value={index} key={index}>{option.label}</option>)}
               </select>
             </div>
+            {poll.type === 'date' ? <label className="poll-set-event-date"><input type="checkbox" name="setEventDate" value="true" /> Also set this as the event date</label> : null}
             <button className="btn light small" type="submit">Finalise decision</button>
           </form>
           <button type="button" className="btn light small" data-type="poll_delete" data-id={eventId} data-ref={poll.id} data-poll-delete="1">Delete poll</button>
@@ -1769,10 +1784,10 @@ export function PollsTab({ event, isHost = false }) {
         </div>
       )}
       {isHost && (
-        <form data-type="poll" data-id={event.id} className="rh-poll-create-form">
+        <details className="rh-entry-form rh-poll-entry"><summary className="btn light">＋ Create a poll</summary><form data-type="poll" data-id={event.id} className="rh-poll-create-form">
           <div className="field"><label htmlFor="poll-question">Question</label><input id="poll-question" name="question" maxLength="200" required placeholder="What should the group decide?" /></div>
-          <div className="field"><label htmlFor="poll-type">Poll type</label><select id="poll-type" name="pollType" defaultValue="single"><option value="single">Single choice</option><option value="multiple">Multiple choice</option><option value="yesno">Yes / No</option><option value="date">Date / time selection</option></select></div>
-          <div className="field"><label htmlFor="poll-options">Options</label><textarea id="poll-options" name="options" maxLength="600" placeholder="Separate options with commas. For date polls, use date/time values such as 2027-01-02T18:00." /><small className="muted">Yes / No polls generate their own options. Date poll options must be valid dates or date-times to set the event date when finalised.</small></div>
+          <div className="field"><label htmlFor="poll-type">Poll type</label><select className="rh-modern-select" id="poll-type" name="pollType" defaultValue="single"><option value="single">Single choice</option><option value="multiple">Multiple choice</option><option value="yesno">Yes / No</option><option value="date">Date / time selection</option></select></div>
+          <div className="field poll-options-field"><label htmlFor="poll-options">Options</label><textarea id="poll-options" name="options" maxLength="600" placeholder="Option 1, Option 2, Option 3" hidden /><small className="muted">Add each choice as a separate option. Date polls use the calendar for each option; Yes / No polls create their own choices.</small><div className="poll-option-builder"><div className="poll-options-list"><div className="poll-option-row"><label>Option 1<input type="text" data-poll-text-option placeholder="Enter option 1" /></label></div><div className="poll-option-row"><label>Option 2<input type="text" data-poll-text-option placeholder="Enter option 2" /></label></div></div><button type="button" className="btn light small" data-poll-add-option>＋ Add option</button></div></div>
           <div className="field date-time-field">
             <label htmlFor="poll-deadline">Voting deadline (optional)</label>
             <div className="date-time-picker" data-date-picker-wrap data-mode="datetime">
@@ -1787,9 +1802,9 @@ export function PollsTab({ event, isHost = false }) {
             <input type="hidden" name="anonymous" value="false" />
             <label><input type="checkbox" name="anonymous" value="true" /> Anonymous voting</label>
           </div>
-          <div className="field"><label htmlFor="poll-results">Results visibility</label><select id="poll-results" name="resultsVisibility" defaultValue="immediate"><option value="immediate">Show results after each vote</option><option value="after_close">Hide results until poll closes</option></select></div>
+          <div className="field"><label htmlFor="poll-results">Results visibility</label><select className="rh-modern-select" id="poll-results" name="resultsVisibility" defaultValue="immediate"><option value="immediate">Show results after each vote</option><option value="after_close">Hide results until poll closes</option></select></div>
           <div className="formactions"><button className="btn primary" type="submit">＋ Create poll</button></div>
-        </form>
+        </form></details>
       )}
     </section>
   );

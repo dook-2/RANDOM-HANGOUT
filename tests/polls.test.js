@@ -96,12 +96,12 @@ test('anonymous poll results expose counts but never voter identities', () => {
 });
 
 
-test('finalising a date poll sets the event date to the selected date-time', () => {
+test('finalising a date poll does not change the event date unless the host opts in', () => {
   const e = { ...event(), when: '' };
   extra({ events: [e] }, e, { type: 'poll', question: 'When should we meet?', pollType: 'date', options: '2027-01-02T18:00,2027-01-03T16:30' }, 'Host', true);
   const p = e.polls[0];
   extra({ events: [e] }, e, { type: 'poll_finalize', ref: p.id, opt: '1' }, 'Host', true);
-  assert.equal(e.when, '2027-01-03T16:30');
+  assert.equal(e.when, '');
   assert.equal(p.finalizedOption, 1);
   assert.equal(p.closed, true);
 });
@@ -120,4 +120,13 @@ test('finalising a non-date poll does not alter the event date', () => {
   extra({ events: [e] }, e, { type: 'poll', question: 'Pick an activity', pollType: 'single', options: 'Beach,Park' }, 'Host', true);
   extra({ events: [e] }, e, { type: 'poll_finalize', ref: e.polls[0].id, opt: '1' }, 'Host', true);
   assert.equal(e.when, '2027-01-01T12:00');
+});
+
+test('date poll updates event date only when creator explicitly selects the opt-in', () => {
+  const e = { ...event(), when: '2027-01-01T12:00' };
+  extra({ events: [e] }, e, { type: 'poll', question: 'When should we meet?', pollType: 'date', options: '2027-01-02T18:00,2027-01-03T16:30' }, 'Host', true);
+  const p = e.polls[0];
+  extra({ events: [e] }, e, { type: 'poll_finalize', ref: p.id, opt: '1', setEventDate: 'true' }, 'Host', true);
+  assert.equal(e.when, '2027-01-03T16:30');
+  assert.equal(p.finalizedOption, 1);
 });
