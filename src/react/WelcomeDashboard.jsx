@@ -652,7 +652,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           </div>
         ) : <div className="empty empty-state"><strong>No expenses recorded yet</strong><p>Record money spent to keep actual expenditure and budget totals current.</p></div>}
         {isHost ? (
-          <form data-type="spend_save" data-id={event.id}>
+          <details className="rh-entry-form"><summary className="btn light">＋ Record an expense</summary><form data-type="spend_save" data-id={event.id}>
             {hiddenRef}
             {select('lineId', 'Link to budget item', [{ value: '', label: 'Not linked' }, ...lines.map(line => ({ value: line.id, label: line.label }))])}
             {input('label', 'Expense description')}
@@ -660,8 +660,8 @@ export function BudgetTab({ event, me = '', isHost = false }) {
             <div className="formgrid">{input('budgeted', 'Budgeted amount (GH₵)', 'number')}{input('amt', 'Actual amount spent (GH₵)', 'number')}</div>
             {input('spentAt', 'Date paid', 'date')}
             <div className="field"><label>Notes</label><textarea name="notes" maxLength="300" placeholder="Supplier, context or details" /></div>
-            <div className="formactions"><button className="btn primary" type="submit">＋ Record expense</button></div>
-          </form>
+            <div className="formactions"><button className="btn primary" type="submit">Record expense</button></div>
+          </form></details>
         ) : null}
         {isHost && expenses.some(expense => expense.deleted) ? (
           <details><summary>Deleted expenses (audit retained)</summary>
@@ -713,13 +713,13 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           </div>
         )) : <div className="empty empty-state"><strong>No payments submitted yet</strong><p>Members can submit a payment with a transaction reference or receipt for the host to confirm.</p></div>}
         <div id="receipt" />
-        <form id="payform" data-id={event.id}>
+        <details className="rh-entry-form payment-entry"><summary className="btn light">＋ Submit a payment</summary><form id="payform" data-id={event.id}>
           {input('amt', 'Amount paid (GH₵)', 'number')}
           {select('method', 'Payment method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'])}
           {input('txn', 'Transaction reference')}
           <div className="field"><label htmlFor="proof">Receipt image</label><input type="file" id="proof" accept="image/*" /></div>
           <button className="btn primary small" type="submit">Submit payment</button>
-        </form>
+        </form></details>
       </section>
 
       <section className="panel">
@@ -782,11 +782,11 @@ export function FoodTab({ event, me = '', isHost = false }) {
                   ) : null}
                 </div>
               ))}
-              <form className="food-claim-form" data-type="claim_save" data-id={event.id}>
+              <details className="rh-entry-form food-claim-entry"><summary className="btn light small">{mine ? 'Update my quantity' : 'I’ll bring some'}</summary><form className="food-claim-form" data-type="claim_save" data-id={event.id}>
                 <input type="hidden" name="ref" value={item.id} />
                 {field('qty', mine ? 'Your quantity (currently ' + (mine.qty || 'not set') + ')' : 'Quantity you will bring')}
-                <button className="btn light small" type="submit">{mine ? 'Update mine' : 'I’ll bring some'}</button>
-              </form>
+                <button className="btn primary small" type="submit">{mine ? 'Save quantity' : 'Confirm what I’ll bring'}</button>
+              </form></details>
             </article>
           );
         }) : (
