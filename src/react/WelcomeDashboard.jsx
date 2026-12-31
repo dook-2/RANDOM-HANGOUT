@@ -779,6 +779,11 @@ export function FoodTab({ event, me = '', isHost = false }) {
                   </details>
                 ) : null}
               </div>
+              <details className="rh-entry-form food-claim-entry"><summary className="btn light small">{mine ? 'Update my quantity' : 'I’ll bring some'}</summary><form className="food-claim-form" data-type="claim_save" data-id={event.id}>
+                <input type="hidden" name="ref" value={item.id} />
+                {field('qty', mine ? 'Your quantity (currently ' + (mine.qty || 'not set') + ')' : 'Quantity you will bring')}
+                <button className="btn primary small" type="submit">{mine ? 'Save quantity' : 'Confirm what I’ll bring'}</button>
+              </form></details>
               {claims.map((claim, index) => (
                 <div className="line" key={claim.id || claim.n + '-' + index}>
                   <span>{claim.n}: {claim.qty || 'quantity not set'}</span>
@@ -787,11 +792,6 @@ export function FoodTab({ event, me = '', isHost = false }) {
                   ) : null}
                 </div>
               ))}
-              <details className="rh-entry-form food-claim-entry"><summary className="btn light small">{mine ? 'Update my quantity' : 'I’ll bring some'}</summary><form className="food-claim-form" data-type="claim_save" data-id={event.id}>
-                <input type="hidden" name="ref" value={item.id} />
-                {field('qty', mine ? 'Your quantity (currently ' + (mine.qty || 'not set') + ')' : 'Quantity you will bring')}
-                <button className="btn primary small" type="submit">{mine ? 'Save quantity' : 'Confirm what I’ll bring'}</button>
-              </form></details>
             </article>
           );
         }) : (
