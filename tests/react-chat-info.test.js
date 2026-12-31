@@ -13,10 +13,11 @@ test('Production Group Info renders synchronously through the stable legacy scre
 });
 
 test('Group Info preserves Overview, Members, Media and Settings tabs and counts', () => {
-  for (const key of ['overview', 'members', 'media', 'settings']) {
+  assert.match(pages, /tab\('overview', 'Overview'\)/);
+  for (const key of ['members', 'media', 'settings']) {
     assert.ok(pages.includes('data-chat-info-tab="'+key+'"'), key);
-    assert.ok(component.includes("data-chat-info-tab"));
   }
+  assert.ok(component.includes("data-chat-info-tab"));
   assert.match(pages, /members\.length/);
   assert.match(pages, /media\.length/);
   assert.match(entry, /mountChatInfoTab/);
