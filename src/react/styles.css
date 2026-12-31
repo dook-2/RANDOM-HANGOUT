@@ -438,3 +438,13 @@
   .money-payment-row .money-payment-actions details[open] { width: 100%; }
   .money-payment-row .money-payment-actions details form { width: 100%; min-width: 0; }
 }
+
+
+/* Event workspace header stays width-safe while its tab strip is React-owned. */
+#rh-react-event-workspace-header-root { width: 100%; min-width: 0; }
+#rh-react-event-workspace-header-root .eventhero { min-width: 0; overflow-wrap: anywhere; }
+#rh-react-event-workspace-header-root .tabs { min-width: 0; }
+#rh-react-event-workspace-header-root .tab { min-height: 40px; }
+@media (max-width: 760px) {
+  #rh-react-event-workspace-header-root .tab { min-height: 44px; flex: 0 0 auto; }
+}

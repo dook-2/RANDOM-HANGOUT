@@ -1,4 +1,4 @@
-import { useState, Fragment } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 
 export default function WelcomeDashboard({
   onCreateGroup = async () => {},
@@ -2355,5 +2355,56 @@ export function PreferencesTab() {
         <div className="settings-legal-links"><a href="/privacy">Read the Privacy Policy</a><a href="/terms">Read the Terms of Service</a></div>
       </section>
     </div>
+  );
+}
+
+
+export function EventWorkspaceHeader({
+  event = {},
+  activeSection = 'overview',
+  dateLabel = '',
+  initialScrollLeft = 0
+}) {
+  const tabs = [
+    ['overview', 'Overview'],
+    ['guests', 'Guests & RSVPs'],
+    ['budget', 'Budget'],
+    ['food', 'Food & items'],
+    ['games', 'Games'],
+    ['tasks', 'Tasks'],
+    ['polls', 'Polls'],
+    ['media', 'Media'],
+    ['review', 'Post-event review'],
+    ['settings', 'Settings']
+  ];
+
+  useEffect(() => {
+    const strip = document.querySelector('#rh-react-event-workspace-header-root .tabs');
+    if (strip) strip.scrollLeft = initialScrollLeft;
+  }, [event?.id, activeSection, initialScrollLeft]);
+
+  return (
+    <>
+      <div className="eventhero mobile-event-header">
+        <div className="eyebrow" style={{ color: '#d9d0f7' }}>EVENT WORKSPACE</div>
+        <h2>{event.title || 'Event workspace'}</h2>
+        <p className="sub">{dateLabel} · {event.venue || 'Venue pending'} · {event.status || 'planning'}</p>
+        <p className="sub">Event host: {event.hostName || 'Group host'}</p>
+      </div>
+      <div className="tabs" role="group" aria-label="Event sections">
+        {tabs.map(([key, label]) => (
+          <button
+            type="button"
+            className={'tab ' + (activeSection === key ? 'active' : '')}
+            data-action="section"
+            data-section={key}
+            aria-pressed={activeSection === key}
+            key={key}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
