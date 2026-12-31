@@ -50,3 +50,13 @@ test('Polls screen includes responsive host controls and accessible vote control
  assert.match(styles,/\.rh-polls-screen/);
  assert.match(styles,/@media \(max-width: 600px\)/);
 });
+
+test('Date poll creator must explicitly opt in before finalisation changes the event date', () => {
+  assert.match(component, /name="setEventDate"/);
+  assert.match(index, /setEventDate === 'true'/);
+  assert.match(component, /poll-date-option-builder/);
+  assert.match(index, /data-poll-add-date-option/);
+});
+test('Poll creation forms are collapsed until the creator opens them', () => {
+  assert.match(component, /details className="rh-entry-form rh-poll-entry"/);
+});
