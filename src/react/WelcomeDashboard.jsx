@@ -1957,3 +1957,90 @@ export function EventSettingsTab({ event, isHost = false }) {
     </section>
   );
 }
+
+
+export function CreateEventTab({ builtins = [], mine = [] }) {
+  const templates = Array.isArray(builtins) ? builtins : [];
+  const personalTemplates = Array.isArray(mine) ? mine : [];
+  return (
+    <div className="rh-create-event-screen">
+      <div className="head">
+        <div>
+          <h2>Create an event</h2>
+          <p className="sub">Choose a planning template, review its three lists, then create an independent event workspace.</p>
+        </div>
+        <button type="button" className="btn light small" data-type="back" data-id="">← Back</button>
+      </div>
+      <section className="panel">
+        <h3 className="rh-create-event-section-title">Choose a starting point</h3>
+        <form data-type="event" data-id="">
+          <div className="field">
+            <label htmlFor="event-template-picker">Event template</label>
+            <select id="event-template-picker" name="template" defaultValue="">
+              <option value="">Blank event</option>
+              <optgroup label="Built-in templates">
+                {templates.map(template => <option value={String(template.id)} key={String(template.id)}>{template.name}</option>)}
+              </optgroup>
+              {personalTemplates.length > 0 && (
+                <optgroup label="My templates">
+                  {personalTemplates.map(template => <option value={'my:' + String(template.id)} key={String(template.id)}>{template.name || 'My template'}</option>)}
+                </optgroup>
+              )}
+            </select>
+          </div>
+          <div id="event-template-preview" className="event-template-preview">
+            <p className="muted">Blank event starts with empty Bring, Buy / book and To do lists.</p>
+          </div>
+          <h3 className="rh-create-event-section-title rh-create-event-details-title">Event details</h3>
+          <div className="formgrid">
+            <div className="field">
+              <label htmlFor="create-event-title">Event name</label>
+              <input id="create-event-title" name="title" maxLength="80" required />
+            </div>
+            <div className="field date-time-field">
+              <label htmlFor="create-event-when">Date and time</label>
+              <div className="date-time-picker" data-date-picker-wrap data-mode="datetime">
+                <input type="hidden" id="create-event-when" name="when" defaultValue="" />
+                <button type="button" className="date-time-trigger" data-picker-trigger aria-haspopup="dialog" aria-expanded="false">
+                  <span className="date-time-trigger-icon" aria-hidden="true">▦</span>
+                  <span data-picker-value>Select date and time</span>
+                  <span className="date-time-chevron" aria-hidden="true">▾</span>
+                </button>
+                <div className="date-time-popover" data-picker-panel role="dialog" aria-label="Choose date and time" hidden />
+              </div>
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="create-event-venue">Venue / location</label>
+            <input id="create-event-venue" name="venue" />
+          </div>
+          <div className="formgrid">
+            <div className="field">
+              <label htmlFor="create-event-fee">Contribution per person (GH₵)</label>
+              <input id="create-event-fee" name="fee" type="number" min="0" step="0.01" />
+            </div>
+            <div className="field">
+              <label htmlFor="create-event-cap">Guest capacity (0 = unlimited)</label>
+              <input id="create-event-cap" name="cap" type="number" min="0" step="1" />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="create-event-payto-number">Mobile Money number (optional)</label>
+            <input id="create-event-payto-number" name="payToNumber" type="tel" inputMode="tel" maxLength="30" placeholder="e.g. 024 000 0000" />
+          </div>
+          <div className="field">
+            <label htmlFor="create-event-payto-name">Mobile Money account name (optional)</label>
+            <input id="create-event-payto-name" name="payToName" maxLength="80" placeholder="Name shown by Mobile Money" />
+          </div>
+          <div className="field">
+            <label htmlFor="create-event-notes">Planning notes</label>
+            <textarea id="create-event-notes" name="notes" maxLength="400" placeholder="Purpose, dress code, important details…" />
+          </div>
+          <div className="formactions">
+            <button className="btn primary" type="submit">Create event workspace</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
