@@ -76,7 +76,7 @@ test('event tab horizontal scroll position survives unrelated app redraws', asyn
   const js = await read('ui.js');
   assert.match(js, /const previousTabs = \$\('#app \.tabs'\)/);
   assert.match(js, /const previousScrollLeft = previousTabs\?\.scrollLeft \|\| 0/);
-  assert.match(js, /const previousContext = \[auth\?\.gid \|\| '', activeEvent \|\| '', section \|\| ''\]\.join\(': '\)/);
+  assert.ok(js.includes("const previousContext = [auth?.gid || '', activeEvent || '', section || ''].join(':')"));
   assert.match(js, /if \(tabs && previousTabs && previousContext === nextContext && previousActive === nextActive\)/);
   assert.match(js, /tabs\.scrollLeft = previousScrollLeft/);
 });
