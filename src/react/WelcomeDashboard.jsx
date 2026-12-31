@@ -364,14 +364,6 @@ export function GuestTab({ event, me = '', isHost = false, profiles = {} }) {
     <>
       <section className="panel">
         <h3>Guest list and RSVPs</h3>
-        {isHost && (
-          <form data-type="invite" data-id={event.id}>
-            <div className="field">
-              <input name="guest" aria-label="Guest name" placeholder="Guest name" required />
-            </div>
-            <div className="formactions"><button className="btn primary" type="submit">Invite guest</button></div>
-          </form>
-        )}
         {rows.map(person => (
           <div className="line" key={person.n}>
             <span>
@@ -420,9 +412,7 @@ export function GuestTab({ event, me = '', isHost = false, profiles = {} }) {
           <div className="empty empty-state">
             <strong>Nobody is marked as going yet</strong>
             <p>Guests need to RSVP before they appear in the check-in list.</p>
-            {isHost
-              ? <button className="btn light small" type="button" data-action="focus-guest">Invite a guest</button>
-              : <button className="btn light small" type="button" data-action="page" data-page="chat">Ask guests to RSVP</button>}
+            {!isHost && <button className="btn light small" type="button" data-action="page" data-page="chat">Ask guests to RSVP</button>}
           </div>
         )}
       </section>

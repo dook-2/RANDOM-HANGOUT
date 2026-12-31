@@ -74,3 +74,9 @@ test('Member removal uses the selected row as the action target and retains conf
  assert.match(v2,/b\.dataset\.ref \|\| document\.querySelector/);
  assert.match(v2,/Remove ' \+ target \+ ' from this group\?/);
 });
+
+test('Guest and RSVP screen does not expose manual guest-name invitation controls',()=>{
+ const guestTab=component.slice(component.indexOf('export function GuestTab'),component.indexOf('export function BudgetTab'));
+ assert.doesNotMatch(guestTab,/name="guest"|Guest name|Invite guest|focus-guest|Invite a guest/);
+ assert.match(guestTab,/Ask guests to RSVP/);
+});
