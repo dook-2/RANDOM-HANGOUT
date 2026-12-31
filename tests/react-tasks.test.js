@@ -10,7 +10,7 @@ test('React Tasks preserves task status, assignment, due date and edit/delete co
   assert.match(component, /data-type="done"/);
   assert.match(component, /data-type="task_save"/);
   assert.match(component, /data-type="task_del"/);
-  assert.match(component, /defaultValue=\{task\.due \|\| ''\}/);
+  assert.match(component, /dueDatePicker\(task\.due \|\| ''\)/);
   assert.match(component, /task\.assignee \? 'Assigned to '/);
 });
 
@@ -43,6 +43,7 @@ test('Task tab mounts only inside the Tasks section and keeps the legacy fallbac
 });
 
 test('Task assignment and due-date controls use the modern workspace control styles', () => {
-  assert.match(component, /rh-modern-select/);
-  assert.match(component, /rh-modern-date/);
+  assert.match(component, /rh-choice-picker/);
+  assert.match(component, /data-choice-value/);
+  assert.match(component, /data-date-picker-wrap data-mode=\"date\"/);
 });
