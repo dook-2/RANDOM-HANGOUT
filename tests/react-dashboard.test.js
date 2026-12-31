@@ -36,7 +36,7 @@ test('Dashboard preserves announcements, member plans and delegated actions',()=
  assert.match(component,/data-page="events"/);
  assert.match(component,/data-page="settings"/);
  assert.match(component,/data-page="chat"/);
- assert.match(component,/data-section="food"/);
+ assert.match(component,/first\.id, 'food'/);
  assert.match(component,/data-section="tasks"/);
 });
 
