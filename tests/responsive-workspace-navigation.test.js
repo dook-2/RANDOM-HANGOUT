@@ -70,3 +70,13 @@ test('event tab selection preserves visible page context and reveals the tab str
   assert.match(js, /if\(tabsVisible\)window\.scrollTo\(0,previousScrollY\)/);
   assert.match(js, /nextTabs\.scrollIntoView\(\{block:'nearest',behavior:'smooth'\}\)/);
 });
+
+
+test('event tab horizontal scroll position survives unrelated app redraws', async () => {
+  const js = await read('ui.js');
+  assert.match(js, /const previousTabs = \$\('#app \.tabs'\)/);
+  assert.match(js, /const previousScrollLeft = previousTabs\?\.scrollLeft \|\| 0/);
+  assert.match(js, /const previousContext = \[auth\?\.gid \|\| '', activeEvent \|\| '', section \|\| ''\]\.join\(': '\)/);
+  assert.match(js, /if \(tabs && previousTabs && previousContext === nextContext && previousActive === nextActive\)/);
+  assert.match(js, /tabs\.scrollLeft = previousScrollLeft/);
+});
