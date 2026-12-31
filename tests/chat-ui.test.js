@@ -212,10 +212,10 @@ test('group settings contain invitations and Drive while membership controls sta
   const groupSettings = v2.slice(v2.indexOf('groupSettingsPage ='));
   const membersComponent = readFileSync(new URL('../src/react/WelcomeDashboard.jsx', import.meta.url), 'utf8');
   assert.match(memberPage, /Host-only member management/);
-  assert.match(membersComponent, /Host-only member management/);
-  assert.match(membersComponent, /data-manage="cohost_add"/);
-  assert.match(membersComponent, /data-manage="cohost_remove"/);
-  assert.match(membersComponent, /data-manage="remove"/);
+  assert.match(membersComponent, /Edit members/);
+  assert.match(membersComponent, /data-manage=\{target\.isCohost/);
+  assert.match(membersComponent, /data-manage="remove" data-ref=\{member\.name\}/);
+
   assert.match(membersComponent, /data-manage="transfer"/);
   assert.doesNotMatch(memberPage, /invite-management|data-manage="drive"|data-manage="switch"/);
   assert.match(groupSettings, /invite-management/);

@@ -42,10 +42,11 @@ test('Profile is unmounted before navigation replaces its React-owned subtree', 
   assert.match(index, /function render\(\)\{window\.rhUnmountProfile\?\.\(\)/);
 });
 
-test('Profile React props include host and ownership context so profile and management controls do not crash', () => {
-  assert.match(component, /isHost = false/);
-  assert.match(component, /isOwner = false/);
-  assert.match(component, /targets = \[\]/);
-  assert.match(index, /targets: \(data\.members \|\| \[\]\)/);
-  assert.match(component, /Edit profile/);
+test('Profile remains personal-account focused without group membership management props', () => {
+  const profile = component.slice(component.indexOf('export function ProfileTab'), component.indexOf('export function GroupSettingsTab'));
+  assert.doesNotMatch(profile, /isHost = false/);
+  assert.doesNotMatch(profile, /isOwner = false/);
+  assert.doesNotMatch(profile, /targets = \[\]/);
+  assert.doesNotMatch(index, /targets: \(data\.members \|\| \[\]\)/);
+  assert.match(profile, /Edit profile/);
 });

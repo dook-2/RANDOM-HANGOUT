@@ -4,12 +4,13 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('React Guests preserves RSVP states, waitlist position, host invite and self-service controls', async () => {
+test('React Guests preserves RSVP states, waitlist position and self-service controls', async () => {
   const component = await read('src/react/WelcomeDashboard.jsx');
   assert.match(component, /export function GuestTab/);
   assert.match(component, /labels\[person\.s\]/);
   assert.match(component, /Waitlist #/);
-  assert.match(component, /data-type="invite"/);
+  const guestTab = component.slice(component.indexOf("export function GuestTab"), component.indexOf("export function BudgetTab"));
+  assert.doesNotMatch(guestTab, /data-type="invite"|name="guest"|Guest name|Invite guest/);
   assert.match(component, /data-type="rsvp"/);
   assert.match(component, /data-type="guest_del"/);
   assert.match(component, /data-type="plus"/);

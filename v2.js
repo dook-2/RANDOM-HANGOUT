@@ -201,7 +201,7 @@ document.addEventListener('click', async ev => {
       }
       return;
     }
-    const target = document.querySelector('#member-management-target')?.value || b.dataset.ref || '';
+    const target = b.dataset.ref || document.querySelector('#member-management-target')?.value || '';
     if (['cohost_add', 'cohost_remove', 'transfer', 'remove'].includes(kind) && !target) { $('#msg').textContent = 'Choose a group member first.'; return; }
     if (kind === 'transfer' && !confirm('Transfer group ownership to ' + target + '? They will become the group owner. This cannot be undone.')) return;
     if (kind === 'remove' && !confirm('Remove ' + target + ' from this group?')) return;

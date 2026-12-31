@@ -364,14 +364,6 @@ export function GuestTab({ event, me = '', isHost = false, profiles = {} }) {
     <>
       <section className="panel">
         <h3>Guest list and RSVPs</h3>
-        {isHost && (
-          <form data-type="invite" data-id={event.id}>
-            <div className="field">
-              <input name="guest" aria-label="Guest name" placeholder="Guest name" required />
-            </div>
-            <div className="formactions"><button className="btn primary" type="submit">Invite guest</button></div>
-          </form>
-        )}
         {rows.map(person => (
           <div className="line" key={person.n}>
             <span>
@@ -420,9 +412,7 @@ export function GuestTab({ event, me = '', isHost = false, profiles = {} }) {
           <div className="empty empty-state">
             <strong>Nobody is marked as going yet</strong>
             <p>Guests need to RSVP before they appear in the check-in list.</p>
-            {isHost
-              ? <button className="btn light small" type="button" data-action="focus-guest">Invite a guest</button>
-              : <button className="btn light small" type="button" data-action="page" data-page="chat">Ask guests to RSVP</button>}
+            {!isHost && <button className="btn light small" type="button" data-action="page" data-page="chat">Ask guests to RSVP</button>}
           </div>
         )}
       </section>
@@ -789,6 +779,11 @@ export function FoodTab({ event, me = '', isHost = false }) {
                   </details>
                 ) : null}
               </div>
+              <details className="rh-entry-form food-claim-entry"><summary className="btn light small">{mine ? 'Update my quantity' : 'I’ll bring some'}</summary><form className="food-claim-form" data-type="claim_save" data-id={event.id}>
+                <input type="hidden" name="ref" value={item.id} />
+                {field('qty', mine ? 'Your quantity (currently ' + (mine.qty || 'not set') + ')' : 'Quantity you will bring')}
+                <button className="btn primary small" type="submit">{mine ? 'Save quantity' : 'Confirm what I’ll bring'}</button>
+              </form></details>
               {claims.map((claim, index) => (
                 <div className="line" key={claim.id || claim.n + '-' + index}>
                   <span>{claim.n}: {claim.qty || 'quantity not set'}</span>
@@ -797,11 +792,6 @@ export function FoodTab({ event, me = '', isHost = false }) {
                   ) : null}
                 </div>
               ))}
-              <details className="rh-entry-form food-claim-entry"><summary className="btn light small">{mine ? 'Update my quantity' : 'I’ll bring some'}</summary><form className="food-claim-form" data-type="claim_save" data-id={event.id}>
-                <input type="hidden" name="ref" value={item.id} />
-                {field('qty', mine ? 'Your quantity (currently ' + (mine.qty || 'not set') + ')' : 'Quantity you will bring')}
-                <button className="btn primary small" type="submit">{mine ? 'Save quantity' : 'Confirm what I’ll bring'}</button>
-              </form></details>
             </article>
           );
         }) : (
@@ -942,9 +932,6 @@ export function ProfileTab({
   stats = {},
   avatar = '🙂',
   avatarOptions = ['🎲', '🎉', '🍕', '🦊', '🐼', '🦁', '🎧', '⚽', '🌴', '🃏'],
-  isHost = false,
-  isOwner = false,
-  targets = []
 }) {
   const [editing, setEditing] = useState(false);
   const legacyNote = profile.diet || '';
@@ -1013,43 +1000,7 @@ export function ProfileTab({
           </form>
         ) : null}
       </section>
-      {isHost ? (
-        <section className="panel member-management-panel">
-          <h3>Host-only member management</h3>
-          <p className="sub">Choose a member before changing their role or group access.</p>
-          {targets.length ? (
-            <>
-              <div className="field">
-                <label htmlFor="member-management-target">Group member</label>
-                <select id="member-management-target">
-                  {targets.map(member => <option value={member.name} key={member.name}>{member.name}{member.isCohost ? ' · Co-host' : ''}</option>)}
-                </select>
-              </div>
-              <div className="formactions member-management-actions">
-                <button type="button" className="btn light small" data-manage="cohost_add">Make co-host</button>
-                <button type="button" className="btn light small" data-manage="cohost_remove">Remove co-host</button>
-                <button type="button" className="btn danger small icon-action" data-manage="remove" aria-label="Remove selected member" title="Remove selected member">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" /></svg>
-                  <span className="icon-action-label">Remove member</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="rh-members-empty">
-              <h3>No other members to manage yet</h3>
-              <p className="sub">Invite someone to the group before changing member roles or access.</p>
-              <button type="button" className="btn light small" data-action="page" data-page="settings">Open invitations</button>
-            </div>
-          )}
-        </section>
-      ) : null}
-      {isHost && isOwner && targets.length ? (
-        <section className="panel ownership-management-panel">
-          <h3>Transfer ownership</h3>
-          <p className="sub">This high-impact action is kept separate from routine member management. Select the intended member above before continuing.</p>
-          <button type="button" className="btn danger" data-manage="transfer">Transfer ownership</button>
-        </section>
-      ) : null}
+
     </div>
   );
 }
@@ -1501,6 +1452,8 @@ export function GalleryTab({ events = [], groups = [], hasEvents = false }) {
 
 
 export function MembersTab({ members = [], targets = [], isHost = false, isOwner = false }) {
+  const [editingMembers, setEditingMembers] = useState(false);
+  const targetByName = new Map(targets.map(member => [member.name, member]));
   return (
     <div className="rh-members-screen">
       <div className="head">
@@ -1508,20 +1461,33 @@ export function MembersTab({ members = [], targets = [], isHost = false, isOwner
           <h2>Group members</h2>
           <p className="sub">{members.length} {members.length === 1 ? 'member' : 'members'}, ranked by game wins.</p>
         </div>
+        {isHost ? <button type="button" className="btn primary small" onClick={() => setEditingMembers(value => !value)}>{editingMembers ? 'Save changes' : 'Edit members'}</button> : null}
       </div>
       <section className="panel rh-members-list">
-        {members.length ? members.map(member => (
-          <div className="line rh-member-row" key={member.name}>
-            <div className="rh-member-identity">
-              <strong>{member.rank ? `${member.rank}. ` : ''}{member.name}</strong>
-              <small>
-                Allergies: {member.allergies || 'Not provided'} · Food preferences: {member.foodPreferences || 'Not provided'}
-                {member.legacyFoodNote ? ` · Unsorted previous food note: ${member.legacyFoodNote}` : ''}
-              </small>
+        {members.length ? members.map(member => {
+          const target = targetByName.get(member.name);
+          const canManage = isHost && !!target;
+          return (
+            <div className={'line rh-member-row' + (editingMembers && canManage ? ' is-editing' : '')} key={member.name}>
+              <div className="rh-member-identity">
+                <strong>{member.rank ? member.rank + '. ' : ''}{member.name}</strong>
+                <small>
+                  Allergies: {member.allergies || 'Not provided'} · Food preferences: {member.foodPreferences || 'Not provided'}
+                  {member.legacyFoodNote ? ' · Unsorted previous food note: ' + member.legacyFoodNote : ''}
+                </small>
+              </div>
+              <div className="rh-member-actions">
+                <span className="pill">{member.wins} wins</span>
+                {editingMembers && canManage ? (
+                  <div className="rh-member-edit-actions" aria-label={'Manage ' + member.name}>
+                    <button type="button" className="btn light small" data-manage={target.isCohost ? 'cohost_remove' : 'cohost_add'} data-ref={member.name}>{target.isCohost ? 'Remove co-host' : 'Make co-host'}</button>
+                    <button type="button" className="btn danger small rh-member-remove" data-manage="remove" data-ref={member.name} aria-label={'Remove ' + member.name} title={'Remove ' + member.name}><span aria-hidden="true">×</span></button>
+                  </div>
+                ) : null}
+              </div>
             </div>
-            <span className="pill">{member.wins} wins</span>
-          </div>
-        )) : (
+          );
+        }) : (
           <div className="rh-members-empty">
             <h3>No members to show</h3>
             <p className="sub">Group members and their roles appear here with their activity.</p>
@@ -1529,6 +1495,17 @@ export function MembersTab({ members = [], targets = [], isHost = false, isOwner
           </div>
         )}
       </section>
+      {isHost && isOwner && targets.length ? (
+        <section className="panel ownership-management-panel">
+          <h3>Transfer ownership</h3>
+          <p className="sub">Ownership can only be transferred by the current group owner.</p>
+          <div className="field">
+            <label htmlFor="member-management-target">Transfer ownership to</label>
+            <select id="member-management-target">{targets.map(member => <option value={member.name} key={member.name}>{member.name}</option>)}</select>
+          </div>
+          <button type="button" className="btn danger" data-manage="transfer">Transfer ownership</button>
+        </section>
+      ) : null}
     </div>
   );
 }

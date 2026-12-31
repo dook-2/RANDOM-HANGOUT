@@ -38,13 +38,13 @@ test('Empty member list retains the invite navigation to Group Settings',()=>{
 });
 
 
-test('Host-only management remains visible in React and keeps delegated role/removal actions',()=>{
- assert.match(component,/isHost \?/);
- for(const action of ['cohost_add','cohost_remove','remove'])assert.ok(component.includes('data-manage="'+action+'"'));
- assert.match(component,/id="member-management-target"/);
+test('Host member management is in Group Members edit mode with delegated role/removal actions',()=>{
+ assert.match(component,/Edit members/);
+ assert.match(component,/Save changes/);
+ assert.match(component,/data-manage=\{target\.isCohost/);
+ assert.match(component,/data-manage="remove" data-ref={member.name}/);
  assert.match(index,/isHost:!!data\.host/);
- assert.match(index,/isCohost:data\.roles\?\.\[name\]==='host'/);
- assert.match(v2,/data-manage="\$\{kind\}"/);
+ assert.match(v2,/data-manage=/);
 });
 test('Ownership transfer remains separate, owner-only and protected by the existing confirmation',()=>{
  assert.match(component,/isHost && isOwner && targets\.length/);
@@ -56,4 +56,34 @@ test('Ownership transfer remains separate, owner-only and protected by the exist
 test('Legacy fallback retains host management when the React bundle is unavailable',()=>{
  assert.match(v2,/legacyMembersPageWithManagement/);
  assert.match(index,/legacyMembersPageWithManagement/);
+});
+
+test('Host membership controls are absent from Profile and live in Group Members edit mode',()=>{
+ assert.doesNotMatch(component,/Host-only member management/);
+ const profileScreen=component.slice(component.indexOf('export function ProfileTab'),component.indexOf('export function GroupSettingsTab'));
+ assert.doesNotMatch(profileScreen,/ownership-management-panel/);
+ assert.match(component,/Edit members/);
+ assert.match(component,/Save changes/);
+ assert.match(component,/rh-member-remove/);
+ assert.match(component,/data-manage="remove" data-ref={member.name}/);
+ assert.match(component,/isHost && isOwner && targets.length/);
+ assert.match(index,/function mountReactMembers/);
+ assert.doesNotMatch(index,/isHost: !!data.host,[\s\S]*?targets:/);
+});
+test('Member removal uses the selected row as the action target and retains confirmation',()=>{
+ assert.match(v2,/b\.dataset\.ref \|\| document\.querySelector/);
+ assert.match(v2,/Remove ' \+ target \+ ' from this group\?/);
+});
+
+test('Guest and RSVP screen does not expose manual guest-name invitation controls',()=>{
+ const guestTab=component.slice(component.indexOf('export function GuestTab'),component.indexOf('export function BudgetTab'));
+ assert.doesNotMatch(guestTab,/name="guest"|Guest name|Invite guest|focus-guest|Invite a guest/);
+ assert.match(guestTab,/Ask guests to RSVP/);
+});
+
+test('Food & Items contribution action is placed with its item before the claim separator/list',()=>{
+ const foodTab=component.slice(component.indexOf('export function FoodTab'),component.indexOf('export function GamesTab'));
+ const action=foodTab.indexOf("{mine ? 'Update my quantity' : 'I’ll bring some'}");
+ const claims=foodTab.indexOf('{claims.map((claim, index)');
+ assert.ok(action >= 0 && claims > action, 'bring/update action should appear before the existing claim rows');
 });
