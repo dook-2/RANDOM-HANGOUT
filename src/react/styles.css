@@ -246,3 +246,23 @@
   .rh-event-overview-screen .line { align-items: flex-start; }
   .rh-event-overview-screen .line strong { max-width: 58%; }
 }
+
+
+.rh-polls-screen { min-width: 0; }
+.rh-polls-screen > .panelhead { align-items: flex-start; }
+.rh-polls-screen .poll-card { min-width: 0; }
+.rh-polls-screen .poll-option { overflow-wrap: anywhere; }
+.rh-polls-screen .poll-host-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 9px; }
+.rh-polls-screen .poll-finalize-form { flex: 1 1 240px; min-width: min(100%, 220px); }
+.rh-polls-screen .poll-finalize-form .field { margin-bottom: 8px; }
+.rh-polls-screen .rh-poll-create-form { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 18px; }
+.rh-polls-screen .rh-polls-empty { padding: 12px 0 18px; }
+.rh-polls-screen .rh-polls-empty h4 { margin: 0 0 5px; }
+@media (max-width: 600px) {
+  .rh-polls-screen .poll-card-head { align-items: flex-start; gap: 8px; flex-direction: column; }
+  .rh-polls-screen .poll-host-actions { display: grid; grid-template-columns: 1fr; }
+  .rh-polls-screen .poll-host-actions > *, .rh-polls-screen .poll-finalize-form { width: 100%; min-width: 0; }
+  .rh-polls-screen .poll-host-actions .btn, .rh-polls-screen .poll-finalize-form .btn { width: 100%; min-height: 42px; }
+  .rh-polls-screen .poll-finalize-form select { width: 100%; }
+  .rh-polls-screen .poll-option { align-items: flex-start; }
+}
