@@ -228,3 +228,21 @@
   .rh-leaderboard-row { align-items: flex-start; flex-direction: column; gap: 7px; }
   .rh-leaderboard-stats { justify-content: flex-start; }
 }
+
+
+.rh-event-overview-screen { width: 100%; min-width: 0; }
+.rh-event-overview-screen > .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rh-event-overview-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.rh-event-overview-progress-title { margin-bottom: 12px; }
+.rh-event-overview-progress { margin: 9px 0 14px; }
+.rh-event-overview-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+.rh-event-overview-screen .line strong { text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .rh-event-overview-screen > .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .rh-event-overview-screen > .stats .stat { padding: 10px; min-width: 0; }
+  .rh-event-overview-screen > .stats .stat strong { font-size: 19px; overflow-wrap: anywhere; }
+  .rh-event-overview-actions, .rh-event-overview-shortcuts { display: grid; grid-template-columns: 1fr; }
+  .rh-event-overview-actions .btn, .rh-event-overview-shortcuts .btn { width: 100%; min-height: 44px; }
+  .rh-event-overview-screen .line { align-items: flex-start; }
+  .rh-event-overview-screen .line strong { max-width: 58%; }
+}
