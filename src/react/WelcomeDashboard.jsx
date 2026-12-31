@@ -440,15 +440,33 @@ export function TaskTab({ event, me = '', isHost = false }) {
   const assigneeSelect = (current = '') => {
     const selected = names.includes(current) ? current : '';
     return (
-      <div className="field">
+      <div className="field rh-assignee-field">
         <label>Assign to</label>
-        <select className="rh-modern-select" name="assignee" aria-label="Assign to" defaultValue={selected}>
-          <option value="">Unassigned</option>
-          {names.map(name => <option value={name} key={name}>{name}</option>)}
-        </select>
+        <input type="hidden" name="assignee" value={selected} />
+        <details className="rh-choice-picker">
+          <summary className="rh-choice-trigger">{selected || 'Unassigned'} <span aria-hidden="true">▾</span></summary>
+          <div className="rh-choice-options" role="listbox" aria-label="Assign task to">
+            <button type="button" role="option" aria-selected={!selected} data-choice-value="">Unassigned</button>
+            {names.map(name => <button type="button" role="option" aria-selected={selected === name} data-choice-value={name} key={name}>{name}</button>)}
+          </div>
+        </details>
       </div>
     );
   };
+  const dueDatePicker = value => (
+    <div className="field date-time-field">
+      <label>Due date</label>
+      <div className="date-time-picker" data-date-picker-wrap data-mode="date">
+        <input type="hidden" name="due" value={value || ''} />
+        <button type="button" className="date-time-trigger" data-picker-trigger aria-haspopup="dialog" aria-expanded="false">
+          <span className="date-time-trigger-icon" aria-hidden="true">▦</span>
+          <span data-picker-value>{value || 'Select date'}</span>
+          <span className="date-time-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div className="date-time-popover" data-picker-panel role="dialog" aria-label="Choose due date" hidden />
+      </div>
+    </div>
+  );
 
   return (
     <section className="panel">
@@ -478,10 +496,7 @@ export function TaskTab({ event, me = '', isHost = false }) {
                             <input name="label" aria-label="Task" defaultValue={task.label} required />
                           </div>
                           {assigneeSelect(task.assignee || '')}
-                          <div className="field">
-                            <label>Due date</label>
-                            <input className="rh-modern-date" type="date" name="due" aria-label="Due date" defaultValue={task.due || ''} />
-                          </div>
+                          {dueDatePicker(task.due || '')}
                         </div>
                         <div className="formactions"><button className="btn primary" type="submit">Save task</button></div>
                       </form>
@@ -508,7 +523,7 @@ export function TaskTab({ event, me = '', isHost = false }) {
         <form data-type="task" data-id={event.id}>
           <div className="field"><input name="label" aria-label="Task description" placeholder="Task description" required /></div>
           {assigneeSelect('')}
-          <div className="field"><label>Due date</label><input className="rh-modern-date" name="due" type="date" aria-label="Due date" /></div>
+          {dueDatePicker('')}
           <div className="formactions"><button className="btn primary" type="submit">Add task</button></div>
         </form></details>
       ) : <p className="muted">The event host manages and assigns tasks.</p>}
