@@ -1688,3 +1688,109 @@ export function EventOverviewTab({
     </div>
   );
 }
+
+
+function PollVoteCard({ poll, eventId, isHost }) {
+  const expired = !!poll.deadline && Date.now() > Date.parse(poll.deadline);
+  const votingOpen = !poll.closed && !expired;
+  const multiple = poll.type === 'multiple';
+  const myVotes = poll.myVotes || [];
+  const locked = myVotes.length > 0 && !poll.allowChange;
+  const state = poll.finalizedOption != null ? 'Finalised' : poll.closed ? 'Closed' : expired ? 'Deadline passed' : 'Open';
+  return (
+    <article className="poll-card">
+      <div className="poll-card-head">
+        <div><span className={'pill ' + (poll.closed ? 'green' : 'yellow')}>{state}</span></div>
+        <small className="muted">{poll.deadline ? 'Deadline: ' + new Date(poll.deadline).toLocaleString() : 'No deadline'}{poll.anonymous ? ' · Anonymous' : ''}</small>
+      </div>
+      <h4>{poll.q}</h4>
+      <p className="sub">{poll.allowChange ? 'Vote changes allowed' : 'Vote locked after submission'} · {poll.resultsVisibility === 'after_close' ? 'Results hidden until close' : 'Results visible after each vote'}</p>
+      {votingOpen ? (
+        <form data-type="poll_vote" data-id={eventId} className="poll-vote-form">
+          <input type="hidden" name="ref" value={poll.id} />
+          {(poll.opts || []).map((option, index) => {
+            const selected = myVotes.includes(index);
+            return (
+              <label className="poll-option" key={index}>
+                <input type={multiple ? 'checkbox' : 'radio'} name={multiple ? 'opts' : 'opt'} value={index} defaultChecked={selected} disabled={!votingOpen || locked} />
+                <span>{option.label}</span>
+                {poll.resultsVisible && option.count != null ? ' · ' + option.count + ' vote' + (option.count === 1 ? '' : 's') : ''}
+                {selected && <small className="muted">Your vote</small>}
+              </label>
+            );
+          })}
+          <button className="btn primary small" type="submit" disabled={locked}>{locked ? 'Vote locked' : 'Submit vote'}</button>
+        </form>
+      ) : <p className="muted">{poll.closed ? 'Voting closed' : expired ? 'Voting deadline passed' : 'Voting unavailable'}.</p>}
+      {poll.resultsVisible ? (
+        <div className="poll-results">
+          {(poll.opts || []).map((option, index) => {
+            const count = Number(option.count) || 0;
+            const percent = poll.totalVotes ? Math.min(100, Math.round(count / poll.totalVotes * 100)) : 0;
+            return <div className="poll-result" key={index}>
+              <div className="row"><span>{option.label}</span><strong>{count}</strong></div>
+              <div className="bar"><i style={{ width: percent + '%' }} /></div>
+            </div>;
+          })}
+          <small className="muted">{poll.totalVotes || 0} unique voter(s){poll.anonymous ? ' · Anonymous results' : ''}</small>
+        </div>
+      ) : <p className="muted">Results are hidden until the poll closes.</p>}
+      {isHost && (
+        <div className="poll-host-actions">
+          <button type="button" className="btn light small" data-type={poll.closed ? 'poll_reopen' : 'poll_close'} data-id={eventId} data-ref={poll.id}>{poll.closed ? 'Reopen poll' : 'Close poll'}</button>
+          <form data-type="poll_finalize" data-id={eventId} className="poll-finalize-form">
+            <input type="hidden" name="ref" value={poll.id} />
+            <div className="field">
+              <label htmlFor={'poll-final-' + poll.id}>Final decision</label>
+              <select id={'poll-final-' + poll.id} name="opt" required defaultValue={poll.finalizedOption == null ? '' : String(poll.finalizedOption)}>
+                <option value="">Choose an option</option>
+                {(poll.opts || []).map((option, index) => <option value={index} key={index}>{option.label}</option>)}
+              </select>
+            </div>
+            <button className="btn light small" type="submit">Finalise decision</button>
+          </form>
+          <button type="button" className="btn light small" data-type="poll_delete" data-id={eventId} data-ref={poll.id} data-poll-delete="1">Delete poll</button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+export function PollsTab({ event, isHost = false }) {
+  const polls = event?.polls || [];
+  return (
+    <section className="panel rh-polls-screen">
+      <div className="panelhead"><div><h3>Polls & decisions</h3><p className="sub">Vote on dates, activities and group choices.</p></div></div>
+      {polls.length ? polls.map(poll => <PollVoteCard key={poll.id} poll={poll} eventId={event.id} isHost={isHost} />) : (
+        <div className="rh-polls-empty">
+          <h4>No polls yet</h4>
+          <p className="sub">Polls help your group decide dates, activities and other event details.</p>
+          {isHost ? <button type="button" className="btn light small" data-action="focus-poll">Create a poll</button> : <button type="button" className="btn light small" data-action="page" data-page="chat">Ask the host in chat</button>}
+        </div>
+      )}
+      {isHost && (
+        <form data-type="poll" data-id={event.id} className="rh-poll-create-form">
+          <div className="field"><label htmlFor="poll-question">Question</label><input id="poll-question" name="question" maxLength="200" required placeholder="What should the group decide?" /></div>
+          <div className="field"><label htmlFor="poll-type">Poll type</label><select id="poll-type" name="pollType" defaultValue="single"><option value="single">Single choice</option><option value="multiple">Multiple choice</option><option value="yesno">Yes / No</option><option value="date">Date / time selection</option></select></div>
+          <div className="field"><label htmlFor="poll-options">Options</label><textarea id="poll-options" name="options" maxLength="600" placeholder="Separate options with commas. For date polls, use date/time values such as 2027-01-02T18:00." /><small className="muted">Yes / No polls generate their own options. Date poll options must be valid dates or date-times to set the event date when finalised.</small></div>
+          <div className="field date-time-field">
+            <label htmlFor="poll-deadline">Voting deadline (optional)</label>
+            <div className="date-time-picker" data-date-picker-wrap data-mode="datetime">
+              <input type="hidden" id="poll-deadline" name="deadline" value="" />
+              <button type="button" className="date-time-trigger" data-picker-trigger aria-haspopup="dialog" aria-expanded="false"><span className="date-time-trigger-icon" aria-hidden="true">▦</span><span data-picker-value>Select date and time</span><span className="date-time-chevron" aria-hidden="true">▾</span></button>
+              <div className="date-time-popover" data-picker-panel role="dialog" aria-label="Choose date and time" hidden />
+            </div>
+          </div>
+          <div className="poll-settings">
+            <input type="hidden" name="allowChange" value="false" />
+            <label><input type="checkbox" name="allowChange" value="true" defaultChecked /> Allow members to change their vote</label>
+            <input type="hidden" name="anonymous" value="false" />
+            <label><input type="checkbox" name="anonymous" value="true" /> Anonymous voting</label>
+          </div>
+          <div className="field"><label htmlFor="poll-results">Results visibility</label><select id="poll-results" name="resultsVisibility" defaultValue="immediate"><option value="immediate">Show results after each vote</option><option value="after_close">Hide results until poll closes</option></select></div>
+          <div className="formactions"><button className="btn primary" type="submit">＋ Create poll</button></div>
+        </form>
+      )}
+    </section>
+  );
+}
