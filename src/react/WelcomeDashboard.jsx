@@ -1876,3 +1876,84 @@ export function ReviewTab({ event, currentUser = '' }) {
     </div>
   );
 }
+
+
+function EventDateTimeField({ name, label, value = '', mode = 'datetime', id }) {
+  let display = mode === 'date' ? 'Select date' : 'Select date and time';
+  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
+  if (match) {
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    display = date.toLocaleDateString('en-GH', { day: 'numeric', month: 'short', year: 'numeric' });
+    if (mode !== 'date') {
+      const hour = Number(match[4] || 18), minute = Number(match[5] || 0);
+      display += ' · ' + (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + ' ' + (hour >= 12 ? 'PM' : 'AM');
+    }
+  }
+  return (
+    <div className="field date-time-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="date-time-picker" data-date-picker-wrap data-mode={mode}>
+        <input type="hidden" id={id} name={name} value={value || ''} />
+        <button type="button" className="date-time-trigger" data-picker-trigger aria-haspopup="dialog" aria-expanded="false">
+          <span className="date-time-trigger-icon" aria-hidden="true">▦</span>
+          <span data-picker-value>{display}</span>
+          <span className="date-time-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div className="date-time-popover" data-picker-panel role="dialog" aria-label="Choose date and time" hidden />
+      </div>
+    </div>
+  );
+}
+
+export function EventSettingsTab({ event, isHost = false }) {
+  const statuses = ['draft', 'planning', 'confirmed', 'in progress', 'completed', 'archived', 'cancelled'];
+  if (!event) return null;
+  return (
+    <section className="panel rh-event-settings-screen">
+      <h3>Event settings & lifecycle</h3>
+      <p className="sub">Move the event through its planning lifecycle.</p>
+      {isHost ? (
+        <form data-type="lifecycle" data-id={event.id}>
+          <div className="field">
+            <label htmlFor="event-lifecycle-status">Event status</label>
+            <select id="event-lifecycle-status" name="status" defaultValue={event.status || 'planning'}>
+              {statuses.map(status => <option value={status} key={status}>{status}</option>)}
+            </select>
+          </div>
+          <div className="formactions"><button className="btn primary" type="submit">Update status</button></div>
+        </form>
+      ) : <p className="muted">Event lifecycle and reuse actions are managed by the host.</p>}
+      {isHost && (
+        <>
+          <form data-type="edit" data-id={event.id} className="rh-event-edit-form">
+            <h3>Edit event details</h3>
+            <div className="field"><label htmlFor="edit-event-title">Event name</label><input id="edit-event-title" name="title" maxLength="80" defaultValue={event.title || ''} required /></div>
+            <div className="formgrid">
+              <EventDateTimeField name="when" label="Date and time" value={event.when || ''} id="edit-event-when" />
+              <div className="field"><label htmlFor="edit-event-venue">Venue</label><input id="edit-event-venue" name="venue" defaultValue={event.venue || ''} /></div>
+            </div>
+            <div className="formgrid">
+              <div className="field"><label htmlFor="edit-event-fee">Contribution per person (GH₵)</label><input id="edit-event-fee" name="fee" type="number" min="0" step="0.01" defaultValue={Number(event.fee || 0)} /></div>
+              <div className="field"><label htmlFor="edit-event-cap">Guest capacity</label><input id="edit-event-cap" name="cap" type="number" min="0" defaultValue={Number(event.cap || 0)} /></div>
+            </div>
+            <EventDateTimeField name="deadline" label="RSVP deadline" value={event.deadline || ''} mode="date" id="edit-event-deadline" />
+            <div className="field"><label htmlFor="edit-event-payto-number">Mobile Money number</label><input id="edit-event-payto-number" name="payToNumber" type="tel" maxLength="30" defaultValue={event.payToNumber || ''} placeholder="e.g. 024 000 0000" /></div>
+            <div className="field"><label htmlFor="edit-event-payto-name">Mobile Money account name</label><input id="edit-event-payto-name" name="payToName" maxLength="80" defaultValue={event.payToName || ''} placeholder="Name shown by Mobile Money" /></div>
+            <div className="field"><label htmlFor="edit-event-notes">Planning notes</label><textarea id="edit-event-notes" name="notes" maxLength="400" defaultValue={event.notes || ''} /></div>
+            <div className="field"><label htmlFor="edit-event-map">Map link</label><input id="edit-event-map" name="map" type="url" maxLength="300" defaultValue={event.map || ''} /></div>
+            <div className="formactions"><button className="btn primary" type="submit">Save event details</button></div>
+          </form>
+          <div className="rh-event-reuse">
+            <h3>Reuse this event</h3>
+            <p className="sub">Create a reusable planning template or clone this event's planning structure.</p>
+            <div className="rh-event-reuse-actions">
+              <button type="button" className="btn light small" data-type="template" data-id={event.id}>Save as template</button>
+              <button type="button" className="btn light small" data-type="clone" data-id={event.id}>Clone event structure</button>
+              <button type="button" className="btn light small rh-event-delete" data-type="remove" data-id={event.id}>Delete event</button>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
