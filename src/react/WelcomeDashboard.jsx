@@ -635,10 +635,10 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           </form></details>
         ) : null}
         {isHost ? (
-          <form data-type="target_save" data-id={event.id}>
+          <details className="rh-entry-form"><summary className="btn light">Set contribution target</summary><form data-type="target_save" data-id={event.id}>
             {input('target', 'Contribution target (GH₵)', 'number')}
             <div className="formactions"><button className="btn light" type="submit">Save contribution target</button></div>
-          </form>
+          </form></details>
         ) : null}
       </section>
 
