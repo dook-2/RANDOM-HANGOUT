@@ -1081,8 +1081,8 @@ function mountReactProfile() {
         avatar: avatar(data.me),
         avatarOptions: AVATARS,
         isHost: !!data.host,
-        isOwner: data.owner === data.me || data.ownerName === data.me,
-        targets: (data.members || []).filter(name => name !== data.me).map(name => ({ name }))
+        isOwner: !!data.isOwner,
+        targets: (data.members || []).filter(name => name !== data.me).map(name => ({ name, isCohost: data.roles?.[name] === 'cohost' }))
       });
     } catch (error) {
       console.warn('React Profile could not mount; using the legacy view.', error);
