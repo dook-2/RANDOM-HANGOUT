@@ -27,7 +27,7 @@ test('Poll voting preserves single/multiple choices, vote locking and result vis
 });
 
 test('Host poll actions and creation retain delegated action/form contracts',()=>{
- for(const action of ['poll_close','poll_reopen','poll_delete']) assert.ok(component.includes('data-type="'+action+'"'));
+ assert.match(component,/data-type=\{poll\.closed \? 'poll_reopen' : 'poll_close'\}/);\n assert.match(component,/data-type="poll_delete"/);
  for(const formType of ['poll','poll_vote','poll_finalize']) assert.ok(component.includes('data-type="'+formType+'"'));
  assert.match(component,/data-action="focus-poll"/);
  assert.match(component,/data-action="page" data-page="chat"/);
