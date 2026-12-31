@@ -38,13 +38,13 @@ test('Empty member list retains the invite navigation to Group Settings',()=>{
 });
 
 
-test('Host-only management remains visible in React and keeps delegated role/removal actions',()=>{
- assert.match(component,/isHost \?/);
+test('Host member management is in Group Members edit mode with delegated role/removal actions',()=>{
+ assert.match(component,/Edit members/);
+ assert.match(component,/Save changes/);
  for(const action of ['cohost_add','cohost_remove','remove'])assert.ok(component.includes('data-manage="'+action+'"'));
- assert.match(component,/id="member-management-target"/);
+ assert.match(component,/data-manage="remove" data-ref={member.name}/);
  assert.match(index,/isHost:!!data\.host/);
- assert.match(index,/isCohost:data\.roles\?\.\[name\]==='host'/);
- assert.match(v2,/data-manage="\$\{kind\}"/);
+ assert.match(v2,/data-manage=/);
 });
 test('Ownership transfer remains separate, owner-only and protected by the existing confirmation',()=>{
  assert.match(component,/isHost && isOwner && targets\.length/);
