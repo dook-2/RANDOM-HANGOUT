@@ -845,3 +845,6 @@ html body .poll-option-row label{display:grid;gap:7px;font-weight:750}
 html body .poll-option-row input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 html body .poll-option-builder[hidden]{display:none!important}
 html body .poll-options-field textarea[hidden]{display:none!important}
+
+/* Keep the bring-quantity action visually inside its food item card; the generic entry-form divider is for standalone forms only. */
+html body .food-item>.food-claim-entry{margin-top:8px;padding-top:0;border-top:0}
