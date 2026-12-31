@@ -24,7 +24,7 @@ test('public homepage links to clean privacy and terms routes', () => {
 
 test('privacy policy identifies Google scopes, Limited Use and current contact', () => {
   const html = read('../privacy.html');
-  for (const phrase of ['openid email profile', 'drive.file', 'Google API Services User Data Policy', 'Limited Use', 'papayaw2002@gmail.com']) {
+  for (const phrase of ['<code>openid</code>', '<code>email</code>', '<code>profile</code>', 'drive.file', 'Google API Services User Data Policy', 'Limited Use', 'papayaw2002@gmail.com']) {
     assert.ok(html.includes(phrase), 'Missing privacy disclosure: ' + phrase);
   }
   assert.doesNotMatch(html, /freakylalaa@gmail\.com/);
