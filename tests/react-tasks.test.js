@@ -42,7 +42,8 @@ test('Task tab mounts only inside the Tasks section and keeps the legacy fallbac
   assert.match(entry, /export function mountTaskTab/);
 });
 
-test('Task assignment and due-date controls use the modern workspace control styles', () => {
+test('Task assignment and due-date controls use the modern workspace control styles', async () => {
+  const component = await read('src/react/WelcomeDashboard.jsx');
   assert.match(component, /rh-choice-picker/);
   assert.match(component, /data-choice-value/);
   assert.match(component, /data-date-picker-wrap data-mode=\"date\"/);
