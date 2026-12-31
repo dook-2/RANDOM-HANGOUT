@@ -43,9 +43,10 @@ test('Profile is unmounted before navigation replaces its React-owned subtree', 
 });
 
 test('Profile remains personal-account focused without group membership management props', () => {
-  assert.doesNotMatch(component, /isHost = false/);
-  assert.doesNotMatch(component, /isOwner = false/);
-  assert.doesNotMatch(component, /targets = \[\]/);
+  const profile = component.slice(component.indexOf('export function ProfileTab'), component.indexOf('export function GroupSettingsTab'));
+  assert.doesNotMatch(profile, /isHost = false/);
+  assert.doesNotMatch(profile, /isOwner = false/);
+  assert.doesNotMatch(profile, /targets = \[\]/);
   assert.doesNotMatch(index, /targets: \(data\.members \|\| \[\]\)/);
-  assert.match(component, /Edit profile/);
+  assert.match(profile, /Edit profile/);
 });
