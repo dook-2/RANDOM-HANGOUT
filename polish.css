@@ -848,3 +848,7 @@ html body .poll-options-field textarea[hidden]{display:none!important}
 
 /* Keep the bring-quantity action visually inside its food item card; the generic entry-form divider is for standalone forms only. */
 html body .food-item>.food-claim-entry{margin-top:8px;padding-top:0;border-top:0}
+
+
+/* Keep food items visually distinct without reintroducing a divider above each contribution form. */
+html body .food-item + .food-item{margin-top:14px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink) 20%,var(--line))}

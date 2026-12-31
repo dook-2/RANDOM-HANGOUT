@@ -87,3 +87,8 @@ test('Food & Items contribution action is placed with its item before the claim 
  const claims=foodTab.indexOf('{claims.map((claim, index)');
  assert.ok(action >= 0 && claims > action, 'bring/update action should appear before the existing claim rows');
 });
+
+test('member removal uses a recognizable trash icon instead of the x glyph',()=>{
+ assert.match(component,/className="btn danger small rh-member-remove"[\s\S]*?<svg viewBox="0 0 24 24"[\s\S]*?aria-hidden="true"><path d="M4 7h16/);
+ assert.doesNotMatch(component,/className="btn danger small rh-member-remove"[\s\S]*?>\s*<span aria-hidden="true">×<\/span>/);
+});

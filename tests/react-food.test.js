@@ -64,3 +64,8 @@ test('bring quantity action has no standalone divider and remains within each fo
   assert.match(component, /<article className="food-item"[\s\S]*?<details className="rh-entry-form food-claim-entry"/);
   assert.match(polish, /\.food-item>\.food-claim-entry\{margin-top:8px;padding-top:0;border-top:0\}/);
 });
+
+test('separate food items have a visible boundary while contribution controls remain borderless',()=>{
+ assert.match(polish,/\.food-item \+ \.food-item\{[^}]*border-top:1px solid color-mix\(in srgb,var\(--ink\) 20%,var\(--line\)\)/);
+ assert.match(polish,/\.food-item>\.food-claim-entry\{margin-top:8px;padding-top:0;border-top:0\}/);
+});
