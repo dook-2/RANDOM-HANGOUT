@@ -285,20 +285,12 @@ function chatComposerModel() {
   };
 }
 function chatPage() {
-  let html=legacyChatPage();
-  const headerOpen='<header class="chat-header">';
-  const scrollOpen='<div id="chat-scroll" class="chat-scroll" aria-label="Group chat messages" aria-live="polite" aria-relevant="additions text">';
-  const headerStart=html.indexOf(headerOpen),scrollStart=html.indexOf(scrollOpen,headerStart+headerOpen.length);
-  if(headerStart>=0&&scrollStart>=0) html=html.slice(0,headerStart)+'<div id="rh-react-chat-header-root"><p class="sub" role="status">Loading chat header…</p></div>'+html.slice(scrollStart);
-  const scrollEndMarker='</div>'+String.fromCharCode(10)+'    <div id="chat-attachment-preview"';
-  const start=html.indexOf(scrollOpen),end=html.indexOf(scrollEndMarker,start+scrollOpen.length);
-  if(start>=0&&end>=0) html=html.slice(0,start+scrollOpen.length)+'<div id="rh-react-chat-messages-root"><p class="sub" role="status">Loading messages…</p></div>'+html.slice(end);
-  const composerOpen='<div class="chat-compose">';
-  const composerClose='</div>'+String.fromCharCode(10)+'  </section>';
-  const composerStart=html.indexOf(composerOpen),composerEnd=html.indexOf(composerClose,composerStart+composerOpen.length);
-  if(composerStart>=0&&composerEnd>=0) html=html.slice(0,composerStart)+'<div id="rh-react-chat-composer-root" class="chat-compose"><p class="sub" role="status">Loading composer…</p></div>'+html.slice(composerEnd+ '</div>'.length);
-  return html;
+  // Keep the proven legacy chat renderer authoritative until the React chat
+  // surfaces pass authenticated end-to-end acceptance. This avoids leaving
+  // usable chat content behind an asynchronous React loading placeholder.
+  return legacyChatPage();
 }
+
 let mediaSyncPromise=null;
 window.syncDriveMedia=async()=>{
  const active=!!data&&!!auth&&((activeEvent&&section==='media')||(!activeEvent&&['gallery','chat','chat-info'].includes(groupPage)));
@@ -329,7 +321,9 @@ function legacyChatInfoPage() {
 }
 
 function chatInfoPage() {
-  return '<div id="rh-react-chat-info-root"><p class="sub" role="status">Loading group information…</p></div>';
+  // Group Info remains on the same stable renderer as chat until React parity
+  // is verified against real member and Drive-media data.
+  return legacyChatInfoPage();
 }
 
 
@@ -768,13 +762,24 @@ const renderBeforeChat = render;
 render = () => {
   const box = $('#chat-scroll');
   const nearBottom = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+  const previousScrollTop = box?.scrollTop || 0;
   const wasChat = chatWasOpen;
+  const composer = $('#chat-compose-input');
+  const pendingDraft = window.rhChatDraftRestore;
+  const draft = composer ? composer.value : (pendingDraft?.value || '');
+  const focused = composer ? document.activeElement === composer : !!pendingDraft?.focused;
+  const selectionStart = composer?.selectionStart ?? pendingDraft?.selectionStart ?? draft.length;
+  const selectionEnd = composer?.selectionEnd ?? pendingDraft?.selectionEnd ?? draft.length;
   const currentGroup = auth?.gid || '';
   if (chatSelectedGroup && currentGroup !== chatSelectedGroup) {
     chatSelectedFiles.forEach(releaseChatPreviewUrl);
     chatSelectedFiles = [];
+    window.rhChatDraftRestore = null;
     if (chatUploadStatusTimer) { clearTimeout(chatUploadStatusTimer); chatUploadStatusTimer = null; }
     chatUploadStatus = { message: '', percent: null, error: false };
+  } else if (wasChat || groupPage === 'chat') {
+    // Preserve a draft and caret across every chat redraw, not just polling.
+    window.rhChatDraftRestore = { value: draft, focused, selectionStart, selectionEnd };
   }
   chatSelectedGroup = currentGroup;
   renderBeforeChat();
@@ -782,7 +787,19 @@ render = () => {
   if (groupPage === 'chat' && !activeEvent) {
     requestAnimationFrame(() => {
       const next = $('#chat-scroll');
-      if (next && (!wasChat || nearBottom)) next.scrollTop = next.scrollHeight;
+      if (next) next.scrollTop = (!wasChat || nearBottom) ? next.scrollHeight : previousScrollTop;
+      const restored = $('#chat-compose-input');
+      const saved = window.rhChatDraftRestore;
+      if (restored && saved) {
+        restored.value = saved.value || '';
+        restored.style.height = 'auto';
+        restored.style.height = Math.min(restored.scrollHeight, 120) + 'px';
+        if (saved.focused) {
+          restored.focus();
+          try { restored.setSelectionRange(saved.selectionStart, saved.selectionEnd); } catch {}
+        }
+        window.rhChatDraftRestore = null;
+      }
     });
     chatWasOpen = true;
   } else chatWasOpen = false;
