@@ -448,3 +448,16 @@
 @media (max-width: 760px) {
   #rh-react-event-workspace-header-root .tab { min-height: 44px; flex: 0 0 auto; }
 }
+
+/* Group member editing controls */
+.rh-member-actions { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap; min-width:0; }
+.rh-member-edit-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.rh-member-remove { display:inline-grid; place-items:center; width:40px; min-width:40px; height:40px; padding:0; border-radius:999px; font-size:24px; line-height:1; }
+.rh-member-row.is-editing { background:var(--surface-2, #f7f5fb); border-radius:12px; padding:10px; }
+.ownership-management-panel { display:grid; gap:12px; }
+.ownership-management-panel .field { max-width:420px; }
+@media (max-width:540px) {
+  .rh-member-actions { width:100%; justify-content:space-between; gap:10px; }
+  .rh-member-edit-actions { justify-content:flex-end; gap:8px; }
+  .rh-member-edit-actions .btn { min-height:42px; }
+}

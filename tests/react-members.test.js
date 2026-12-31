@@ -57,3 +57,19 @@ test('Legacy fallback retains host management when the React bundle is unavailab
  assert.match(v2,/legacyMembersPageWithManagement/);
  assert.match(index,/legacyMembersPageWithManagement/);
 });
+
+test('Host membership controls are absent from Profile and live in Group Members edit mode',()=>{
+ assert.doesNotMatch(component,/Host-only member management/);
+ assert.doesNotMatch(component,/ownership-management-panel/);
+ assert.match(component,/Edit members/);
+ assert.match(component,/Save changes/);
+ assert.match(component,/rh-member-remove/);
+ assert.match(component,/data-manage="remove" data-ref={member.name}/);
+ assert.match(component,/isHost && isOwner && targets.length/);
+ assert.match(index,/function mountReactMembers/);
+ assert.doesNotMatch(index,/isHost: !!data.host,[\s\S]*?targets:/);
+});
+test('Member removal uses the selected row as the action target and retains confirmation',()=>{
+ assert.match(v2,/b\.dataset\.ref \|\| document\.querySelector/);
+ assert.match(v2,/Remove ' \+ target \+ ' from this group\?/);
+});
