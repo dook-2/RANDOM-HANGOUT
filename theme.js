@@ -1212,6 +1212,7 @@ html[data-theme=dark] .chat-shell .msg-attachment-meta .msg-timestamp{color:#aeb
     html body .line { justify-content: space-between; }
     html body .line > :first-child { flex: 1 1 130px; }
     html body .line > :last-child { flex: 0 1 auto; text-align: right; }
+@media (max-width: 540px) { html body :is(.rh-member-row, .rh-leaderboard-row) > :first-child { flex: 0 0 auto; } }
     html body :is(.panelhead h3,.settings-title h3,.event-title,.meta,.sub,.muted,.chip,.pill) {
       overflow-wrap: anywhere;
       word-break: normal;

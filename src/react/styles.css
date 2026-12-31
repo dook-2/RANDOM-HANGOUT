@@ -461,3 +461,9 @@
   .rh-member-edit-actions { justify-content:flex-end; gap:8px; }
   .rh-member-edit-actions .btn { min-height:42px; }
 }
+
+/* Layout fixes */
+html body #app .tabs::after { content: none; }
+html body .panelhead:has(> .rh-event-overview-actions) { flex-wrap: wrap !important; }
+html body .panelhead > .rh-event-overview-actions { width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; }
+@media (max-width: 540px) { .content .stats > :last-child:nth-child(odd) { grid-column: 1 / -1; } }

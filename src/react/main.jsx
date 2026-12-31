@@ -1,4 +1,4 @@
-import { createRoot } from 'react-dom/client';
+import { safeRoot as createRoot } from './safeRoot.jsx';
 import { flushSync } from 'react-dom';
 import WelcomeDashboard, { GroupEmptyState, GroupPicker, InviteJoin, MyEvents, Calendar, GuestTab, TaskTab, BudgetTab, FoodTab, GamesTab, ProfileTab, GroupSettingsTab, ChatInfoTab, ChatMessageList, ChatHeader, ChatComposer, ChatImageViewer, GalleryTab, MembersTab, RandomizerTab, LeaderboardTab, EventOverviewTab, PollsTab, ReviewTab, EventSettingsTab, CreateEventTab, DashboardTab, PreferencesTab, EventWorkspaceHeader } from './WelcomeDashboard.jsx';
 import './styles.css';
