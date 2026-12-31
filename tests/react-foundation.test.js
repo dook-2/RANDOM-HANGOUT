@@ -64,5 +64,7 @@ test('group picker includes a create-group flow and displays the ten-group cap',
   assert.match(picker, /Create a new group/);
   assert.match(picker, /createdGroupCount/);
   assert.match(picker, /groupCreationLimit/);
-  assert.match(picker, /You have reached the limit/);
+  assert.match(picker, /if \(atLimit\)/);
+  assert.match(picker, /You can create up to/);
+  assert.doesNotMatch(picker, /You have reached the limit/);
 });
