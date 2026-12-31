@@ -80,3 +80,10 @@ test('Guest and RSVP screen does not expose manual guest-name invitation control
  assert.doesNotMatch(guestTab,/name="guest"|Guest name|Invite guest|focus-guest|Invite a guest/);
  assert.match(guestTab,/Ask guests to RSVP/);
 });
+
+test('Food & Items contribution action is placed with its item before the claim separator/list',()=>{
+ const foodTab=component.slice(component.indexOf('export function FoodTab'),component.indexOf('export function GamesTab'));
+ const action=foodTab.indexOf("{mine ? 'Update my quantity' : 'I’ll bring some'}");
+ const claims=foodTab.indexOf('{claims.map((claim, index)');
+ assert.ok(action >= 0 && claims > action, 'bring/update action should appear before the existing claim rows');
+});
