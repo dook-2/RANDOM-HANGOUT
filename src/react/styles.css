@@ -361,3 +361,80 @@
   .rh-preferences-screen .settings-legal-links { flex-direction: column; gap: 10px; }
   .rh-preferences-screen .settings-section button { min-height: 44px; }
 }
+
+
+/* Budget and payment presentation parity across desktop and mobile. */
+.budget-plan-table td[data-label="Quantity"] { white-space: nowrap; }
+.budget-quantity-value {
+  display: inline-flex;
+  min-width: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--surface-2, #f2eff8);
+  color: var(--ink, #241b49);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+.money-payment-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line, #e9e5f2);
+}
+.money-payment-row .money-payment-copy { width: 100%; min-width: 0; }
+.money-payment-row .money-payment-heading { align-items: flex-start; flex-wrap: wrap; }
+.money-payment-row .money-payment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+  max-width: 360px;
+}
+.money-payment-row .money-payment-actions > .btn { min-height: 38px; }
+.money-payment-row .money-payment-actions details { position: relative; min-width: 0; }
+.money-payment-row .money-payment-actions details > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--line, #e9e5f2);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--ink, #241b49);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 750;
+}
+.money-payment-row .money-payment-actions details form {
+  display: grid;
+  gap: 8px;
+  min-width: min(320px, 84vw);
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line, #e9e5f2);
+  border-radius: 13px;
+  background: var(--surface, #fff);
+  box-shadow: var(--shadow, 0 8px 24px #21133b14);
+}
+@media (max-width: 560px) {
+  .budget-plan-table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .budget-plan-table td[data-label="Quantity"] {
+    justify-content: space-between;
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--surface-2, #f2eff8);
+  }
+  .budget-quantity-value { min-width: 38px; }
+  .money-payment-row { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 0; }
+  .money-payment-row .money-payment-actions { justify-content: flex-start; max-width: none; width: 100%; }
+  .money-payment-row .money-payment-actions > .btn,
+  .money-payment-row .money-payment-actions details > summary { min-height: 44px; }
+  .money-payment-row .money-payment-actions details[open] { width: 100%; }
+  .money-payment-row .money-payment-actions details form { width: 100%; min-width: 0; }
+}
