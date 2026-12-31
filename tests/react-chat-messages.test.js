@@ -33,7 +33,7 @@ test('React message component remains available for a later verified migration',
 
 test('Chat message actions preserve reactions, pin, edit, delete and reply contracts',()=>{
  for(const action of ['data-chat-react','data-chat-pin','data-chat-edit','data-chat-delete','data-chat-reply','data-chat-jump'])assert.ok(pages.includes(action),action);
- assert.match(pages,/data-type="chat_save"/);
+ assert.match(pages,/form\('chat_save'/);
  assert.match(pages,/canEdit:message\.n===data\.me/);
  assert.match(pages,/canDelete:!message\.deleted/);
  assert.match(pages,/canPin:!!data\.host/);
