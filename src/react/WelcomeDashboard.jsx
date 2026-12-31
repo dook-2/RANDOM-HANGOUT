@@ -1794,3 +1794,85 @@ export function PollsTab({ event, isHost = false }) {
     </section>
   );
 }
+
+
+const REVIEW_QUESTIONS = [
+  ['well', 'What went well?'],
+  ['better', 'What could have been better?'],
+  ['lessons', 'Lessons learned'],
+  ['ideas', 'Suggestions for future events']
+];
+
+function reviewSentence(value) {
+  const text = String(value || '').trim();
+  return text ? text[0].toUpperCase() + text.slice(1) + (/[.!?]$/.test(text) ? '' : '.') : '';
+}
+
+function ReviewStars({ value }) {
+  const score = Number(value) || 0;
+  return <span className="stars" aria-label={score.toFixed(1) + ' out of 5'}>{'★'.repeat(Math.round(score))}{'☆'.repeat(5 - Math.round(score))}</span>;
+}
+
+export function ReviewTab({ event, currentUser = '' }) {
+  const reviews = event?.reviews || {};
+  const rsvp = event?.rsvp || [];
+  const mine = reviews[currentUser];
+  const attended = rsvp.some(person => person.n === currentUser && person.here);
+  const attendedGuests = rsvp.filter(person => person.here);
+  const ratings = attendedGuests.map(person => reviews[person.n]?.stars);
+  const average = attendedGuests.length && ratings.every(Boolean)
+    ? ratings.reduce((sum, rating) => sum + rating, 0) / attendedGuests.length
+    : 0;
+  const reviewEntries = Object.entries(reviews);
+  const fields = REVIEW_QUESTIONS.map(([key, label]) => (
+    <div className="field" key={key}>
+      <label htmlFor={'review-' + key}>{label}</label>
+      <textarea id={'review-' + key} name={key} defaultValue={mine?.[key] || ''} />
+    </div>
+  ));
+
+  return (
+    <div className="rh-review-screen">
+      <div className="stats">
+        <div className="stat"><strong>{rsvp.length}</strong><small>Invited</small></div>
+        <div className="stat"><strong>{event?.attended || 0}</strong><small>Attended</small></div>
+      </div>
+      <section className="panel">
+        <h3>Reviews</h3>
+        {average > 0 && <p className="rh-review-average"><ReviewStars value={average} /> <strong>{average.toFixed(1)}</strong></p>}
+        {reviewEntries.length ? reviewEntries.map(([name, review]) => (
+          <article className="review" key={name}>
+            <strong>{name}</strong> {review.stars ? <ReviewStars value={review.stars} /> : null}
+            {REVIEW_QUESTIONS.filter(([key]) => review[key]).map(([key, label]) => (
+              <p key={key}><small>{label}</small><br />{reviewSentence(review[key])}</p>
+            ))}
+          </article>
+        )) : (
+          <div className="rh-review-empty">
+            <h4>No reviews yet</h4>
+            <p className="sub">Reviews help your group learn what worked well after an event.</p>
+            {attended
+              ? <button type="button" className="btn light small" data-action="focus-review">Write a review</button>
+              : <button type="button" className="btn light small" data-action="section" data-section="guests">Check your attendance</button>}
+          </div>
+        )}
+        {attended ? (
+          <details className="add">
+            <summary>{mine ? 'Edit my review' : 'Leave a review'}</summary>
+            <form data-type="review" data-id={event.id}>
+              <div className="field">
+                <label htmlFor="review-stars">Your rating</label>
+                <select id="review-stars" name="stars" required defaultValue={mine?.stars ? String(mine.stars) : ''}>
+                  <option value="">Choose stars</option>
+                  {[5, 4, 3, 2, 1].map(value => <option value={value} key={value}>{'★'.repeat(value)}</option>)}
+                </select>
+              </div>
+              {fields}
+              <div className="formactions"><button className="btn primary" type="submit">Publish review</button></div>
+            </form>
+          </details>
+        ) : <p className="muted">Members who are checked in can leave a review.</p>}
+      </section>
+    </div>
+  );
+}

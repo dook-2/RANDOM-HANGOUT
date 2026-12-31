@@ -224,7 +224,7 @@ button.onboarding-step{cursor:pointer}
   const sentence = s => { const t = String(s).trim(); return t && t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.'); };
   const questions = [['well', 'What went well?'], ['better', 'What could have been better?'], ['lessons', 'Lessons learned'], ['ideas', 'Suggestions for future events']];
 
-  window.reviewPage = e => {
+  function legacyReviewPage(e) {
     const mine = e.reviews?.[data.me], went = e.rsvp.some(r => r.n === data.me && r.here), score = rating(e);
     const card = (label, n) => `<div class="stat"><strong>${n}</strong><small>${label}</small></div>`;
     const fields = questions.map(([k, l]) => `<div class="field"><label>${l}</label><textarea name="${k}">${esc(mine?.[k] || '')}</textarea></div>`).join('');
@@ -233,6 +233,22 @@ button.onboarding-step{cursor:pointer}
     <section class="panel"><h3>Reviews</h3>${score ? `<p>${star(score)} ${score.toFixed(1)}</p>` : ''}
     ${Object.entries(e.reviews || {}).map(([n, r]) => `<article class="review"><strong>${esc(n)}</strong> ${r.stars ? star(r.stars) : ''}${questions.filter(([k]) => r[k]).map(([k, l]) => `<p><small>${l}</small><br>${esc(sentence(r[k]))}</p>`).join('')}</article>`).join('') || emptyState('No reviews yet','Reviews help your group learn what worked well after an event.',went?'<button type="button" class="btn light small" data-action="focus-review">Write a review</button>':'<button type="button" class="btn light small" data-action="section" data-section="guests">Check your attendance</button>')}
     ${went ? `<details class="add"><summary>${mine ? 'Edit my review' : 'Leave a review'}</summary>${form('review', e.id, stars + fields, 'Publish review')}</details>` : '<p class="muted">Members who are checked in can leave a review.</p>'}</section>`;
+  }
+  window.reviewPage = e => `<div id="rh-react-review-root">${legacyReviewPage(e)}</div>`;
+
+  let unmountReactReview = null;
+  window.rhUnmountReview = () => { if (unmountReactReview) { unmountReactReview(); unmountReactReview = null; } };
+  window.rhMountReview = event => {
+    const target = document.getElementById('rh-react-review-root');
+    if (!target || !event) return;
+    const fallback = () => { if (target.isConnected) target.innerHTML = legacyReviewPage(event); };
+    if (!window.rhLoadReact) { fallback(); return; }
+    window.rhLoadReact().then(module => {
+      if (!target.isConnected) return;
+      if (!module?.mountReviewTab) { fallback(); return; }
+      try { unmountReactReview = module.mountReviewTab(target, { event, currentUser: data.me || '' }); }
+      catch (error) { console.warn('React Review could not mount; using the legacy view.', error); fallback(); }
+    }).catch(error => { console.warn('React Review could not load; using the legacy view.', error); fallback(); });
   };
 
   window.mediaPage = e => {

@@ -266,3 +266,23 @@
   .rh-polls-screen .poll-finalize-form select { width: 100%; }
   .rh-polls-screen .poll-option { align-items: flex-start; }
 }
+
+
+.rh-review-screen { min-width: 0; }
+.rh-review-screen > .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rh-review-screen .rh-review-average { display: flex; align-items: center; gap: 9px; margin: 10px 0 16px; }
+.rh-review-screen .review { overflow-wrap: anywhere; }
+.rh-review-screen .review p { margin: 9px 0; }
+.rh-review-screen .review p small { color: var(--muted); }
+.rh-review-screen .rh-review-empty { padding: 12px 0 18px; }
+.rh-review-screen .rh-review-empty h4 { margin: 0 0 5px; }
+.rh-review-screen details.add { margin-top: 16px; }
+.rh-review-screen details.add > summary { cursor: pointer; font-weight: 650; padding: 12px 0; }
+.rh-review-screen details.add form { display: grid; gap: 8px; }
+@media (max-width: 600px) {
+  .rh-review-screen > .stats { gap: 8px; }
+  .rh-review-screen > .stats .stat { min-width: 0; padding: 11px; }
+  .rh-review-screen > .stats .stat strong { font-size: 20px; }
+  .rh-review-screen .review { padding: 12px 0; }
+  .rh-review-screen details.add .formactions .btn { width: 100%; min-height: 44px; }
+}
