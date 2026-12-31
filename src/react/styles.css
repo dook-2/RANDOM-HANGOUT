@@ -304,3 +304,21 @@
   .rh-event-settings-screen .rh-event-reuse-actions .btn,
   .rh-event-settings-screen .formactions .btn { width: 100%; min-height: 44px; }
 }
+
+
+.rh-create-event-screen { min-width: 0; }
+.rh-create-event-screen > .head { align-items: flex-start; gap: 12px; }
+.rh-create-event-screen > .head .btn { flex: 0 0 auto; min-height: 40px; }
+.rh-create-event-screen .rh-create-event-section-title { margin: 0 0 13px; }
+.rh-create-event-screen .rh-create-event-details-title { margin: 20px 0 13px; }
+.rh-create-event-screen form { display: grid; gap: 8px; }
+.rh-create-event-screen .event-template-preview { min-width: 0; }
+.rh-create-event-screen .date-time-picker { min-width: 0; }
+.rh-create-event-screen .date-time-trigger { width: 100%; min-height: 44px; }
+@media (max-width: 600px) {
+  .rh-create-event-screen > .head { flex-direction: column; }
+  .rh-create-event-screen > .head .btn { align-self: flex-start; }
+  .rh-create-event-screen .formgrid { grid-template-columns: 1fr; }
+  .rh-create-event-screen .formactions .btn { width: 100%; min-height: 46px; }
+  .rh-create-event-screen .template-preview-row { grid-template-columns: minmax(0, 1fr) 105px; }
+}
