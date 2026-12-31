@@ -836,3 +836,12 @@ html body .rh-choice-options button{display:block;width:100%;min-height:42px;pad
 html body .rh-choice-options button:hover,html body .rh-choice-options button[aria-selected="true"]{background:color-mix(in srgb,var(--purple2) 12%,var(--surface))}
 html body .rh-choice-options button:focus-visible{outline:2px solid var(--purple2);outline-offset:-2px}
 html body .rh-entry-form .date-time-picker{width:100%}
+
+/* Polls use a consistent form-builder layout for text and calendar options. */
+html body .poll-option-builder{display:grid;gap:12px;margin-top:12px}
+html body .poll-options-list{display:grid;gap:10px}
+html body .poll-option-row,html body .poll-date-option-row{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--purple2) 4%,var(--surface))}
+html body .poll-option-row label{display:grid;gap:7px;font-weight:750}
+html body .poll-option-row input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+html body .poll-option-builder[hidden]{display:none!important}
+html body .poll-options-field textarea[hidden]{display:none!important}
