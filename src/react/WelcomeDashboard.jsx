@@ -2302,3 +2302,58 @@ export function DashboardTab({
     </div>
   );
 }
+
+
+export function PreferencesTab() {
+  const mode = (() => { try { return localStorage.getItem('rh-theme-mode') || 'system'; } catch { return 'system'; } })();
+  const palette = (() => { try { return localStorage.getItem('rh-palette') || 'carnival'; } catch { return 'carnival'; } })();
+  const permission = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const alertsOn = permission === 'granted' && (() => { try { return localStorage.getItem('rh-alerts-enabled') === 'true'; } catch { return false; } })();
+  const alertStatus = permission === 'unsupported'
+    ? 'This browser does not support notifications.'
+    : permission === 'denied'
+      ? 'Notifications are blocked by your browser. Enable them in browser site settings.'
+      : alertsOn
+        ? 'Browser alerts are enabled on this device.'
+        : permission === 'granted'
+          ? 'Permission is available. Turn alerts on to receive event updates.'
+          : 'Allow browser notifications to receive new group and event alerts.';
+
+  return (
+    <div className="rh-preferences-screen">
+      <div className="head">
+        <div><div className="eyebrow">YOUR EXPERIENCE</div><h2>Settings</h2><p className="sub">Appearance, alerts and information about the app.</p></div>
+      </div>
+      <section className="panel settings-section">
+        <div className="settings-title"><span className="settings-icon">🎨</span><div><h3>Appearance</h3><p className="sub">Choose how The Random Hangout looks on this device.</p></div></div>
+        <div className="formgrid">
+          <div className="field"><label htmlFor="theme-mode">Light and dark mode</label><select id="theme-mode" defaultValue={mode}><option value="system">Use device setting</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+          <div className="field"><label htmlFor="palette-theme">Colour palette</label><select id="palette-theme" defaultValue={palette}><option value="carnival">Carnival · Violet & coral</option><option value="ocean">Ocean · Blue & teal</option><option value="sunset">Sunset · Rose & amber</option><option value="garden">Garden · Green & gold</option><option value="midnight">Midnight · Indigo & lilac</option></select></div>
+        </div>
+        <div className="palette-swatches" aria-label="Colour palette previews"><span className="swatch carnival" title="Carnival"></span><span className="swatch ocean" title="Ocean"></span><span className="swatch sunset" title="Sunset"></span><span className="swatch garden" title="Garden"></span><span className="swatch midnight" title="Midnight"></span></div>
+      </section>
+      <section className="panel settings-section">
+        <div className="settings-title"><span className="settings-icon">🔔</span><div><h3>Alerts and notifications</h3><p className="sub">Receive browser notifications when new group activity is detected.</p></div></div>
+        <p className="settings-alert-status" role="status">{alertStatus}</p>
+        {permission === 'unsupported' ? null : permission === 'denied'
+          ? <p className="muted">Your browser has blocked notifications. Change the site permission in browser settings; the app cannot override a browser denial.</p>
+          : alertsOn
+            ? <button type="button" className="btn light" data-action="alerts-off">Turn off alerts on this device</button>
+            : <button type="button" className="btn primary" data-action="notify">Enable alerts on this device</button>}
+        <p className="muted settings-note">Alerts are device- and browser-specific. Keep the app available in your browser for background checks; delivery may be limited by browser and operating-system settings.</p>
+      </section>
+      <section className="panel settings-section" id="help">
+        <div className="settings-title"><span className="settings-icon">❔</span><div><h3>Help</h3><p className="sub">Quick guidance for using your group workspace.</p></div></div>
+        <details className="settings-help" open><summary>How do I invite someone?</summary><p>Open Group settings, copy the invitation code or link, and share it with the person you want to invite. They can enter the code after signing in.</p></details>
+        <details className="settings-help"><summary>Where do I manage events?</summary><p>Use My Events to create and open events. Each event has its own sections for guests, budget, food and items, games, tasks, polls, media and review.</p></details>
+        <details className="settings-help"><summary>How do alerts work?</summary><p>Enable browser notifications above. Alerts are sent when the app detects new group activity while its update checks are running.</p></details>
+        <details className="settings-help"><summary>How do I manage membership?</summary><p>Use Group members to review members and, if you are the host, manage their group access. Use Group settings for invitations and group-level options.</p></details>
+      </section>
+      <section className="panel settings-section" id="about">
+        <div className="settings-title"><span className="settings-icon">ℹ️</span><div><h3>About The Random Hangout</h3><p className="sub">A shared space for planning events and making memories.</p></div></div>
+        <p>The Random Hangout helps groups coordinate hangouts, invitations, attendance, contributions, expenses, conversations, polls, games and shared media.</p>
+        <div className="settings-legal-links"><a href="/privacy">Read the Privacy Policy</a><a href="/terms">Read the Terms of Service</a></div>
+      </section>
+    </div>
+  );
+}
