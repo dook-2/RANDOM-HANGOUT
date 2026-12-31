@@ -1401,6 +1401,10 @@ html[data-theme=dark] .chat-info-group-avatar{background:#263e38}
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
 })();
 
+
+
+(() => {
+  const css = `
 /* Chat reliability and responsive layout guardrails. */
 .chat-shell{width:100%;max-width:100%;min-width:0}
 .chat-header-open{display:flex;align-items:center;flex:1 1 auto;gap:10px;min-width:0;min-height:44px;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
@@ -1434,3 +1438,7 @@ html[data-theme=dark] .chat-info-group-avatar{background:#263e38}
 @media(prefers-reduced-motion:reduce){
   .chat-header-open,.chat-send-btn{transition:none}
 }
+
+  `;
+  document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+})();
