@@ -794,3 +794,34 @@ html body #app .my-events-list .empty-state .btn{min-height:44px}
   html body #app .my-events-list .event-top{grid-template-columns:minmax(0,1fr)}
   html body #app .my-events-list .event-top>.pill{justify-self:start;max-width:none}
 }
+
+/* Consistent compact entry forms: keep add/edit forms out of the way until requested. */
+html body .rh-entry-form{display:block;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+html body .rh-entry-form>summary{display:inline-flex;align-items:center;min-height:42px;cursor:pointer;list-style:none}
+html body .rh-entry-form>summary::-webkit-details-marker{display:none}
+html body .rh-entry-form[open]>summary{margin-bottom:12px}
+html body .rh-entry-form>form{margin-top:4px}
+html body .food-item-heading>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+html body .food-needed-quantity{display:inline-flex;align-items:center;margin:3px 0 3px 6px;padding:6px 12px;background:color-mix(in srgb,var(--yellow) 32%,var(--surface));color:var(--ink);border:1px solid color-mix(in srgb,var(--yellow) 68%,var(--line));font-weight:800}
+html body .food-edit-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+html body .food-edit-actions .btn{width:100%;min-height:42px}
+html body .budget-quantity-value{display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:30px;padding:4px 11px;border-radius:999px;background:color-mix(in srgb,var(--yellow) 35%,var(--surface));border:1px solid color-mix(in srgb,var(--yellow) 65%,var(--line));font-weight:850}
+html body .money-table td[data-label="Quantity"]{text-align:center}
+html body .rh-modern-select{appearance:none;-webkit-appearance:none;min-height:44px;padding:10px 40px 10px 12px!important;border:1px solid var(--line)!important;border-radius:12px!important;background-color:var(--surface)!important;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%)!important;background-position:calc(100% - 18px) 18px,calc(100% - 12px) 18px!important;background-size:6px 6px,6px 6px!important;background-repeat:no-repeat!important;color:var(--ink)!important}
+html body .rh-modern-date{min-height:44px;border-radius:12px!important;background:var(--surface)!important;color:var(--ink)!important}
+html body .poll-date-option-builder{display:grid;gap:12px;margin-top:12px}
+html body .poll-date-options-list{display:grid;gap:10px}
+html body .poll-date-option-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--purple2) 4%,var(--surface))}
+html body .poll-date-option-row label{display:grid;gap:7px;font-weight:750}
+html body .poll-date-option-row input{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+html body .poll-set-event-date{display:flex;align-items:center;gap:9px;flex:1 1 100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--yellow) 15%,var(--surface));font-size:13px;font-weight:700}
+html body .poll-set-event-date input{width:18px;height:18px;flex:0 0 auto}
+html body .poll-options-field textarea[hidden]{display:none!important}
+html body .poll-date-option-builder[hidden]{display:none!important}
+@media(max-width:560px){
+ html body .food-edit-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ html body .food-edit-actions .btn{min-height:44px;padding-inline:8px}
+ html body .food-needed-quantity{margin-left:8px}
+ html body .poll-date-option-row{grid-template-columns:minmax(0,1fr)}
+ html body .poll-set-event-date{align-items:flex-start}
+}
