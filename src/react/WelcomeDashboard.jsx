@@ -114,6 +114,10 @@ export function GroupPicker({
   async function submit(event) {
     event.preventDefault();
     setError('');
+    if (atLimit) {
+      setError(`You can create up to ${groupCreationLimit} groups. You have reached this limit.`);
+      return;
+    }
     setPending(true);
     try {
       const result = await onCreateGroup({ label: groupName.trim(), username: username.trim() });
@@ -144,13 +148,8 @@ export function GroupPicker({
         <button className="rh-react-button rh-react-secondary" type="button" onClick={onJoinWithCode}>Join with a code</button>
       </div>
       <section className="rh-react-create-group">
-        <p className="rh-react-note">Groups created: {createdGroupCount} of {groupCreationLimit}</p>
-        {atLimit ? (
-          <p className="rh-react-note" role="status">You have reached the limit of {groupCreationLimit} groups you can create.</p>
-        ) : (
-          <>
-            {!creating && <button className="rh-react-button rh-react-primary" type="button" onClick={() => setCreating(true)}>Create a new group</button>}
-            {creating && (
+        {!creating && <button className="rh-react-button rh-react-primary" type="button" onClick={() => { setError(''); setCreating(true); }}>Create a new group</button>}
+        {creating && (
               <form className="rh-react-form" onSubmit={submit}>
                 <h2>Create a new group</h2>
                 <label htmlFor="rh-picker-group-name">Group name</label>
@@ -164,8 +163,6 @@ export function GroupPicker({
                 <p className="rh-react-error" role="status" aria-live="polite">{error}</p>
               </form>
             )}
-          </>
-        )}
       </section>
       <p className="rh-react-note"><a href="/api/auth-v2?go=logout">Sign out</a></p>
     </main>
@@ -513,7 +510,7 @@ export function TaskTab({ event, me = '', isHost = false }) {
           {assigneeSelect('')}
           <div className="field"><label>Due date</label><input className="rh-modern-date" name="due" type="date" aria-label="Due date" /></div>
           <div className="formactions"><button className="btn primary" type="submit">Add task</button></div>
-        </form>
+        </form></details>
       ) : <p className="muted">The event host manages and assigns tasks.</p>}
     </section>
   );
@@ -615,12 +612,12 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           </div>
         ) : <div className="empty empty-state"><strong>No budget items yet</strong><p>The budget plan lists expected purchases and bookings, including quantities and planned costs.</p></div>}
         {isHost ? (
-          <form data-type="budget_save" data-id={event.id}>
+          <details className="rh-entry-form"><summary className="btn light">＋ Add budget item</summary><form data-type="budget_save" data-id={event.id}>
             {hiddenRef}
             {input('label', 'Budget item')}
             <div className="formgrid">{input('price', 'Unit price (GH₵)', 'number')}{input('qty', 'Quantity', 'number')}</div>
-            <div className="formactions"><button className="btn primary" type="submit">＋ Add budget item</button></div>
-          </form>
+            <div className="formactions"><button className="btn primary" type="submit">Add budget item</button></div>
+          </form></details>
         ) : null}
         {isHost ? (
           <form data-type="target_save" data-id={event.id}>
@@ -764,7 +761,7 @@ export function FoodTab({ event, me = '', isHost = false }) {
           return (
             <article className="food-item" key={item.id}>
               <div className="food-item-heading">
-                <div><strong>{item.label}</strong>{item.qty ? <span className="chip">Needed: {item.qty}</span> : null}</div>
+                <div><strong>{item.label}</strong>{item.qty ? <span className="chip food-needed-quantity">Needed: {item.qty}</span> : null}</div>
                 {canEdit ? (
                   <details className="pen">
                     <summary aria-label={'Edit ' + item.label} title="Edit item">✏️</summary>
@@ -772,9 +769,8 @@ export function FoodTab({ event, me = '', isHost = false }) {
                       <input type="hidden" name="ref" value={item.id} />
                       {field('label', 'Item', 'text', item.label)}
                       {field('qty', 'Quantity', 'text', item.qty || '')}
-                      <button className="btn primary small" type="submit">Save item</button>
+                      <div className="food-edit-actions"><button className="btn primary small" type="submit">Save item</button><button className="btn light small" type="button" data-type="item_del" data-id={event.id} data-ref={item.id} data-sure="1">Delete item</button></div>
                     </form>
-                    <button className="btn light small" type="button" data-type="item_del" data-id={event.id} data-ref={item.id} data-sure="1">Delete item</button>
                   </details>
                 ) : null}
               </div>
@@ -800,12 +796,12 @@ export function FoodTab({ event, me = '', isHost = false }) {
             <p className="muted">Use Add an item below to start the list.</p>
           </div>
         )}
-        <h3 className="food-form-heading">Add an item</h3>
+        <details className="rh-entry-form"><summary className="btn light">＋ Add an item</summary>
         <form data-type="item_save" data-id={event.id}>
           {field('label', 'Item')}
           {field('qty', 'Quantity, e.g. 2 packs')}
           <button className="btn primary small" type="submit">Add item</button>
-        </form>
+        </form></details>
       </section>
 
       <section className="panel">
@@ -849,11 +845,11 @@ export function FoodTab({ event, me = '', isHost = false }) {
           </div>
         )}
         {isHost ? (
-          <form data-type="dish" data-id={event.id}>
+          <details className="rh-entry-form"><summary className="btn light">＋ Add a dish</summary><form data-type="dish" data-id={event.id}>
             {field('label', 'Dish')}
             {field('price', 'Price (GH₵)', 'number')}
             <button className="btn primary small" type="submit">Add dish</button>
-          </form>
+          </form></details>
         ) : null}
       </section>
     </>
@@ -930,7 +926,10 @@ export function ProfileTab({
   profile = {},
   stats = {},
   avatar = '🙂',
-  avatarOptions = ['🎲', '🎉', '🍕', '🦊', '🐼', '🦁', '🎧', '⚽', '🌴', '🃏']
+  avatarOptions = ['🎲', '🎉', '🍕', '🦊', '🐼', '🦁', '🎧', '⚽', '🌴', '🃏'],
+  isHost = false,
+  isOwner = false,
+  targets = []
 }) {
   const [editing, setEditing] = useState(false);
   const legacyNote = profile.diet || '';
@@ -1789,7 +1788,7 @@ export function PollsTab({ event, isHost = false }) {
           </div>
           <div className="field"><label htmlFor="poll-results">Results visibility</label><select className="rh-modern-select" id="poll-results" name="resultsVisibility" defaultValue="immediate"><option value="immediate">Show results after each vote</option><option value="after_close">Hide results until poll closes</option></select></div>
           <div className="formactions"><button className="btn primary" type="submit">＋ Create poll</button></div>
-        </form>
+        </form></details>
       )}
     </section>
   );
