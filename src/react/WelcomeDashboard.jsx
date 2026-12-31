@@ -1761,6 +1761,7 @@ function PollVoteCard({ poll, eventId, isHost }) {
                 {(poll.opts || []).map((option, index) => <option value={index} key={index}>{option.label}</option>)}
               </select>
             </div>
+            {poll.type === 'date' ? <label className="poll-set-event-date"><input type="checkbox" name="setEventDate" value="true" /> Also set this as the event date</label> : null}
             <button className="btn light small" type="submit">Finalise decision</button>
           </form>
           <button type="button" className="btn light small" data-type="poll_delete" data-id={eventId} data-ref={poll.id} data-poll-delete="1">Delete poll</button>
@@ -1783,7 +1784,7 @@ export function PollsTab({ event, isHost = false }) {
         </div>
       )}
       {isHost && (
-        <form data-type="poll" data-id={event.id} className="rh-poll-create-form">
+        <details className="rh-entry-form rh-poll-entry"><summary className="btn light">＋ Create a poll</summary><form data-type="poll" data-id={event.id} className="rh-poll-create-form">
           <div className="field"><label htmlFor="poll-question">Question</label><input id="poll-question" name="question" maxLength="200" required placeholder="What should the group decide?" /></div>
           <div className="field"><label htmlFor="poll-type">Poll type</label><select className="rh-modern-select" id="poll-type" name="pollType" defaultValue="single"><option value="single">Single choice</option><option value="multiple">Multiple choice</option><option value="yesno">Yes / No</option><option value="date">Date / time selection</option></select></div>
           <div className="field poll-options-field"><label htmlFor="poll-options">Options</label><textarea id="poll-options" name="options" maxLength="600" placeholder="Option 1, Option 2, Option 3" hidden /><small className="muted">Add each choice as a separate option. Date polls use the calendar for each option; Yes / No polls create their own choices.</small><div className="poll-option-builder"><div className="poll-options-list"><div className="poll-option-row"><label>Option 1<input type="text" data-poll-text-option placeholder="Enter option 1" /></label></div><div className="poll-option-row"><label>Option 2<input type="text" data-poll-text-option placeholder="Enter option 2" /></label></div></div><button type="button" className="btn light small" data-poll-add-option>＋ Add option</button></div></div>
