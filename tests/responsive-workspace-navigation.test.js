@@ -52,7 +52,7 @@ test('mobile budget plan gives quantity a dedicated readable column', async () =
 test('mobile event tab auto-scroll only reacts to active-tab changes and reveals the nearest edge', async () => {
   const js = await read('ui.js');
   assert.match(js, /let lastAutoScrolledTab = null/);
-  assert.match(js, /const contextKey = \[auth\?\.gid \|\| '', activeEvent \|\| '', section \|\| ''\]\.join\(': '\)/);
+  assert.match(js, /const contextKey = \[auth\?\.gid \|\| '', activeEvent \|\| '', section \|\| ''\]\.join\(':')/);
   assert.match(js, /if \(tabKey === lastAutoScrolledTab\) return/);
   assert.match(js, /tabKey = contextKey \+ ':'/);
   assert.match(js, /item\.left < leftInset \+ safeGap/);
