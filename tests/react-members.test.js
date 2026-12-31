@@ -60,7 +60,8 @@ test('Legacy fallback retains host management when the React bundle is unavailab
 
 test('Host membership controls are absent from Profile and live in Group Members edit mode',()=>{
  assert.doesNotMatch(component,/Host-only member management/);
- assert.doesNotMatch(component,/ownership-management-panel/);
+ const profileScreen=component.slice(component.indexOf('export function ProfileTab'),component.indexOf('export function GroupSettingsTab'));
+ assert.doesNotMatch(profileScreen,/ownership-management-panel/);
  assert.match(component,/Edit members/);
  assert.match(component,/Save changes/);
  assert.match(component,/rh-member-remove/);
