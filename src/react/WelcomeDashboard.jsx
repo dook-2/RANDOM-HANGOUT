@@ -1893,7 +1893,7 @@ function EventDateTimeField({ name, label, value = '', mode = 'datetime', id }) 
     <div className="field date-time-field">
       <label htmlFor={id}>{label}</label>
       <div className="date-time-picker" data-date-picker-wrap data-mode={mode}>
-        <input type="hidden" id={id} name={name} value={value || ''} />
+        <input type="hidden" id={id} name={name} defaultValue={value || ''} />
         <button type="button" className="date-time-trigger" data-picker-trigger aria-haspopup="dialog" aria-expanded="false">
           <span className="date-time-trigger-icon" aria-hidden="true">▦</span>
           <span data-picker-value>{display}</span>
