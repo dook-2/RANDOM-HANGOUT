@@ -5,41 +5,32 @@ import { readFileSync } from 'node:fs';
 const component = readFileSync(new URL('../src/react/WelcomeDashboard.jsx', import.meta.url), 'utf8');
 const entry = readFileSync(new URL('../src/react/main.jsx', import.meta.url), 'utf8');
 const pages = readFileSync(new URL('../pages.js', import.meta.url), 'utf8');
-const index = readFileSync(new URL('../index-v2.html', import.meta.url), 'utf8');
 
-test('Group Info is mounted as a React screen with a legacy fallback', () => {
-  assert.match(component, /export function ChatInfoTab/);
-  assert.match(entry, /mountChatInfoTab/);
+test('Production Group Info renders synchronously through the stable legacy screen', () => {
+  assert.match(pages, /function chatInfoPage\(\)\s*\{[\s\S]*?return legacyChatInfoPage\(\)/);
   assert.match(pages, /function legacyChatInfoPage\(\)/);
-  assert.match(pages, /function chatInfoPage\(\)[\s\S]*?rh-react-chat-info-root/);
-  assert.match(index, /mountReactChatInfo\(\)/);
-  assert.match(index, /window\.rhUnmountChatInfo/);
-  assert.match(index, /legacyChatInfoPage\(\)/);
+  assert.doesNotMatch(pages.slice(pages.indexOf('function chatInfoPage()'), pages.indexOf('const beginChatReply')), /Loading group information|rh-react-chat-info-root/);
 });
 
 test('Group Info preserves Overview, Members, Media and Settings tabs and counts', () => {
   for (const key of ['overview', 'members', 'media', 'settings']) {
-    assert.match(component, new RegExp(`data-chat-info-tab=\\{key\\}`));
+    assert.ok(pages.includes('data-chat-info-tab="'+key+'"'), key);
+    assert.ok(component.includes("data-chat-info-tab"));
   }
-  assert.match(component, /members\.length/);
-  assert.match(component, /media\.length/);
-  assert.match(index, /activeTab: chatInfoTab/);
+  assert.match(pages, /members\.length/);
+  assert.match(pages, /media\.length/);
+  assert.match(entry, /mountChatInfoTab/);
 });
 
 test('Group Info media thumbnails retain the authenticated loader and full-screen viewer contracts', () => {
-  assert.match(component, /data-chat-thumb=\{item\.id\}/);
-  assert.match(component, /data-chat-attachment=\{item\.id\}/);
-  assert.match(component, /data-chat-gallery=\{mediaIds\}/);
-  assert.match(component, /chat-thumb-fallback/);
-  assert.match(index, /window\.syncDriveMedia\?\.\(\)/);
+  assert.match(pages, /data-chat-thumb=/);
+  assert.match(pages, /data-chat-attachment=/);
+  assert.match(pages, /chat-thumb-fallback/);
+  assert.match(pages, /window\.syncDriveMedia\?\.\(\)/);
 });
 
-test('Group Info navigation preserves the chat back action and opens the separate Group Settings screen', () => {
-  assert.match(component, /data-page="chat"/);
-  assert.match(component, /data-page="settings"/);
-  assert.match(component, /data-chat-info-tab/);
-});
-
-test('React Group Info unmounts before the legacy renderer replaces the app root', () => {
-  assert.ok(index.includes('function render(){window.rhUnmountProfile?.();window.rhUnmountGroupSettings?.();window.rhUnmountChatInfo?.();'));
+test('Group Info navigation preserves chat back action and separate Group Settings destination', () => {
+  assert.match(pages, /data-page="chat"/);
+  assert.match(pages, /data-page="settings"/);
+  assert.match(pages, /data-chat-info-tab/);
 });
