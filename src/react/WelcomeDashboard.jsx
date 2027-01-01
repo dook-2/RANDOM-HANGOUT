@@ -2010,7 +2010,7 @@ export function CreateEventTab({ builtins = [], mine = [] }) {
           <div className="field"><label htmlFor="create-event-currency">Event currency</label><select id="create-event-currency" name="currency" defaultValue="GHS">{currencyOptions().map(option => <option value={option.value} key={option.value}>{option.label}</option>)}</select></div>
           <div className="formgrid">
             <div className="field">
-              <label htmlFor="create-event-fee">Contribution per person ({currencySymbol(event?.currency)})</label>
+              <label htmlFor="create-event-fee">Contribution per person</label>
               <input id="create-event-fee" name="fee" type="number" min="0" step="0.01" />
             </div>
             <div className="field">

@@ -4,6 +4,7 @@ import { people, gameList } from './_people.js';
 import { neon } from '@neondatabase/serverless';
 import { createHash, randomUUID } from 'node:crypto';
 import { isSupportedCurrency, DEFAULT_CURRENCY } from '../src/react/currency.js';
+import { isSupportedCurrency, DEFAULT_CURRENCY } from '../src/react/currency.js';
 
 const hash = s => createHash('sha256').update(s).digest('hex');
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
