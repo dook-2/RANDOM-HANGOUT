@@ -852,3 +852,35 @@ html body .food-item>.food-claim-entry{margin-top:8px;padding-top:0;border-top:0
 
 /* Keep food items visually distinct without reintroducing a divider above each contribution form. */
 html body .food-item + .food-item{margin-top:14px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink) 20%,var(--line))}
+
+/* Per-event currency controls: use the active palette and light/dark mode tokens. */
+html body #app :is(#create-event-currency,#edit-event-currency) {
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:46px;
+  padding:10px 40px 10px 12px;
+  border:1px solid var(--line)!important;
+  border-radius:11px;
+  background-color:var(--surface)!important;
+  color:var(--ink)!important;
+  font:inherit;
+  color-scheme:light;
+}
+html[data-theme="dark"] body #app :is(#create-event-currency,#edit-event-currency) {
+  color-scheme:dark;
+}
+html body #app :is(#create-event-currency,#edit-event-currency):focus-visible {
+  outline:3px solid color-mix(in srgb,var(--purple2) 32%,transparent);
+  outline-offset:2px;
+  border-color:var(--purple2)!important;
+}
+html body #app :is(#create-event-currency,#edit-event-currency):disabled {
+  opacity:.72;
+  cursor:not-allowed;
+  background-color:color-mix(in srgb,var(--surface) 86%,var(--muted))!important;
+}
+html body #app :is(#create-event-currency,#edit-event-currency) option {
+  background:var(--surface);
+  color:var(--ink);
+}
