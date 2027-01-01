@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { isSupportedCurrency, isCurrencyLocked, DEFAULT_CURRENCY } from '../src/react/currency.js';
-import { isSupportedCurrency, isCurrencyLocked, DEFAULT_CURRENCY } from '../src/react/currency.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const num = v => Math.min(1e6, Math.max(0, Math.round((Number(v) || 0) * 100) / 100));
 const fail = m => { throw new Error(m); };

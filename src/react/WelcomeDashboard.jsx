@@ -620,13 +620,13 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           <details className="rh-entry-form"><summary className="btn light">＋ Add budget item</summary><form data-type="budget_save" data-id={event.id}>
             {hiddenRef}
             {input('label', 'Budget item')}
-            <div className="formgrid">{input('price', 'Unit price ({currencySymbol(event?.currency)})', 'number')}{input('qty', 'Quantity', 'number')}</div>
+            <div className="formgrid">{input('price', 'Unit price (' + currencySymbol(event?.currency) + ')', 'number')}{input('qty', 'Quantity', 'number')}</div>
             <div className="formactions"><button className="btn primary" type="submit">Add budget item</button></div>
           </form></details>
         ) : null}
         {isHost ? (
           <details className="rh-entry-form"><summary className="btn light">Set contribution target</summary><form data-type="target_save" data-id={event.id}>
-            {input('target', 'Contribution target ({currencySymbol(event?.currency)})', 'number')}
+            {input('target', 'Contribution target (' + currencySymbol(event?.currency) + ')', 'number')}
             <div className="formactions"><button className="btn light" type="submit">Save contribution target</button></div>
           </form></details>
         ) : null}
@@ -662,7 +662,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
             {select('lineId', 'Link to budget item', [{ value: '', label: 'Not linked' }, ...lines.map(line => ({ value: line.id, label: line.label }))])}
             {input('label', 'Expense description')}
             {select('category', 'Expense category', categories)}
-            <div className="formgrid">{input('budgeted', 'Budgeted amount ({currencySymbol(event?.currency)})', 'number')}{input('amt', 'Actual amount spent ({currencySymbol(event?.currency)})', 'number')}</div>
+            <div className="formgrid">{input('budgeted', 'Budgeted amount (' + currencySymbol(event?.currency) + ')', 'number')}{input('amt', 'Actual amount spent (' + currencySymbol(event?.currency) + ')', 'number')}</div>
             {input('spentAt', 'Date paid', 'date')}
             <div className="field"><label>Notes</label><textarea name="notes" maxLength="300" placeholder="Supplier, context or details" /></div>
             <div className="formactions"><button className="btn primary" type="submit">Record expense</button></div>
@@ -706,7 +706,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
                 <summary>Correct payment details</summary>
                 <form data-type="pay_edit" data-id={event.id}>
                   <input type="hidden" name="ref" value={payment.id} />
-                  {input('amt', 'Amount received ({currencySymbol(event?.currency)})', 'number', payment.amt)}
+                  {input('amt', 'Amount received (' + currencySymbol(event?.currency) + ')', 'number', payment.amt)}
                   {select('method', 'Method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'].map(method => ({ value: method, label: method })))}
                   {input('txn', 'Transaction reference', 'text', payment.txn || '')}
                   <p className="muted">Original receipt evidence is retained.</p>
@@ -719,7 +719,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
         )) : <div className="empty empty-state"><strong>No payments submitted yet</strong><p>Members can submit a payment with a transaction reference or receipt for the host to confirm.</p></div>}
         <div id="receipt" />
         <details className="rh-entry-form payment-entry"><summary className="btn light">＋ Submit a payment</summary><form id="payform" data-id={event.id}>
-          {input('amt', 'Amount paid ({currencySymbol(event?.currency)})', 'number')}
+          {input('amt', 'Amount paid (' + currencySymbol(event?.currency) + ')', 'number')}
           {select('method', 'Payment method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'])}
           {input('txn', 'Transaction reference')}
           <div className="field"><label htmlFor="proof">Receipt image</label><input type="file" id="proof" accept="image/*" /></div>
@@ -826,7 +826,7 @@ export function FoodTab({ event, me = '', isHost = false }) {
                   <form data-type="dish_save" data-id={event.id}>
                     <input type="hidden" name="ref" value={dish.id} />
                     {field('label', 'Dish', 'text', dish.label)}
-                    {field('price', 'Price ({currencySymbol(event?.currency)})', 'number', dish.price)}
+                    {field('price', 'Price (' + currencySymbol(event?.currency) + ')', 'number', dish.price)}
                     <button className="btn primary small" type="submit">Save dish</button>
                   </form>
                   {orders.map(name => (
@@ -852,7 +852,7 @@ export function FoodTab({ event, me = '', isHost = false }) {
         {isHost ? (
           <details className="rh-entry-form"><summary className="btn light">＋ Add a dish</summary><form data-type="dish" data-id={event.id}>
             {field('label', 'Dish')}
-            {field('price', 'Price ({currencySymbol(event?.currency)})', 'number')}
+            {field('price', 'Price (' + currencySymbol(event?.currency) + ')', 'number')}
             <button className="btn primary small" type="submit">Add dish</button>
           </form></details>
         ) : null}
