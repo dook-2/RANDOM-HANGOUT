@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isSupportedCurrency, isCurrencyLocked, DEFAULT_CURRENCY } from '../src/react/currency.js';
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
 const num = v => Math.min(1e6, Math.max(0, Math.round((Number(v) || 0) * 100) / 100));
 const fail = m => { throw new Error(m); };
@@ -53,6 +54,11 @@ export function extra(d, e, b, me, eventHost, senderId = '') {
       if (b.about != null) e.about = str(b.about, 400);
       if (b.map != null) e.map = str(b.map, 300);
       for (const k of ['fee', 'cap']) if (b[k] !== '' && b[k] != null) e[k] = num(b[k]);
+      if (Object.prototype.hasOwnProperty.call(b, 'currency')) {
+        if (!isSupportedCurrency(b.currency)) fail('Choose a supported event currency.');
+        if (b.currency !== (e.currency || DEFAULT_CURRENCY) && isCurrencyLocked(e)) fail('Currency cannot be changed after financial amounts or records have been added.');
+        e.currency = b.currency;
+      }
       if (b.payToNumber != null) e.payToNumber = str(b.payToNumber, 30);
       if (b.payToName != null) e.payToName = str(b.payToName, 80);
       break;

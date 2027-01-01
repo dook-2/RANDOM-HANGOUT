@@ -3,6 +3,7 @@ import { money, summary } from './_money.js';
 import { people, gameList } from './_people.js';
 import { neon } from '@neondatabase/serverless';
 import { createHash, randomUUID } from 'node:crypto';
+import { isSupportedCurrency, DEFAULT_CURRENCY } from '../src/react/currency.js';
 
 const hash = s => createHash('sha256').update(s).digest('hex');
 const str = (v, n = 80) => String(v ?? '').trim().slice(0, n);
@@ -131,8 +132,10 @@ function apply(d, b, me, host, senderId = '', groupId = '', memberId = '') {
     });
     const tasks = selected('todo').map(label => ({ id: randomUUID(), by: me, label: str(label, 200) || fail('A To do item is missing its name.'), assignee: '', due: '', done: false }));
     const title = str(b.title) || 'New event';
+    const currency = b.currency == null || b.currency === '' ? DEFAULT_CURRENCY : b.currency;
+    if (!isSupportedCurrency(currency)) fail('Choose a supported event currency.');
     d.hasCreatedEvent = true;
-    d.events.push({ id: randomUUID(), title, hostSub: senderId, hostName: me, when: str(b.when), venue: str(b.venue),
+    d.events.push({ id: randomUUID(), title, currency, hostSub: senderId, hostName: me, when: str(b.when), venue: str(b.venue),
       payToNumber: str(b.payToNumber, 30), payToName: str(b.payToName, 80), fee: num(b.fee), cap: num(b.cap), rsvp: [],
       notes: str(b.notes, 400), status: 'planning', tasks, items: bring, lines: buy, menu: [], pays: [], expenses: [], scores: [] });
     return;
@@ -189,7 +192,7 @@ function view(d, me, host, subject = '') {
       ? { ...item, qty: `${Number(item.perPerson) * headcount} ${item.unit || 'items'}` } : item);
     const scaledLines = (e.lines || []).map(item => item.perPerson > 0 && item.qtyAuto !== false
       ? { ...item, qty: Number((Number(item.perPerson) * headcount).toFixed(2)) } : item);
-    return { ...publicEvent, isEventHost: !!subject && (e.hostSub === subject || legacyEventHost), canManage: eventHost, polls: (e.polls || []).map(p => pollView(p, me, eventHost)), expenses: eventHost ? (e.expenses || []) : (e.expenses || []).map(({ audit, ...x }) => x), waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: eventHost ? e.log : [],
+    return { ...publicEvent, currency: e.currency || DEFAULT_CURRENCY, isEventHost: !!subject && (e.hostSub === subject || legacyEventHost), canManage: eventHost, polls: (e.polls || []).map(p => pollView(p, me, eventHost)), expenses: eventHost ? (e.expenses || []) : (e.expenses || []).map(({ audit, ...x }) => x), waitlist, menu: e.menu.map(m => ({ ...m, count: m.orders.filter(n => !waitlist.includes(n)).length })), log: eventHost ? e.log : [],
       pays: e.pays.filter(p => eventHost || p.n === me),
       collected: e.pays.reduce((t, p) => t + (p.ok ? p.amt : 0), 0),
       mine: { due: due(me), paid: paid(me) },

@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { apply, view } from '../api/_core-v2.js';
+import { formatCurrency, isCurrencyLocked, CURRENCIES } from '../src/react/currency.js';
+const group=()=>({events:[],chat:[]});
+const event=(patch={})=>({id:'e1',title:'Test',hostSub:'host-sub',rsvp:[],pays:[],expenses:[],lines:[],menu:[],fee:0,contributionTarget:0,...patch});
+test('GHS is the default and returned on event views',()=>{const d=group();apply(d,{type:'event'},'Host',false,'host-sub');assert.equal(d.events[0].currency,'GHS');assert.equal(view(d,'Host',false,'host-sub')[0].currency,'GHS')});
+test('invalid currency codes are rejected on create',()=>assert.throws(()=>apply(group(),{type:'event',currency:'BTC'},'Host',false,'host-sub'),/supported event currency/i));
+test('lock rule covers payment, expense, budget line, priced menu item, fee and target',()=>{for(const patch of [{pays:[{}]},{expenses:[{}]},{lines:[{}]},{menu:[{price:1}]},{fee:1},{contributionTarget:1}])assert.equal(isCurrencyLocked(event(patch)),true);assert.equal(isCurrencyLocked(event()),false)});
+test('server refuses currency changes after a budget line exists',()=>{const d={events:[event({lines:[{id:'l1'}]})],chat:[]};assert.throws(()=>apply(d,{type:'edit',id:'e1',currency:'USD'},'Host',false,'host-sub'),/cannot be changed/i)});
+test('non-host cannot change event currency',()=>{const d={events:[event()],chat:[]};assert.throws(()=>apply(d,{type:'edit',id:'e1',currency:'USD'},'Member',false,'member-sub'),/Only hosts/);assert.equal(d.events[0].currency,undefined)});
+test('format is symbol, space, and two decimals',()=>{assert.equal(formatCurrency(12,'GHS'),'GH₵ 12.00');assert.equal(formatCurrency(12.5,'NGN'),'₦ 12.50');assert.equal(formatCurrency(1,'CAD'),'CA$ 1.00');assert.deepEqual(Object.keys(CURRENCIES),['GHS','NGN','KES','ZAR','XOF','USD','GBP','EUR','CAD'])});
