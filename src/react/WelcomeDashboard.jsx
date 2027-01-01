@@ -1639,7 +1639,7 @@ export function EventOverviewTab({
           {!completed && (
             <div className="rh-event-overview-actions">
               <button type="button" className="btn light small" data-action="copy">Copy invite link</button>
-              {canShare && <button type="button" className="btn light small" data-action="share-event" data-id={eventId}>Share on WhatsApp</button>}
+              {canShare && <button type="button" className="btn light small icon-action" data-action="share-event" data-id={eventId} aria-label="Share event invitation" title="Share event invitation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-3.4M8.7 13.3l6.6 3.4"/></svg><span className="icon-action-label">Share</span></button>}
               {hasReminder && <button type="button" className="btn light small" data-action="remind" data-id={eventId}>⏰ Add reminder</button>}
             </div>
           )}
