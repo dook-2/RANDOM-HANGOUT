@@ -1,4 +1,5 @@
 import { useState, useEffect, Fragment } from 'react';
+import { currencySymbol, formatCurrency, isCurrencyLocked, currencyOptions } from './currency.js';
 
 export default function WelcomeDashboard({
   onCreateGroup = async () => {},
@@ -522,15 +523,14 @@ export function TaskTab({ event, me = '', isHost = false }) {
 }
 
 
-function budgetCurrency(value) {
-  return 'GH₵ ' + Number(value || 0).toFixed(2);
-}
+function budgetCurrency(value, currency = 'GHS') { return formatCurrency(value, currency); }
 
 function budgetDate(value) {
   return value ? new Date(value).toLocaleString() : '';
 }
 
 export function BudgetTab({ event, me = '', isHost = false }) {
+  const formatMoney = value => budgetCurrency(value, event?.currency || 'GHS');
   const lines = Array.isArray(event?.lines) ? event.lines : [];
   const expenses = Array.isArray(event?.expenses) ? event.expenses : [];
   const pays = Array.isArray(event?.pays) ? event.pays : [];
@@ -577,26 +577,26 @@ export function BudgetTab({ event, me = '', isHost = false }) {
     <>
       <section className="money-overview">
         <div className="money-metrics">
-          <article className="money-metric"><small>Planned budget</small><strong>{budgetCurrency(planned)}</strong></article>
-          <article className="money-metric"><small>Confirmed contributions</small><strong>{budgetCurrency(received)}</strong></article>
-          <article className="money-metric"><small>Actual expenditure</small><strong>{budgetCurrency(spent)}</strong></article>
-          <article className="money-metric"><small>Remaining budget</small><strong className={planned - spent < 0 ? 'money-negative' : ''}>{budgetCurrency(planned - spent)}</strong></article>
+          <article className="money-metric"><small>Planned budget</small><strong>{formatMoney(planned)}</strong></article>
+          <article className="money-metric"><small>Confirmed contributions</small><strong>{formatMoney(received)}</strong></article>
+          <article className="money-metric"><small>Actual expenditure</small><strong>{formatMoney(spent)}</strong></article>
+          <article className="money-metric"><small>Remaining budget</small><strong className={planned - spent < 0 ? 'money-negative' : ''}>{formatMoney(planned - spent)}</strong></article>
         </div>
         <div className="money-progress-block">
           <div className="row"><strong>Budget utilisation</strong><strong>{planned > 0 ? Math.round(percent(spent, planned)) : 0}%</strong></div>
           <div className="bar"><i style={{ width: percent(spent, planned) + '%' }} /></div>
-          <div className="money-footnotes"><span>Funding gap <strong>{budgetCurrency(planned - received)}</strong></span></div>
+          <div className="money-footnotes"><span>Funding gap <strong>{formatMoney(planned - received)}</strong></span></div>
         </div>
         {totals.contributionTarget ? (
           <div className="money-progress-block">
-            <div className="row"><strong>Contribution target</strong><strong>{budgetCurrency(received)} / {budgetCurrency(totals.contributionTarget)}</strong></div>
+            <div className="row"><strong>Contribution target</strong><strong>{formatMoney(received)} / {formatMoney(totals.contributionTarget)}</strong></div>
             <div className="bar"><i style={{ width: percent(received, totals.contributionTarget) + '%' }} /></div>
           </div>
         ) : null}
       </section>
 
       <section className="panel">
-        <div className="panelhead"><h3>Budget plan</h3><span className="pill">{budgetCurrency(planned)} planned</span></div>
+        <div className="panelhead"><h3>Budget plan</h3><span className="pill">{formatMoney(planned)} planned</span></div>
         {lines.length ? (
           <div className="money-table-wrap budget-plan-table-wrap">
             <table className="money-table budget-plan-table">
@@ -604,9 +604,9 @@ export function BudgetTab({ event, me = '', isHost = false }) {
               <tbody>{lines.map(line => (
                 <tr key={line.id}>
                   <td data-label="Item">{line.label}</td>
-                  <td data-label="Unit price">{budgetCurrency(line.price)}</td>
+                  <td data-label="Unit price">{formatMoney(line.price)}</td>
                   <td data-label="Quantity"><strong className="budget-quantity-value">{line.qty}</strong></td>
-                  <td data-label="Planned total">{budgetCurrency(Number(line.price || 0) * Number(line.qty || 0))}</td>
+                  <td data-label="Planned total">{formatMoney(Number(line.price || 0) * Number(line.qty || 0))}</td>
                   <td className="money-actions-cell">
                     {isHost ? <><button className="btn light small" type="button" data-edit="budget" data-ref={line.id} aria-label={'Edit ' + line.label}>✏️</button>{' '}
                       <button className="btn light small" type="button" data-type="budget_del" data-id={event.id} data-ref={line.id} data-sure="1">Delete</button></> : null}
@@ -620,20 +620,20 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           <details className="rh-entry-form"><summary className="btn light">＋ Add budget item</summary><form data-type="budget_save" data-id={event.id}>
             {hiddenRef}
             {input('label', 'Budget item')}
-            <div className="formgrid">{input('price', 'Unit price (GH₵)', 'number')}{input('qty', 'Quantity', 'number')}</div>
+            <div className="formgrid">{input('price', 'Unit price (' + currencySymbol(event?.currency) + ')', 'number')}{input('qty', 'Quantity', 'number')}</div>
             <div className="formactions"><button className="btn primary" type="submit">Add budget item</button></div>
           </form></details>
         ) : null}
         {isHost ? (
           <details className="rh-entry-form"><summary className="btn light">Set contribution target</summary><form data-type="target_save" data-id={event.id}>
-            {input('target', 'Contribution target (GH₵)', 'number')}
+            {input('target', 'Contribution target (' + currencySymbol(event?.currency) + ')', 'number')}
             <div className="formactions"><button className="btn light" type="submit">Save contribution target</button></div>
           </form></details>
         ) : null}
       </section>
 
       <section className="panel">
-        <div className="panelhead"><h3>Expenses</h3><span className="pill">{budgetCurrency(spent)} actual</span></div>
+        <div className="panelhead"><h3>Expenses</h3><span className="pill">{formatMoney(spent)} actual</span></div>
         {expenses.some(expense => !expense.deleted) ? (
           <div className="money-table-wrap">
             <table className="money-table">
@@ -646,8 +646,8 @@ export function BudgetTab({ event, me = '', isHost = false }) {
                     {isHost && expense.audit?.length ? <details className="money-row-details"><summary>Audit ({expense.audit.length})</summary>{expense.audit.map((entry, index) => <span key={index}>{entry.action} · {entry.by} · {budgetDate(entry.at)}</span>)}</details> : null}
                   </td>
                   <td data-label="Category">{expense.category || 'Other'}</td>
-                  <td data-label="Budgeted">{budgetCurrency(expense.budgeted || 0)}</td>
-                  <td data-label="Actual">{budgetCurrency(expense.amt)}</td>
+                  <td data-label="Budgeted">{formatMoney(expense.budgeted || 0)}</td>
+                  <td data-label="Actual">{formatMoney(expense.amt)}</td>
                   <td data-label="Date">{expense.spentAt || budgetDate(expense.at)}</td>
                   <td className="money-actions-cell">{isHost ? <><button className="btn light small" type="button" data-edit="spend" data-ref={expense.id} aria-label={'Edit ' + expense.label}>✏️</button>{' '}
                     <button className="btn light small" type="button" data-type="spend_del" data-id={event.id} data-ref={expense.id} data-sure="1">Delete</button></> : null}</td>
@@ -662,7 +662,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
             {select('lineId', 'Link to budget item', [{ value: '', label: 'Not linked' }, ...lines.map(line => ({ value: line.id, label: line.label }))])}
             {input('label', 'Expense description')}
             {select('category', 'Expense category', categories)}
-            <div className="formgrid">{input('budgeted', 'Budgeted amount (GH₵)', 'number')}{input('amt', 'Actual amount spent (GH₵)', 'number')}</div>
+            <div className="formgrid">{input('budgeted', 'Budgeted amount (' + currencySymbol(event?.currency) + ')', 'number')}{input('amt', 'Actual amount spent (' + currencySymbol(event?.currency) + ')', 'number')}</div>
             {input('spentAt', 'Date paid', 'date')}
             <div className="field"><label>Notes</label><textarea name="notes" maxLength="300" placeholder="Supplier, context or details" /></div>
             <div className="formactions"><button className="btn primary" type="submit">Record expense</button></div>
@@ -670,7 +670,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
         ) : null}
         {isHost && expenses.some(expense => expense.deleted) ? (
           <details><summary>Deleted expenses (audit retained)</summary>
-            {expenses.filter(expense => expense.deleted).map(expense => <small key={expense.id}>{expense.label}: {budgetCurrency(expense.amt)}, deleted by {expense.deleted.by} {budgetDate(expense.deleted.at)}</small>)}
+            {expenses.filter(expense => expense.deleted).map(expense => <small key={expense.id}>{expense.label}: {formatMoney(expense.amt)}, deleted by {expense.deleted.by} {budgetDate(expense.deleted.at)}</small>)}
           </details>
         ) : null}
       </section>
@@ -686,7 +686,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
         {pays.length ? pays.map(payment => (
           <div className="line money-payment-row" key={payment.id}>
             <div className="money-payment-copy">
-              <div className="money-payment-heading"><strong>{payment.n}</strong><strong>{budgetCurrency(payment.amt)}</strong></div>
+              <div className="money-payment-heading"><strong>{payment.n}</strong><strong>{formatMoney(payment.amt)}</strong></div>
               <span className={'pill ' + (payment.status === 'Confirmed' ? 'green' : payment.status === 'Rejected' ? 'redpill' : 'yellow')}>{payment.status}</span>
               <details className="money-row-details"><summary>Payment details</summary>
                 <span>{payment.method}{payment.txn ? ' · Ref: ' + payment.txn : ''} · {budgetDate(payment.at)}</span>
@@ -706,7 +706,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
                 <summary>Correct payment details</summary>
                 <form data-type="pay_edit" data-id={event.id}>
                   <input type="hidden" name="ref" value={payment.id} />
-                  {input('amt', 'Amount received (GH₵)', 'number', payment.amt)}
+                  {input('amt', 'Amount received (' + currencySymbol(event?.currency) + ')', 'number', payment.amt)}
                   {select('method', 'Method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'].map(method => ({ value: method, label: method })))}
                   {input('txn', 'Transaction reference', 'text', payment.txn || '')}
                   <p className="muted">Original receipt evidence is retained.</p>
@@ -719,7 +719,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
         )) : <div className="empty empty-state"><strong>No payments submitted yet</strong><p>Members can submit a payment with a transaction reference or receipt for the host to confirm.</p></div>}
         <div id="receipt" />
         <details className="rh-entry-form payment-entry"><summary className="btn light">＋ Submit a payment</summary><form id="payform" data-id={event.id}>
-          {input('amt', 'Amount paid (GH₵)', 'number')}
+          {input('amt', 'Amount paid (' + currencySymbol(event?.currency) + ')', 'number')}
           {select('method', 'Payment method', ['Mobile Money', 'Bank transfer', 'Card', 'Cash'])}
           {input('txn', 'Transaction reference')}
           <div className="field"><label htmlFor="proof">Receipt image</label><input type="file" id="proof" accept="image/*" /></div>
@@ -733,7 +733,7 @@ export function BudgetTab({ event, me = '', isHost = false }) {
           <div className="money-table-wrap money-contribution-table-wrap">
             <table className="money-table money-contribution-table">
               <thead><tr><th>Member</th><th>Confirmed</th><th>Status</th></tr></thead>
-              <tbody>{owing.map(row => <tr key={row.name}><td data-label="Member">{row.name}</td><td data-label="Confirmed">{budgetCurrency(row.confirmed)}</td><td data-label="Status">{row.label}</td></tr>)}</tbody>
+              <tbody>{owing.map(row => <tr key={row.name}><td data-label="Member">{row.name}</td><td data-label="Confirmed">{formatMoney(row.confirmed)}</td><td data-label="Status">{row.label}</td></tr>)}</tbody>
             </table>
           </div>
         ) : <div className="empty empty-state"><strong>No invited members yet</strong><p>Contribution status appears here after guests are invited to the event.</p></div>}
@@ -817,7 +817,7 @@ export function FoodTab({ event, me = '', isHost = false }) {
           return (
             <article className="food-menu-item" key={dish.id}>
               <div className="line">
-                <div><strong>{dish.label}</strong><small>{'GH₵ ' + Number(dish.price || 0).toFixed(2)} · {dish.count ?? orders.length} ordered</small></div>
+                <div><strong>{dish.label}</strong><small>{formatCurrency(dish.price, event?.currency || 'GHS')} · {dish.count ?? orders.length} ordered</small></div>
                 <button className="btn light small" type="button" data-type="order" data-id={event.id} data-ref={dish.id}>{ordered ? 'Cancel order' : 'Order'}</button>
               </div>
               {isHost ? (
@@ -826,7 +826,7 @@ export function FoodTab({ event, me = '', isHost = false }) {
                   <form data-type="dish_save" data-id={event.id}>
                     <input type="hidden" name="ref" value={dish.id} />
                     {field('label', 'Dish', 'text', dish.label)}
-                    {field('price', 'Price (GH₵)', 'number', dish.price)}
+                    {field('price', 'Price (' + currencySymbol(event?.currency) + ')', 'number', dish.price)}
                     <button className="btn primary small" type="submit">Save dish</button>
                   </form>
                   {orders.map(name => (
@@ -852,7 +852,7 @@ export function FoodTab({ event, me = '', isHost = false }) {
         {isHost ? (
           <details className="rh-entry-form"><summary className="btn light">＋ Add a dish</summary><form data-type="dish" data-id={event.id}>
             {field('label', 'Dish')}
-            {field('price', 'Price (GH₵)', 'number')}
+            {field('price', 'Price (' + currencySymbol(event?.currency) + ')', 'number')}
             <button className="btn primary small" type="submit">Add dish</button>
           </form></details>
         ) : null}
@@ -1924,8 +1924,9 @@ export function EventSettingsTab({ event, isHost = false }) {
               <EventDateTimeField name="when" label="Date and time" value={event.when || ''} id="edit-event-when" />
               <div className="field"><label htmlFor="edit-event-venue">Venue</label><input id="edit-event-venue" name="venue" defaultValue={event.venue || ''} /></div>
             </div>
+            <div className="field"><label htmlFor="edit-event-currency">Event currency</label><select id="edit-event-currency" name="currency" defaultValue={event.currency || 'GHS'} disabled={isCurrencyLocked(event)}>{currencyOptions().map(option => <option value={option.value} key={option.value}>{option.label}</option>)}</select>{isCurrencyLocked(event) ? <small className="muted">Currency is locked because this event already has financial records or amounts. Existing amounts cannot be relabelled.</small> : null}</div>
             <div className="formgrid">
-              <div className="field"><label htmlFor="edit-event-fee">Contribution per person (GH₵)</label><input id="edit-event-fee" name="fee" type="number" min="0" step="0.01" defaultValue={Number(event.fee || 0)} /></div>
+              <div className="field"><label htmlFor="edit-event-fee">Contribution per person ({currencySymbol(event?.currency)})</label><input id="edit-event-fee" name="fee" type="number" min="0" step="0.01" defaultValue={Number(event.fee || 0)} /></div>
               <div className="field"><label htmlFor="edit-event-cap">Guest capacity</label><input id="edit-event-cap" name="cap" type="number" min="0" defaultValue={Number(event.cap || 0)} /></div>
             </div>
             <EventDateTimeField name="deadline" label="RSVP deadline" value={event.deadline || ''} mode="date" id="edit-event-deadline" />
@@ -2006,9 +2007,10 @@ export function CreateEventTab({ builtins = [], mine = [] }) {
             <label htmlFor="create-event-venue">Venue / location</label>
             <input id="create-event-venue" name="venue" />
           </div>
+          <div className="field"><label htmlFor="create-event-currency">Event currency</label><select id="create-event-currency" name="currency" defaultValue="GHS">{currencyOptions().map(option => <option value={option.value} key={option.value}>{option.label}</option>)}</select></div>
           <div className="formgrid">
             <div className="field">
-              <label htmlFor="create-event-fee">Contribution per person (GH₵)</label>
+              <label htmlFor="create-event-fee">Contribution per person</label>
               <input id="create-event-fee" name="fee" type="number" min="0" step="0.01" />
             </div>
             <div className="field">
@@ -2060,9 +2062,7 @@ function dashboardDate(value) {
   return date.toLocaleString('en', { dateStyle: 'medium', timeStyle: String(value).includes('T') ? 'short' : undefined });
 }
 
-function dashboardMoney(value) {
-  return 'GH₵ ' + Number(value || 0).toFixed(2);
-}
+function dashboardMoney(value, currency = 'GHS') { return formatCurrency(value, currency); }
 
 function DashboardEmpty({ title, description, children }) {
   return (
@@ -2187,7 +2187,7 @@ function DashboardMyPlans({ events, me }) {
               <strong>{event.title}</strong>
               <small>RSVP: {({ going: 'Going', maybe: 'Maybe', no: 'Not going' })[rsvp] || 'No reply'}. Bringing: {bring || 'nothing yet'}</small>
             </div>
-            <strong>{dashboardMoney(Math.max(0, Number(mine.due || 0) - Number(mine.paid || 0)))} owed</strong>
+            <strong>{dashboardMoney(Math.max(0, Number(mine.due || 0) - Number(mine.paid || 0)), event.currency)} owed</strong>
           </div>
         );
       }) : (

@@ -23,8 +23,8 @@ function legacyFoodTab(e) {
     <details class="rh-entry-form food-claim-entry"><summary class="btn light small">${mine ? 'Update my quantity' : 'I’ll bring some'}</summary>${form('claim_save', id, `<input type="hidden" name="ref" value="${i.id}">` + input('qty', mine ? `Your quantity (now ${esc(mine.qty)})` : 'Quantity you will bring'), 'Save quantity')}</details>
     ${edit ? `<details class="pen"><summary aria-label="Edit item" title="Edit item">✏️</summary><div class="food-edit-actions">${form('item_save', id, `<input type="hidden" name="ref" value="${i.id}"><input name="label" aria-label="Item" value="${esc(i.label)}" required><input name="qty" aria-label="Quantity" value="${esc(i.qty || '')}">`, 'Save item')}${del('item_del', id, i.id)}</div></details>` : ''}</div>`;
   }).join('') || emptyState('No items yet','Use Add an item below to start the list.')}<details class="rh-entry-form"><summary class="btn light">＋ Add an item</summary>${form('item_save', id, input('label', 'Item') + input('qty', 'Quantity, e.g. 2 packs'), 'Add item')}</details></section>
-  <section class="panel"><h3>Food menu</h3>${e.menu.map(m => `<div style="border-top:1px solid #8884;padding:8px 0">${line(`${esc(m.label)}, ${money(m.price)} (${m.count} ordered)`, btn('order', id, m.orders.includes(data.me) ? 'Cancel' : 'Order', `data-ref="${m.id}"`))}
-  ${h ? `<details class="pen"><summary aria-label="Edit dish and orders" title="Edit dish and orders">✏️</summary>${form('dish_save', id, `<input type="hidden" name="ref" value="${m.id}"><input name="label" aria-label="Dish" value="${esc(m.label)}" required><input name="price" type="number" min="0" step="0.01" aria-label="Price" value="${m.price}">`, 'Save dish')}${m.orders.map(n => line(esc(n), btn('order_del', id, 'Remove order', `data-ref="${m.id}" data-who="${esc(n)}" data-sure="1"`))).join('')}${del('dish_del', id, m.id, 'Delete dish')}</details>` : ''}</div>`).join('') || emptyState('No dishes listed yet','Use Add a dish below to list the first menu item.')}${h ? `<details class="rh-entry-form"><summary class="btn light">＋ Add a dish</summary>${form('dish', id, input('label', 'Dish') + input('price', 'Price (GH₵)', 'number'), 'Add dish')}</details>` : ''}</section>`;
+  <section class="panel"><h3>Food menu</h3>${e.menu.map(m => `<div style="border-top:1px solid #8884;padding:8px 0">${line(`${esc(m.label)}, ${money(m.price,e)} (${m.count} ordered)`, btn('order', id, m.orders.includes(data.me) ? 'Cancel' : 'Order', `data-ref="${m.id}"`))}
+  ${h ? `<details class="pen"><summary aria-label="Edit dish and orders" title="Edit dish and orders">✏️</summary>${form('dish_save', id, `<input type="hidden" name="ref" value="${m.id}"><input name="label" aria-label="Dish" value="${esc(m.label)}" required><input name="price" type="number" min="0" step="0.01" aria-label="Price" value="${m.price}">`, 'Save dish')}${m.orders.map(n => line(esc(n), btn('order_del', id, 'Remove order', `data-ref="${m.id}" data-who="${esc(n)}" data-sure="1"`))).join('')}${del('dish_del', id, m.id, 'Delete dish')}</details>` : ''}</div>`).join('') || emptyState('No dishes listed yet','Use Add a dish below to list the first menu item.')}${h ? `<details class="rh-entry-form"><summary class="btn light">＋ Add a dish</summary>${form('dish', id, input('label', 'Dish') + input('price', 'Price (' + (window.RH_CURRENCY?.currencySymbol(e.currency)||'GHS') + ')', 'number'), 'Add dish')}</details>` : ''}</section>`;
 }
 
 function legacyGamesTab(e) {
@@ -69,7 +69,7 @@ function helpPage() {
 function editForm(e) {
   const field = (name, label, value, type = 'text') => `<div class="field"><label>${label}</label><input name="${name}" type="${type}" value="${esc(value ?? '')}" ${type === 'number' ? 'min="0" step="0.01"' : ''}></div>`;
   return form('edit', e.id, field('title', 'Name', e.title) + field('when', 'Date and time', e.when, 'datetime-local') + field('venue', 'Venue', e.venue) + field('notes', 'Description', e.notes)
-    + field('fee', 'Fee per person (GH₵)', e.fee, 'number') + field('cap', 'Capacity (0 for no limit)', e.cap, 'number') + field('deadline', 'RSVP deadline', e.deadline, 'date'), 'Save changes');
+    + field('fee', 'Fee per person (' + (window.RH_CURRENCY?.currencySymbol(e.currency)||'GHS') + ')', e.fee, 'number') + field('cap', 'Capacity (0 for no limit)', e.cap, 'number') + field('deadline', 'RSVP deadline', e.deadline, 'date'), 'Save changes');
 }
 
 function myPlans() {
@@ -77,7 +77,7 @@ function myPlans() {
   return `<section class="panel"><h3>What I owe and what I’m bringing</h3>${open.map(e => {
     const rsvp = e.rsvp.find(r => r.n === data.me)?.s;
     const bring = e.items.flatMap(i => (i.claims || []).filter(c => c.n === data.me).map(c => `${i.label} (${c.qty || 'quantity not set'})`)).join(', ');
-    return line(`<div><strong>${esc(e.title)}</strong><small>RSVP: ${{ going: 'Going', maybe: 'Maybe', no: 'Not going' }[rsvp] || 'No reply'}. Bringing: ${esc(bring || 'nothing yet')}</small></div>`, `<strong>${money(Math.max(0, e.mine.due - e.mine.paid))} owed</strong>`);
+    return line(`<div><strong>${esc(e.title)}</strong><small>RSVP: ${{ going: 'Going', maybe: 'Maybe', no: 'Not going' }[rsvp] || 'No reply'}. Bringing: ${esc(bring || 'nothing yet')}</small></div>`, `<strong>${money(Math.max(0, e.mine.due - e.mine.paid),e)} owed</strong>`);
   }).join('') || emptyState('No upcoming events','This panel summarises what you owe and what you are bringing for active events.','<button type="button" class="btn light small" data-action="new-event">Plan an event</button>')}</section>`;
 }
 
